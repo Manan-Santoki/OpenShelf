@@ -67,6 +67,8 @@ enum ToolLauncher {
             EditorWindowController.present(size: MediaSplitEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { MediaSplitEditor(urls: urls, actions: $0) }
         case .rotateVideo:
             EditorWindowController.present(size: VideoRotateEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { VideoRotateEditor(urls: urls, actions: $0) }
+        case .stillFrame:
+            EditorWindowController.present(size: StillFrameEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { StillFrameEditor(urls: urls, actions: $0) }
         }
     }
 
