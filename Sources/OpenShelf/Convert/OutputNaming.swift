@@ -44,10 +44,18 @@ enum OutputNaming {
         return (name, suffixPart)
     }
 
-    static func uniqueURL(in directory: URL, baseName: String, pathExtension: String?, fileManager: FileManager = .default) -> URL {
+    /// - Parameter keepsLeadingDots: Keep a hidden name hidden (".env 2"), for an
+    ///   existing item being renamed rather than a new file being made.
+    static func uniqueURL(
+        in directory: URL,
+        baseName: String,
+        pathExtension: String?,
+        keepsLeadingDots: Bool = false,
+        fileManager: FileManager = .default
+    ) -> URL {
         let extensionPart = pathExtension.map { ".\($0)" } ?? ""
         let baseName = truncated(
-            visibleName(baseName),
+            keepsLeadingDots ? baseName : visibleName(baseName),
             toBytes: maxNameBytes - counterReserve - extensionPart.utf8.count
         )
         func candidate(_ name: String) -> URL {

@@ -58,14 +58,31 @@ final class Shelf: Identifiable {
 
     /// Follows files moved by the Actions wheel, retaining order and selection.
     /// Adapted from David NeSmith's a2c6d6f (see docs/FORK_REVIEW.md).
+    /// A move that replaced a file (Replace puts the old one in the Trash) leaves
+    /// one item for that path: the moved one, where it was on the shelf.
     func relocate(_ moves: [URL: URL]) {
+        // One new item per path moved to, standing for every item moved there.
+        var movedTo: [URL: ShelfItem] = [:]
         var replaced: [ShelfItem.ID: ShelfItem.ID] = [:]
-        items = items.map { item in
-            guard let target = moves[item.url.standardizedFileURL] else { return item }
-            let moved = ShelfItem(url: target.standardizedFileURL)
+        for item in items {
+            guard let target = moves[item.url.standardizedFileURL]?.standardizedFileURL else { continue }
+            let moved = movedTo[target] ?? ShelfItem(url: target)
+            movedTo[target] = moved
             replaced[item.id] = moved.id
-            return moved
         }
+        var kept: [ShelfItem] = []
+        var placed: Set<ShelfItem.ID> = []
+        for item in items {
+            if let target = moves[item.url.standardizedFileURL]?.standardizedFileURL, let moved = movedTo[target] {
+                if placed.insert(moved.id).inserted { kept.append(moved) }
+            } else if let moved = movedTo[item.url.standardizedFileURL] {
+                // Its file was replaced by a moved one, which now stands in for it.
+                replaced[item.id] = moved.id
+            } else {
+                kept.append(item)
+            }
+        }
+        items = kept
         selection = Set(selection.map { replaced[$0] ?? $0 })
         if let anchor = selectionAnchor { selectionAnchor = replaced[anchor] ?? anchor }
         if let target = scrollTarget { scrollTarget = replaced[target] ?? target }
