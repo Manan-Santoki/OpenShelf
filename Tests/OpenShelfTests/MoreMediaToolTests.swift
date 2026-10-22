@@ -96,4 +96,82 @@ struct MoreMediaToolTests {
             try await MediaTools.stillFrame(folder.appendingPathComponent("tone.m4a"), at: 1, tools: tools)
         }
     }
+
+    // MARK: Fit size
+
+    @Test func plansBitratesForASize() throws {
+        // 25 MB over a minute: about 3.2 Mbit/s, so 128k sound and 1080p at most.
+        let video = try FitSizePlan.make(bytes: 25_000_000, duration: 60, hasVideo: true)
+        #expect(video.audioBitRate == 128_000 && video.videoBitRate == 3_038_666 && video.maximumHeight == 1080)
+        let audio = try FitSizePlan.make(bytes: 10_000_000, duration: 600, hasVideo: false)
+        #expect(audio.videoBitRate == nil && audio.audioBitRate == 126_666)
+        let tiny = try FitSizePlan.make(bytes: 2_000_000, duration: 60, hasVideo: true)
+        #expect(tiny.maximumHeight == 360 && tiny.audioBitRate == 64_000)
+        // A silent video gives all its bits to the picture.
+        let silent = try FitSizePlan.make(bytes: 25_000_000, duration: 60, hasVideo: true, hasAudio: false)
+        #expect(silent.audioBitRate == 0 && silent.videoBitRate == 3_166_666)
+        // A second try aims lower.
+        let lower = try FitSizePlan.make(bytes: 25_000_000, duration: 60, hasVideo: true, scale: 0.9)
+        #expect(lower.videoBitRate! < video.videoBitRate!)
+    }
+
+    @Test func tooLongToFitSaysTheSmallestSizeThatWorks() throws {
+        // An hour needs 164 kbit/s at least: about 78 MB with headroom.
+        #expect {
+            try FitSizePlan.make(bytes: 1_000_000, duration: 3600, hasVideo: true)
+        } throws: { error in
+            let message = error.localizedDescription
+            return message.hasPrefix("Too long to fit in 1 MB.") && message.hasSuffix("It needs at least 77.7 MB.")
+        }
+        // Sound alone needs far less.
+        #expect(throws: Never.self) { try FitSizePlan.make(bytes: 20_000_000, duration: 3600, hasVideo: false) }
+    }
+
+    @Test func filesAlreadyUnderTheSizeAreLeftAlone() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("openshelf-fit-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let small = folder.appendingPathComponent("small.mp4")
+        try Data(count: 1_000).write(to: small)
+        #expect(MediaTools.isAlreadyUnder(small, bytes: 1_000))
+        #expect(!MediaTools.isAlreadyUnder(small, bytes: 999))
+    }
+
+    @Test(.enabled(if: hasFFmpeg)) func fitsUnderTheSize() async throws {
+        let folder = try workspace()
+        // 10 seconds of busy 720p at a generous rate: several MB.
+        let big = folder.appendingPathComponent("big.mp4")
+        try Self.run(Self.ffmpeg, ["-f", "lavfi", "-i", "testsrc2=duration=10:size=1280x720:rate=30", "-f", "lavfi", "-i", "sine=duration=10",
+            "-c:v", "libx264", "-preset", "ultrafast", "-b:v", "8M", "-pix_fmt", "yuv420p", "-c:a", "aac", big.path])
+        let target: Int64 = 1_000_000
+        let progress = ProgressLog()
+        let output = try await MediaTools.fitSize(big, bytes: target, tools: tools) { progress.add($0) }
+        #expect(output.lastPathComponent == "big 1MB.mp4")
+        let size = try #require(try output.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+        #expect(size <= target && size > target / 2)
+        let probed = try await probe(output)
+        #expect(probed.video?.height == 480 && probed.video?.codec == "h264")
+        #expect(probed.audio.first?.codec == "aac")
+        #expect(abs(probed.duration - 10) < 0.5)
+        #expect(progress.last == 1)
+        // No two-pass logs left behind.
+        let logs = try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path).filter { $0.hasPrefix("openshelf-2pass-") }
+        #expect(logs.isEmpty)
+
+        // Sound becomes AAC in M4A, under the size.
+        let wav = folder.appendingPathComponent("long.wav")
+        try Self.run(Self.ffmpeg, ["-f", "lavfi", "-i", "sine=frequency=440:duration=20:sample_rate=48000", "-ac", "2", wav.path])
+        let fitted = try await MediaTools.fitSize(wav, bytes: 200_000, tools: tools) { _ in }
+        #expect(fitted.lastPathComponent == "long 200KB.m4a")
+        #expect(try #require(try fitted.resourceValues(forKeys: [.fileSizeKey]).fileSize) <= 200_000)
+        #expect(try await probe(fitted).audio.first?.codec == "aac")
+
+        // Already under: nothing saved.
+        let tone = folder.appendingPathComponent("tone.m4a")
+        await #expect(throws: MediaToolError.self) { try await MediaTools.fitSize(tone, bytes: 50_000_000, tools: tools) { _ in } }
+        // Too long for the size: nothing saved either.
+        await #expect(throws: MediaToolError.self) { try await MediaTools.fitSize(big, bytes: 10_000, tools: tools) { _ in } }
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("big 10KB.mp4").path))
+    }
 }
+

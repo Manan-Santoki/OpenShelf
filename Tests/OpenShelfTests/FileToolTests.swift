@@ -30,13 +30,22 @@ struct FileToolTests {
     }
 
     @Test func mediaTools() {
-        #expect(FileTool.available(for: urls("a.mov")) == [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute, .stillFrame])
-        #expect(FileTool.available(for: urls("a.mp3")) == [.trim, .speed, .splitMedia])
+        let none = ExternalTools(ffmpeg: nil, cwebp: nil)
+        #expect(FileTool.available(for: urls("a.mov"), tools: none) == [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute, .stillFrame])
+        #expect(FileTool.available(for: urls("a.mp3"), tools: none) == [.trim, .speed, .splitMedia])
+    }
+
+    @Test func fitSizeNeedsFFmpegAndFFprobe() {
+        let both = ExternalTools(ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), cwebp: nil, ffprobe: URL(fileURLWithPath: "/usr/bin/true"))
+        #expect(FileTool.available(for: urls("a.mov"), tools: both).last == .fitSize)
+        #expect(FileTool.available(for: urls("a.mp3", "b.m4a"), tools: both) == [.mergeMedia, .trim, .speed, .splitMedia, .fitSize])
+        #expect(!FileTool.available(for: urls("a.mov"), tools: ffmpeg).contains(.fitSize))
+        #expect(!FileTool.available(for: urls("a.jpg"), tools: both).contains(.fitSize))
     }
 
     @Test func severalMediaFilesCanBeMerged() {
         #expect(FileTool.available(for: urls("a.mov", "b.mp4")).first == .mergeMedia)
-        #expect(FileTool.available(for: urls("a.mp3", "b.m4a")) == [.mergeMedia, .trim, .speed, .splitMedia])
+        #expect(FileTool.available(for: urls("a.mp3", "b.m4a"), tools: ExternalTools(ffmpeg: nil, cwebp: nil)) == [.mergeMedia, .trim, .speed, .splitMedia])
         #expect(!FileTool.available(for: urls("a.mov", "b.mp3")).contains(.mergeMedia))
     }
 
