@@ -58,11 +58,12 @@ enum FileActions {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
-        panel.directoryURL = urls.first?.deletingLastPathComponent()
+        panel.directoryURL = startingFolder(for: urls)
         NSApp.activate()
         guard panel.runModal() == .OK, let destination = panel.url else { return nil }
 
         let result = move(urls, into: destination, onConflict: askAboutConflict)
+        rememberFolder(destination, afterMoving: result.moves.count)
         let failures = result.failures
         if !failures.isEmpty {
             let alert = NSAlert()
@@ -71,6 +72,41 @@ enum FileActions {
             alert.runModal()
         }
         return (destination, result.moves.count, result.moves)
+    }
+
+    /// Where Move last put files, as a bookmark, so the folder is found again
+    /// after it is renamed or moved. Adapted from David NeSmith's 62488c2.
+    static let lastFolderKey = "moveLastFolderBookmark"
+
+    /// Remembers `folder` for the next Move, only when a file actually went there.
+    static func rememberFolder(_ folder: URL, afterMoving moved: Int, defaults: UserDefaults = .standard) {
+        guard moved > 0, let bookmark = try? folder.bookmarkData() else { return }
+        defaults.set(bookmark, forKey: lastFolderKey)
+    }
+
+    /// The folder Move last put files in, while it is still a folder outside the
+    /// Trash on a mounted disk. Resolving never mounts a disk or shows UI.
+    static func lastFolder(defaults: UserDefaults = .standard) -> URL? {
+        guard let bookmark = defaults.data(forKey: lastFolderKey) else { return nil }
+        var isStale = false
+        guard let folder = try? URL(
+            resolvingBookmarkData: bookmark,
+            options: [.withoutUI, .withoutMounting],
+            relativeTo: nil,
+            bookmarkDataIsStale: &isStale
+        ) else { return nil }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue,
+              !folder.standardizedFileURL.pathComponents.contains(where: { $0 == ".Trash" || $0 == ".Trashes" })
+        else { return nil }
+        if isStale { rememberFolder(folder, afterMoving: 1, defaults: defaults) }
+        return folder
+    }
+
+    /// Where Move's folder picker opens: the last folder Move used, or else the
+    /// first file's folder.
+    static func startingFolder(for urls: [URL], defaults: UserDefaults = .standard) -> URL? {
+        lastFolder(defaults: defaults) ?? urls.first?.deletingLastPathComponent()
     }
 
     /// What to do when a name is already taken in the destination folder.
