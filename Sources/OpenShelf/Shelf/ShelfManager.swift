@@ -13,6 +13,10 @@ final class ShelfManager {
     /// The shelf each watched folder's new files go on, while it's open.
     @ObservationIgnored private var watchedFolderShelves: [WatchedFolder.ID: Shelf.ID] = [:]
 
+    /// Whether Hide Shelves has put every shelf out of sight. They stay open,
+    /// with their files and places, until Show Shelves; a relaunch shows them.
+    private(set) var areHidden = false
+
     init(storeURL: URL = ShelfStore.defaultURL) {
         self.storeURL = storeURL
     }
@@ -24,47 +28,80 @@ final class ShelfManager {
 
     /// The selected files of the shelf that has keyboard focus, or nil when none has.
     var keyShelfSelection: [URL]? {
-        controllers.first { $0.window?.isKeyWindow == true }.map { $0.shelf.selectedItems.map(\.url) }
+        keyShelf?.selectedItems.map(\.url)
     }
 
-    /// The selected files of the most recently used shelf.
+    /// The selected files of the most recently used shelf. None while shelves
+    /// are hidden, so the wheel shortcut doesn't act on files out of sight.
     var recentShelfSelection: [URL] {
-        controllers.last?.shelf.selectedItems.map(\.url) ?? []
+        guard !areHidden else { return [] }
+        return controllers.last?.shelf.selectedItems.map(\.url) ?? []
     }
 
-    /// The shelf with keyboard focus, or nil when none has one.
+    /// The shelf with keyboard focus, or nil when none has one (always nil
+    /// while shelves are hidden).
     var keyShelf: Shelf? {
-        controllers.first { $0.window?.isKeyWindow == true }?.shelf
+        guard !areHidden else { return nil }
+        return controllers.first { $0.window?.isKeyWindow == true }?.shelf
     }
 
     /// The most recently used shelf, or nil when none is open.
     var recentShelf: Shelf? { controllers.last?.shelf }
 
-    /// Brings every shelf to the front, sliding out any hidden at an edge, and
-    /// focuses the most recently used one.
-    func showAll() {
+    /// Puts every shelf out of sight, edge tabs too, keeping each as it is.
+    func hideAll() {
+        guard hasShelves else { return }
+        areHidden = true
         for controller in controllers {
-            controller.bringForward(focus: controller === controllers.last)
+            controller.setUserHidden(true)
         }
     }
 
+    /// Brings hidden shelves back as they were: where they were, and those
+    /// tucked behind an edge still tucked there, as their tabs.
+    func unhideAll() {
+        guard areHidden else { return }
+        areHidden = false
+        for controller in controllers {
+            controller.setUserHidden(false)
+        }
+    }
+
+    /// The menu's single Hide Shelves / Show Shelves item.
+    func toggleHidden() {
+        areHidden ? unhideAll() : hideAll()
+    }
+
+    /// Showing one shelf, from the menu, brings the others back too.
     func show(_ shelf: Shelf) {
+        unhideAll()
         controllers.first { $0.shelf === shelf }?.bringForward(focus: true)
     }
 
+    /// A new shelf while shelves are hidden brings them all back with it.
     @discardableResult
     func newShelf(with urls: [URL] = [], near location: NSPoint = NSEvent.mouseLocation) -> Shelf {
+        unhideAll()
+        return makeShelf(with: urls, near: location)
+    }
+
+    /// Opens a shelf without changing whether shelves are hidden: while they
+    /// are, it joins them out of sight.
+    private func makeShelf(with urls: [URL], near location: NSPoint) -> Shelf {
         let shelf = Shelf()
         shelf.add(urls)
         open(ShelfWindowController(shelf: shelf, near: location))
         return shelf
     }
 
+    /// Adding files while shelves are hidden brings them all back, so the
+    /// files land somewhere they can be seen.
     func addToRecentShelf(_ urls: [URL]) {
         guard let recent = controllers.last else {
             newShelf(with: urls)
             return
         }
+        unhideAll()
         recent.shelf.add(urls)
         recent.present()
     }
@@ -72,6 +109,8 @@ final class ShelfManager {
     /// Puts files that just arrived in a watched folder on that folder's
     /// shelf, sliding it out if it's hidden at an edge, or on a new shelf
     /// when the folder doesn't have one open (yet, or any more).
+    /// Arrivals don't undo Hide Shelves: while shelves are hidden the files
+    /// go on the folder's shelf, or a new one, out of sight with the rest.
     @discardableResult
     func addArrivals(_ urls: [URL], fromWatchedFolder folderID: WatchedFolder.ID) -> Shelf {
         if let shelfID = watchedFolderShelves[folderID],
@@ -81,7 +120,7 @@ final class ShelfManager {
             scheduleSave()
             return controller.shelf
         }
-        let shelf = newShelf(with: urls)
+        let shelf = makeShelf(with: urls, near: NSEvent.mouseLocation)
         watchedFolderShelves[folderID] = shelf.id
         return shelf
     }
@@ -152,8 +191,11 @@ final class ShelfManager {
 
     private func open(_ controller: ShelfWindowController) {
         controller.onClose = { [weak self] closed in
-            self?.controllers.removeAll { $0 === closed }
-            self?.scheduleSave()
+            guard let self else { return }
+            controllers.removeAll { $0 === closed }
+            // Closing the last hidden shelf (Close All) leaves nothing hidden.
+            if controllers.isEmpty { areHidden = false }
+            scheduleSave()
         }
         controller.onBecomeKey = { [weak self] active in
             self?.markRecentlyUsed(active)
@@ -162,7 +204,11 @@ final class ShelfManager {
             self?.scheduleSave()
         }
         controllers.append(controller)
-        controller.present()
+        if areHidden {
+            controller.setUserHidden(true)
+        } else {
+            controller.present()
+        }
         scheduleSave()
     }
 

@@ -160,7 +160,7 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [2242aa9](https://github.com/djnesmith/OpenShelf/commit/2242aa9c3e944ad9e4a079c0330a10613ca4136b) | David NeSmith | Run calibre without the GPU | Defer: calibre crash fix; bring with ebook conversion. |
 | [e24bfd8](https://github.com/djnesmith/OpenShelf/commit/e24bfd87fb0639f6b7bda96d7328a8e938b32d7c) | David NeSmith | Give every child process a minimal environment | Applied/adapted in this working tree; original author credited below. |
 | [755a174](https://github.com/djnesmith/OpenShelf/commit/755a1743bea87c76ca189c38c805825258df02a9) | David NeSmith | Open new shelves expanded | Preference change: expanded shelves by default, rather than a bug fix. |
-| [45756ef](https://github.com/djnesmith/OpenShelf/commit/45756efd6e31a547596f4cc9e419b2affb2d7751) | David NeSmith | Hide Shelves, and Show Shelves to bring them back | Candidate: toggle visibility of all shelves; test edge docking and persistence. |
+| [45756ef](https://github.com/djnesmith/OpenShelf/commit/45756efd6e31a547596f4cc9e419b2affb2d7751) | David NeSmith | Hide Shelves, and Show Shelves to bring them back | Applied: cherry-picked, then adapted for edge tabs, watched folders and the wheel shortcut; see below. |
 | [74466c7](https://github.com/djnesmith/OpenShelf/commit/74466c79b3f89382d2da1ac8d517622f8297b58c) | David NeSmith | Keep an audio file's format when editing it | Applied to Trim, Split and Speed; lossy cuts copied; fork-only filters left out. |
 | [f67fca7](https://github.com/djnesmith/OpenShelf/commit/f67fca74a5775248dea408bb51e46a0974cfc5d2) | David NeSmith | Keep a video's container and codecs when editing it | Applied to Trim, Split, Speed, Crop, Rotate and Mute; fork-only filters left out. |
 | [b7f0f32](https://github.com/djnesmith/OpenShelf/commit/b7f0f32311119fd16de0dbb65f228639c691ac9f) | David NeSmith | Read ffmpeg's frames before deleting them | Applied/adapted in this working tree; original author credited below. |
@@ -260,6 +260,33 @@ which 634e18d builds on, is not ported.
 | Source commit | Change | Adaptation here |
 | [634e18d](https://github.com/djnesmith/OpenShelf/commit/634e18d288bf47b761cee285bb718c74dac0764a) | Ask about name clashes instead of failing: Keep Both, Overwrite or Cancel, with Apply to all. | Move only; buttons are Keep Both (default), Replace (destructive) and Skip (Esc). Replace puts the existing item, a folder whole, in the Trash; it is never deleted, and a folder holding the moved item is never replaced. Keep Both uses `OutputNaming.uniqueURL`, now able to keep a hidden name hidden. Moving into the item's own folder does nothing. `FileActions.move` still returns the source-to-destination map: shelves follow Keep Both and Replace, skipped and failed items keep their references, and a replaced path is left with one shelf item (the moved one), which takes over the replaced item's selection, anchor and scroll target. Tests use a stand-in Trash, and one checks the real Trash. |
 | [62488c2](https://github.com/djnesmith/OpenShelf/commit/62488c232489837a146842c5d06f2d02c45d5f29) | The Move and Copy folder picker opens on the last folder used. | Move only. Stored as a bookmark in UserDefaults (`moveLastFolderBookmark`), not a path, so a renamed or moved folder is still found; resolved without UI or mounting, so an ejected disk is never mounted. Falls back to the first file's folder when the folder is gone, in the Trash, replaced by a file, on an ejected disk, or the data is unreadable. Remembered only when a file was moved there. Tests include a disk image ejected after use. |
+## Hide Shelves applied
+[45756ef](https://github.com/djnesmith/OpenShelf/commit/45756efd6e31a547596f4cc9e419b2affb2d7751)
+was ported on 2026-12-09 on the branch `port/fork-hide-shelves`, with
+`git cherry-pick`, so **David NeSmith <git@ajdn.org>** remains its author.
+The one conflict was in `ShelfManager`, which on main already took its store
+URL and also tracks watched folders' shelves; both were kept. A second
+commit adapts it, crediting David with `Co-authored-by`.
+The menu keeps one item where main had Show Shelves: **Hide Shelves** while
+shelves are in sight, **Show Shelves** while they're hidden. Main's Show
+Shelves (bring every shelf forward, sliding docked ones out) is gone; a
+shelf can still be brought forward from Open Shelves, or by its edge tab.
+| Case | Behaviour |
+| --- | --- |
+| Hide | Every panel and edge tab ordered out at once, as with ⌘H; shelves stay open with their files, place, docked edge and view. |
+| Show | Each comes back as it was; one tucked behind its edge comes back as its tab, one that was out comes back out (and tucks again as usual). |
+| Persistence | `shelves.json` is written as usual while hidden, with a tucked shelf's on-screen frame. Hiding itself isn't saved: a relaunch shows every shelf. |
+| New Shelf, Add to Shelf (wheel or Shortcuts), choosing a shelf in the menu | Brings every shelf back (the fork's choice). |
+| Watched-folder arrivals, conversion results | Adaptation: added out of sight. A watched folder without an open shelf gets a new one, hidden with the rest; a tucked shelf's tab doesn't reappear when its count changes. The fork would show everything for a new watched-folder shelf only. |
+| Hide during the slide behind the edge | Adaptation: the tab no longer appears when the slide ends. |
+| Show after turning off hiding at the edge | Adaptation: a tucked shelf slides back out instead of showing its tab. |
+| Wheel shortcut | Adaptation: hidden shelves' selections are ignored, so the shortcut uses Finder's. |
+| Close All while hidden | Ends hiding. |
+Tests (`HideShelvesTests`, on real shelf windows with a temporary store)
+cover hiding and showing, saving while hidden, docked shelves out and
+tucked, files added to a hidden tucked shelf, watched-folder arrivals, the
+menu's shelf items, the wheel shortcut and Close All. `tuckBehindEdge()`
+tucks a docked shelf without the slide so tests needn't move the pointer.
 
 ## Local validation of the fixes batch
 

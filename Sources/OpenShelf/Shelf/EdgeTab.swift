@@ -27,6 +27,9 @@ final class EdgeTab {
         model.isPresented = true
     }
 
+    /// Whether the tab is on screen.
+    var isVisible: Bool { model.isPresented }
+
     func update(count: Int) {
         model.count = count
     }

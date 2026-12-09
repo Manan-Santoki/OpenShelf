@@ -432,6 +432,8 @@ never copies or modifies them by itself).
   saved with its path and a bookmark, so files moved or renamed in the meantime
   are still found; files that are gone are skipped, and a shelf left empty isn't
   reopened. Can be turned off in Settings.
+- **Hiding all:** Hide Shelves in the menu-bar menu (§4) puts every shelf
+  out of sight without closing it; Show Shelves brings each back as it was.
 - **Close:** header × button; the shelf also closes when its last item is
   removed. Closing never touches the files.
 - Multiple shelves may exist at once.
@@ -458,7 +460,8 @@ a bookmark per folder, a per-folder on/off switch and an optional action.
   1 s (5 s for an empty file) and Finder no longer marks it as copying
   (creation date 1984-01-24); the folder is listed every 0.5 s meanwhile.
 - **Routing:** new files go on the folder's own shelf (revealed if hidden at
-  an edge), or a new shelf near the pointer when it has none open.
+  an edge), or a new shelf near the pointer when it has none open. While
+  Hide Shelves is on, both stay out of sight until Show Shelves (§4).
 - **Action:** none, a conversion (JPG, PNG, HEIC, WebP, AVIF, PDF, MP4, GIF,
   M4A, MP3) or a single-file tool, run through the same paths as the wheels
   on the files it applies to, with the shelf as the source shelf (so results
@@ -469,8 +472,23 @@ a bookmark per folder, a per-folder on/off switch and an optional action.
 
 ## 4. Menu-bar item
 
-New Shelf · Show Shelves · Close All Shelves · Open Wheel for Selection ·
-Take the Tour… · Settings… · Check for Updates… · Quit.
+New Shelf · Hide Shelves (Show Shelves while hidden) · Close All Shelves ·
+Open Shelves (one item per shelf) · Open Wheel for Selection ·
+Take the Tour… · Settings… · Check for Updates… · About OpenShelf · Quit.
+
+- **Hide Shelves / Show Shelves:** one item, disabled with no shelf open.
+  Hide orders every shelf's panel and edge tab out at once (no slide or fade,
+  like ⌘H). Shelves stay open with their files, place, docked edge and
+  expanded state, and keep being saved to `shelves.json`. Show puts each back
+  as it was: a shelf that was out comes back out, and one tucked behind its
+  edge comes back as its tab. Hiding isn't saved; a relaunch shows every
+  shelf, and closing the last shelf ends it.
+- **While hidden:** New Shelf (menu or Actions wheel), Add to Shelf (Actions
+  wheel or Shortcuts) and choosing a shelf under Open Shelves bring every
+  shelf back. Watched-folder arrivals and conversion results go on their
+  shelf, or a new one, out of sight with the rest, and a docked shelf's tab
+  stays away until Show Shelves. The wheel shortcut ignores hidden shelves'
+  selections and uses Finder's.
 
 Settings → General → Show in menu bar (default on) hides the icon; so does
 ⌘-dragging it out of the menu bar, which turns the setting off.
