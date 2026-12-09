@@ -161,6 +161,16 @@ Automation, like the keyboard shortcut does for Finder. (macOS lets the app
 open the file without that access, so it's left open with the document.)
 Wheels hold at most 12 wedges (the largest, images, has 10).
 
+Settings → Wheels → Convert wheel hides formats per kind of file (images,
+PDFs, documents, spreadsheets, presentations, videos, audio, subtitles,
+books; `HiddenWheelFormats`, stored as JSON under
+`hiddenConvertWheelFormats`, e.g. `{"image":["avif","bmp"]}`). The wheel
+leaves out a format hidden for any kind among the dragged files, before
+`WheelOrdering`. ZIP, TAR, TAR.GZ and UNZIP can't be hidden; the last shown
+choice for a kind can't be unticked; and if what a file would be offered (it
+depends on the tools installed) is all hidden, its wheel shows everything
+rather than ZIP alone. Shortcuts and watched folders ignore the setting.
+
 #### 2.3.1 Output settings
 
 Settings → Output (§5) chooses how conversions encode; each batch takes a copy
@@ -373,7 +383,8 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
 - General: open at login; show in menu bar (default on, §4); take the tour,
   or start it over (§6).
 - Wheels: trigger keys per wheel (any combination of ⌃ ⌥ ⇧ ⌘, at least one),
-  and the shortcut for Finder's selection.
+  the shortcut for Finder's selection, and the formats on the Convert wheel
+  for each kind of file (all shown by default; §2.3).
 - Shelves: remove files from a shelf after dragging them out (default off);
   restore shelves when OpenShelf opens (default on); hide docked shelves to the
   screen edge (default on); add conversion and tool results back to the shelf

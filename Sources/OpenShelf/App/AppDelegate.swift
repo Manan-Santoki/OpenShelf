@@ -174,7 +174,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func items(for kind: WheelKind, urls: [URL], tools: ExternalTools = .current) -> [WheelItem] {
         switch kind {
         case .convert:
-            WheelOrdering.formats(ConversionCatalog.formats(for: urls, tools: tools), for: urls).map(WheelItem.convert)
+            // Without the formats hidden in Settings → Wheels.
+            WheelOrdering.formats(
+                Preferences.shared.hiddenWheelFormats.filter(ConversionCatalog.formats(for: urls, tools: tools), for: urls),
+                for: urls
+            ).map(WheelItem.convert)
         case .tools:
             WheelOrdering.tools(FileTool.available(for: urls)).map(WheelItem.tool)
         case .actions:
