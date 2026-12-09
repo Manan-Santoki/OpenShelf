@@ -39,7 +39,7 @@ struct ConvertOptionsView: View {
         if options.videoCodec { rows += 1 }
         if options.video { rows += 3 }
         if options.audioBitRate { rows += 1 }
-        if options.imageQuality { rows += 1 }
+        if options.imageQuality != nil { rows += 1 }
         if options.imageMetadata { rows += 1 }
         if options.gif { rows += 2 }
         // Title bar, file name, checkbox and the button bar; then each row,
@@ -72,8 +72,8 @@ struct ConvertOptionsView: View {
                     if options.audioBitRate {
                         AudioBitRatePicker(kbps: $model.settings.audio.kbps, title: options.video ? "Audio" : "Bitrate")
                     }
-                    if options.imageQuality {
-                        ImageQualityPicker(quality: $model.settings.image.quality)
+                    if let format = options.imageQuality {
+                        ImageQualityPicker(format: format, image: $model.settings.image, title: "Quality", forPDFPages: model.isPDFPages)
                     }
                     if options.imageMetadata {
                         Toggle("Keep metadata", isOn: $model.settings.image.keepsMetadata)
@@ -113,6 +113,8 @@ final class ConvertOptionsModel {
     var usesAsDefault = false
     /// Whether ffmpeg is installed, for constant quality (CRF).
     let hasFFmpeg: Bool
+    /// JPEGs made only from PDF pages, whose Automatic quality is their own.
+    let isPDFPages: Bool
     /// The videos, read once for the size estimate.
     private(set) var sources: [VideoSourceInfo]?
     private(set) var cannotEstimate = false
@@ -127,6 +129,7 @@ final class ConvertOptionsModel {
         self.sourceShelfID = sourceShelfID
         self.settings = settings
         self.hasFFmpeg = hasFFmpeg
+        isPDFPages = format == .jpg && urls.allSatisfy { FileKind(url: $0) == .pdf }
     }
 
     /// Constant quality is chosen but there's no ffmpeg to encode with.

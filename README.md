@@ -281,8 +281,10 @@ open **Settings → Output**:
   MOV and MKV, while WebM, AVI and WMV keep their Automatic quality.
 - **Audio:** a fixed bitrate, 96–320 kb/s, for MP3, M4A, OGG, Opus and WMA and
   for the sound in converted videos. Automatic follows the original's quality.
-- **Images:** the quality of JPEG, HEIC, AVIF and WebP, and whether the
-  camera, date and location are kept.
+- **Images:** a quality for each of JPEG, HEIC, AVIF and WebP (say HEIC 98%,
+  JPEG 90%, WebP 75%), chosen from the Quality menu's submenus, and whether
+  the camera, date and location are kept. PDF pages saved as JPEG follow
+  JPEG's quality.
 - **GIFs from videos:** the width (480, 720 or 1080 px, or the video's own up
   to 1920) and the frame rate (10–24 fps).
 

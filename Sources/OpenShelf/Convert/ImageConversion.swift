@@ -29,7 +29,7 @@ enum ImageConversion {
             }
             // PNG, TIFF, BMP and GIF ignore the quality.
             let metadata = settings.keepsMetadata ? image.properties : nil
-            try EditableImage.write(image.cgImage, to: destination, type: type, quality: settings.quality(otherwise: OutputSettings.Image.usualQuality), metadata: metadata)
+            try EditableImage.write(image.cgImage, to: destination, type: type, quality: settings.quality(for: format), metadata: metadata)
         }
         return destination
     }

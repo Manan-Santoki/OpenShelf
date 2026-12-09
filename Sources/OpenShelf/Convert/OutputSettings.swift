@@ -190,11 +190,13 @@ struct OutputSettings: Codable, Equatable, Sendable {
         }
     }
 
-    /// JPEG, HEIC, AVIF and WebP quality, and metadata in every image format.
-    struct Image: Codable, Equatable, Sendable {
+    /// JPEG, HEIC, AVIF and WebP quality, each its own, and metadata in
+    /// every image format.
+    struct Image: Equatable, Sendable {
         static let qualityRange: ClosedRange<Double> = 0.4...1
-        /// The qualities offered, highest first.
-        static let qualityChoices: [Double] = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
+        /// The qualities offered, highest first. Tenths, as before there was
+        /// one per format, with the steps between that people ask for most.
+        static let qualityChoices: [Double] = [1, 0.98, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.6, 0.5, 0.4]
 
         /// JPEG, HEIC and AVIF's usual quality.
         static let usualQuality = 0.9
@@ -203,19 +205,79 @@ struct OutputSettings: Codable, Equatable, Sendable {
         /// PDF pages written as JPEG (see `PDFConversion`).
         static let usualPageQuality = 0.92
 
-        /// 0.4–1, or nil for each format's usual (above).
-        var quality: Double?
+        /// The formats with a quality to choose; PNG, TIFF, BMP and GIF
+        /// have none.
+        enum Format: String, CaseIterable, Identifiable, Sendable {
+            case jpeg, heic, avif
+            case webP = "webp"
+
+            var id: Self { self }
+
+            var title: String {
+                switch self {
+                case .jpeg: "JPEG"
+                case .heic: "HEIC"
+                case .avif: "AVIF"
+                case .webP: "WebP"
+                }
+            }
+
+            /// What Automatic writes with.
+            var usualQuality: Double {
+                self == .webP ? Double(Image.usualWebPQuality) / 100 : Image.usualQuality
+            }
+
+            /// The one `format` writes, if it has a quality.
+            init?(_ format: OutputFormat) {
+                switch format {
+                case .jpg: self = .jpeg
+                case .heic: self = .heic
+                case .avif: self = .avif
+                case .webp: self = .webP
+                default: return nil
+                }
+            }
+        }
+
+        /// 0.4–1 for each format given one; the rest use their usual (above).
+        var qualities: [Format: Double] = [:]
         /// Copy the source's metadata (camera, date, location) into the copy.
         var keepsMetadata = true
 
-        /// The quality to write with, given the format's usual one.
-        func quality(otherwise usual: Double) -> Double {
-            quality ?? usual
+        /// `format`'s chosen quality, or nil for Automatic.
+        subscript(quality format: Format) -> Double? {
+            get { qualities[format] }
+            set { qualities[format] = newValue }
+        }
+
+        /// The quality to write `format` with: the chosen one, else its usual.
+        func quality(for format: Format) -> Double {
+            qualities[format] ?? format.usualQuality
+        }
+
+        /// The quality to write `format` with. Formats without one get JPEG's
+        /// usual, which ImageIO ignores for them.
+        func quality(for format: OutputFormat) -> Double {
+            Format(format).map(quality(for:)) ?? Self.usualQuality
         }
 
         /// The 0–100 value cwebp and ffmpeg take for WebP.
         var webPQuality: String {
-            quality.map { "\(Int(($0 * 100).rounded()))" } ?? "\(Self.usualWebPQuality)"
+            "\(Int((quality(for: .webP) * 100).rounded()))"
+        }
+
+        /// PDF pages written as JPEG follow the JPEG quality; nil keeps
+        /// their own usual, `usualPageQuality`.
+        var pageQuality: Double? {
+            qualities[.jpeg]
+        }
+
+        /// `value` within `qualityRange`, at the nearest offered step; nil
+        /// for something that isn't a number.
+        static func snapped(_ value: Double) -> Double? {
+            guard value.isFinite else { return nil }
+            let clamped = min(max(value, qualityRange.lowerBound), qualityRange.upperBound)
+            return qualityChoices.min { abs($0 - clamped) < abs($1 - clamped) }
         }
     }
 
@@ -315,18 +377,47 @@ extension OutputSettings.Audio {
     }
 }
 
-extension OutputSettings.Image {
+// Stored as {"qualities": {"jpeg": 0.9, "webp": 0.75}, "keepsMetadata": true}.
+// Before each format had its own, one "quality" applied to all of them; it's
+// still read, so those settings carry over exactly.
+extension OutputSettings.Image: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case qualities, keepsMetadata
+        /// The one quality for every format, from earlier versions.
+        case quality
+    }
+
+    /// Every format at `quality` (nil for Automatic), as before there was
+    /// one each.
+    init(quality: Double?, keepsMetadata: Bool = true) {
+        self.init(keepsMetadata: keepsMetadata)
+        if let quality {
+            for format in Format.allCases { qualities[format] = quality }
+        }
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init()
-        let quality: Double? = container.value(.quality, or: nil)
-        // Kept to the offered steps, so the menu always shows the choice.
-        self.quality = quality.flatMap { value in
-            guard value.isFinite else { return nil }
-            let clamped: Double = min(max(value, Self.qualityRange.lowerBound), Self.qualityRange.upperBound)
-            return (clamped * 10).rounded() / 10
-        }
         keepsMetadata = container.value(.keepsMetadata, or: keepsMetadata)
+        // Kept to the offered steps, so the menus always show the choice.
+        if let stored = try? container.decodeIfPresent([String: Double].self, forKey: .qualities) {
+            for (key, value) in stored {
+                guard let format = Format(rawValue: key), let quality = Self.snapped(value) else { continue }
+                qualities[format] = quality
+            }
+        } else if let quality: Double = container.value(.quality, or: nil), quality.isFinite {
+            // The old menu's steps were tenths, every one still offered.
+            let clamped: Double = min(max(quality, Self.qualityRange.lowerBound), Self.qualityRange.upperBound)
+            self = Self(quality: (clamped * 10).rounded() / 10, keepsMetadata: keepsMetadata)
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        let stored = Dictionary(uniqueKeysWithValues: qualities.map { ($0.key.rawValue, $0.value) })
+        try container.encode(stored, forKey: .qualities)
+        try container.encode(keepsMetadata, forKey: .keepsMetadata)
     }
 }
 
@@ -357,7 +448,8 @@ struct OutputOptions: Equatable {
     /// Quality and size, for every video output.
     var video = false
     var audioBitRate = false
-    var imageQuality = false
+    /// The image format whose quality applies, if any.
+    var imageQuality: OutputSettings.Image.Format?
     var imageMetadata = false
     var gif = false
 
@@ -386,14 +478,14 @@ struct OutputOptions: Equatable {
             audioBitRate = isMedia
         case .jpg:
             // PDF pages become JPEGs too; slides go through LibreOffice instead.
-            imageQuality = isImage || kinds.contains(.pdf)
+            imageQuality = isImage || kinds.contains(.pdf) ? .jpeg : nil
             imageMetadata = isImage
         case .heic, .avif:
-            imageQuality = isImage
+            imageQuality = isImage ? OutputSettings.Image.Format(format) : nil
             imageMetadata = isImage
         case .webp:
             // cwebp and ffmpeg write WebP without metadata either way.
-            imageQuality = isImage
+            imageQuality = isImage ? .webP : nil
         case .gif:
             gif = isMedia
         default:
@@ -417,7 +509,7 @@ extension OutputSettings {
             result.video.maxSize = other.video.maxSize
         }
         if options.audioBitRate { result.audio = other.audio }
-        if options.imageQuality { result.image.quality = other.image.quality }
+        if let format = options.imageQuality { result.image[quality: format] = other.image[quality: format] }
         if options.imageMetadata { result.image.keepsMetadata = other.image.keepsMetadata }
         if options.gif { result.gif = other.gif }
         return result
