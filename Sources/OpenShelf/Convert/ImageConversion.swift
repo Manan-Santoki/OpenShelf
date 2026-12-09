@@ -23,6 +23,10 @@ enum ImageConversion {
             try DocxWriter.write(images: [image.cgImage], to: destination)
         case .webp:
             try await writeWebP(image, to: destination, quality: settings.webPQuality, tools: tools)
+        case .icns:
+            try await IconConversion.writeICNS(image.cgImage, to: destination)
+        case .ico:
+            try IconConversion.writeICO(image.cgImage, to: destination)
         default:
             guard let type = format.imageIOType else {
                 throw ConversionError.unsupported("image to \(format.title)")

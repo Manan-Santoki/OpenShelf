@@ -5,10 +5,12 @@ import Foundation
 /// absent and the rest keep this order. Wheels that fit on one page keep the
 /// order their catalog gives them, and the Actions wheel is never reordered.
 enum WheelOrdering {
-    /// Image tools; Combine only appears for several files.
+    /// Image tools; Combine only appears for several files, Loop only for
+    /// GIFs. Loop comes last so it never moves another tool: a GIF's wheel
+    /// has it in the last wedge of page 2, several GIFs' on page 3.
     static let imageTools: [FileTool] = [
         .compress, .crop, .resize, .annotate, .removeBackground, .edit,
-        .metadata, .redact, .addBackground, .readQR, .ocr, .combinePDF,
+        .metadata, .redact, .addBackground, .readQR, .ocr, .combinePDF, .gifLoop,
     ]
 
     /// Video tools; Merge only appears for several files.
@@ -19,7 +21,7 @@ enum WheelOrdering {
 
     /// Conversions by the kind of file being converted. ZIP stays last.
     static let formatsBySource: [FileKind: [OutputFormat]] = [
-        .image: [.png, .jpg, .heic, .webp, .pdf, .avif, .tiff, .bmp, .docx, .zip],
+        .image: [.png, .jpg, .heic, .webp, .pdf, .avif, .tiff, .bmp, .docx, .icns, .ico, .zip],
         .pdf: [.docx, .jpg, .png, .txt, .pptx, .xlsx, .md, .epub, .mobi, .azw3, .zip],
         .ebook: [.epub, .mobi, .azw3, .pdf, .docx, .txt, .md, .html, .odt, .zip],
         .video: [.mp4, .mov, .gif, .mp3, .m4a, .srt, .webm, .mkv, .avi, .wmv, .vtt, .zip],

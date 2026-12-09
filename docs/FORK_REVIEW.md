@@ -121,6 +121,32 @@ as its Git author, naming its source commit.
   the media batch above; the rest of the suite passed (790 in 153 suites)
   and that suite passed on its own (16), twice.
 - Not checked here: the editor's look and behaviour in the running app.
+## Extra formats applied
+`port/fork-extra-formats`, one commit per feature. Each keeps **David
+NeSmith** as its Git author and names its source commit; each is adapted
+rather than cherry-picked, because the fork's catalog (data files, ebooks,
+APNG, Parquet) and test files differ from upstream's.
+| [fe9573e](https://github.com/djnesmith/OpenShelf/commit/fe9573e563e91f3e3ebef2c972aab91ffc72e136) | Pack folders and files as TAR.XZ and 7Z with macOS's bsdtar; UNZIP unpacks them. | **TAR.ZST dropped:** bsdtar runs an external `zstd` for it ("Can't launch external program: zstd" on a Mac without Homebrew's zstd). Shortcuts' Convert Files packs several files into one TAR.XZ or 7Z; Settings → Wheels can't hide them, like ZIP. Folder wheel: ZIP, TAR, TAR.GZ, TAR.XZ, 7Z (one page). |
+| [7020449](https://github.com/djnesmith/OpenShelf/commit/70204498871eb16cb8b800507fbc44b05c235e4f) | Subtitles to and from ASS, and to TTML, with ffmpeg; SSA files read. | **SSA output dropped:** ffmpeg's SSA writer gives ASS's v4.00+ dialect under an .ssa name, which strict SSA readers reject; SSA files still convert. TTML is output only (ffmpeg can't read it). Settings → Wheels and Shortcuts list ASS and TTML. Every subtitle wheel fits on one page. |
+| [e684f12](https://github.com/djnesmith/OpenShelf/commit/e684f12857ccd37dbcf75da8208a486fd9f88c0e) | Tools wheel → Loop: how many times a GIF plays, through ImageIO. | Kept as a Tools tool, not an Output setting (those only shape Convert-wheel output, and a GIF's Convert wheel has no GIF). Loop is last in the image tools' order so nothing moves: last wedge of page 2 for one GIF, page 3 for several (after Combine). Saves off the main thread; GIFs already playing that often are left alone. |
+| [0b6f8df](https://github.com/djnesmith/OpenShelf/commit/0b6f8dff3422b8e84a2865606f8d63441f8f6695) (icon part) | ICNS (via `/usr/bin/iconutil`) and ICO from an image. | Two Convert formats instead of one Icon tool saving both: the Tools wheel stays as it was, either can be hidden, Shortcuts can make them. They follow DOCX on page 2 of the image wheel, so no format moves; a GIF's wheel (with WebP) is exactly 12. ICO holds 16, 24, 32, 48, 64 and 256 px (ImageIO writes at most six images per ICO). iconutil writes a hidden partial file moved into place (`MediaTools.partialURL`) instead of the fork-only `PartialFile`. **APNG not ported.** |
+### Local validation of the extra formats
+- Round trips on the real tools: folders and several files packed as TAR.XZ
+  and 7Z with `/usr/bin/tar`, identified by file(1), and unpacked again
+  without Finder's files; SRT → ASS → SRT with Homebrew's ffmpeg 9 keeps every
+  cue and timing, a v4 SSA file becomes ASS and WebVTT, SRT becomes TTML that
+  parses as XML; a GIF's loop count read back through ImageIO and in its
+  NETSCAPE block; the ICNS unpacked with iconutil (every member at its size)
+  and every ICO size read back.
+- `swift test` with Xcode: **812 tests in 157 suites**, 20 conditional skips.
+  On a heavily loaded Mac (load average over 100, other builds running) the
+  two timing-bound cancel tests in `MediaFallbackEndToEndTests` missed their
+  windows, and in one run AVFoundation raised "Cannot call
+  exportAsynchronously… more than once" from `MediaTools.export` when a cancel
+  landed before the export started; neither touches these formats, and the
+  suite passed on its own (34 tests, with the new ones). Every other test
+  passed.
+- Not checked here: the Loop editor's look in the running app.
 
 ## Commit-by-commit disposition
 
@@ -148,12 +174,12 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [f6ab6eb](https://github.com/djnesmith/OpenShelf/commit/f6ab6eb738e3faa3d166188f77b46253870a4e9f) | David NeSmith | Save chosen PDF pages as images at a chosen resolution | Applied: Tools wheel → Images, as a batch editor; JPEG at Settings → Output's quality. |
 | [b9382f1](https://github.com/djnesmith/OpenShelf/commit/b9382f1a174d7231fbfdb65144e9520d49fe6288) | David NeSmith | Crop to the subject Vision finds | Applied: Crop to Subject, per image in a batch; says when there is no clear subject. |
 | [cc96f17](https://github.com/djnesmith/OpenShelf/commit/cc96f1751e2d8211e56f8ad78ee09942b9eb9482) | David NeSmith | Change a video's frame rate | Candidate: additive feature; requires its own integration and regression testing. |
-| [e684f12](https://github.com/djnesmith/OpenShelf/commit/e684f12857ccd37dbcf75da8208a486fd9f88c0e) | David NeSmith | Set how many times a GIF plays | Candidate: additive feature; requires its own integration and regression testing. |
-| [0b6f8df](https://github.com/djnesmith/OpenShelf/commit/0b6f8dff3422b8e84a2865606f8d63441f8f6695) | David NeSmith | Make icons, and animated PNGs from GIFs and video | Candidate: additive feature; requires its own integration and regression testing. |
+| [e684f12](https://github.com/djnesmith/OpenShelf/commit/e684f12857ccd37dbcf75da8208a486fd9f88c0e) | David NeSmith | Set how many times a GIF plays | Applied: Tools wheel → Loop on GIFs. |
+| [0b6f8df](https://github.com/djnesmith/OpenShelf/commit/0b6f8dff3422b8e84a2865606f8d63441f8f6695) | David NeSmith | Make icons, and animated PNGs from GIFs and video | Icons applied as Convert-wheel ICNS and ICO; APNG not ported. |
 | [d5dc473](https://github.com/djnesmith/OpenShelf/commit/d5dc473ac18d6232abbb49da329c094ffbf2663f) | David NeSmith | Export video in a chosen codec: H.264, HEVC, AV1, VP9, ProRes | Candidate: additive feature; requires its own integration and regression testing. |
 | [37100fe](https://github.com/djnesmith/OpenShelf/commit/37100fee2c215a9613f58e8c4d1fc5c2e1b38152) | David NeSmith | Export audio as AAC, ALAC, CAF, PCM or Vorbis | Candidate: additive feature; requires its own integration and regression testing. |
-| [fe9573e](https://github.com/djnesmith/OpenShelf/commit/fe9573e563e91f3e3ebef2c972aab91ffc72e136) | David NeSmith | Pack folders and files as tar.xz, tar.zst and 7z | Candidate: additive feature; requires its own integration and regression testing. |
-| [7020449](https://github.com/djnesmith/OpenShelf/commit/70204498871eb16cb8b800507fbc44b05c235e4f) | David NeSmith | Convert subtitles to and from ASS, SSA and TTML | Candidate: additive feature; requires its own integration and regression testing. |
+| [fe9573e](https://github.com/djnesmith/OpenShelf/commit/fe9573e563e91f3e3ebef2c972aab91ffc72e136) | David NeSmith | Pack folders and files as tar.xz, tar.zst and 7z | Applied: TAR.XZ and 7Z; TAR.ZST dropped (needs an external zstd). |
+| [7020449](https://github.com/djnesmith/OpenShelf/commit/70204498871eb16cb8b800507fbc44b05c235e4f) | David NeSmith | Convert subtitles to and from ASS, SSA and TTML | Applied: ASS in and out, SSA in, TTML out. |
 | [ec3644a](https://github.com/djnesmith/OpenShelf/commit/ec3644ae8cea61dad44deaae0bb640583d802704) | David NeSmith | Export video as MPEG, TS, M2TS or VOB, and sound as MKA | Candidate: additive feature; requires its own integration and regression testing. |
 | [c953578](https://github.com/djnesmith/OpenShelf/commit/c9535785ac0cb244b97f2887777a04d30aed606d) | David NeSmith | Write JPEG XL with cjxl | Candidate: additive feature; requires its own integration and regression testing. |
 | [e31f6ad](https://github.com/djnesmith/OpenShelf/commit/e31f6adc25cf89da7bd51d8c87a76e781082c603) | David NeSmith | Convert Parquet and SQLite | Candidate: Parquet/SQLite conversion; keep safe mode, extension restrictions and Excel limit checks. |

@@ -18,8 +18,8 @@ struct MissingToolCatalogTests {
     }
 
     @Test func images() {
-        #expect(formats("a.jpg", none) == [.png, .heic, .tiff, .avif, .bmp, .pdf, .docx, .zip])
-        #expect(formats("a.jpg", all) == [.png, .webp, .heic, .tiff, .avif, .bmp, .pdf, .docx, .zip])
+        #expect(formats("a.jpg", none) == [.png, .heic, .tiff, .avif, .bmp, .pdf, .docx, .icns, .ico, .zip])
+        #expect(formats("a.jpg", all) == [.png, .webp, .heic, .tiff, .avif, .bmp, .pdf, .docx, .icns, .ico, .zip])
     }
 
     @Test func videoGetsGIFWithoutFFmpeg() {
@@ -52,8 +52,8 @@ struct MissingToolCatalogTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("folder-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        #expect(ConversionCatalog.formats(for: [folder], tools: none) == [.zip, .tar, .tgz])
-        #expect(ConversionCatalog.formats(for: [folder], tools: all) == [.zip, .tar, .tgz])
+        #expect(ConversionCatalog.formats(for: [folder], tools: none) == ConversionCatalog.archiveFormats)
+        #expect(ConversionCatalog.formats(for: [folder], tools: all) == ConversionCatalog.archiveFormats)
     }
 
     @Test func gifNoLongerNeedsFFmpeg() {

@@ -40,12 +40,8 @@ enum Converter {
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [URL] {
         switch format {
-        case .zip:
-            return [try await ArchiveConversion.zip([source])]
-        case .tar:
-            return [try await ArchiveConversion.tar([source], gzip: false)]
-        case .tgz:
-            return [try await ArchiveConversion.tar([source], gzip: true)]
+        case .zip, .tar, .tgz, .txz, .sevenZip:
+            return [try await ArchiveConversion.pack([source], as: format)]
         case .extract:
             return [try await ArchiveConversion.extract(source)]
         case .pages, .numbers, .key:
@@ -82,7 +78,7 @@ enum Converter {
             }
             return [try await MediaConversion.convert(source, to: format, tools: tools, settings: settings, progress: progress)]
         case .subtitle:
-            return [try SubtitleConversion.convert(source, to: format)]
+            return [try await SubtitleConversion.convert(source, to: format, tools: tools)]
         case .ebook:
             return [try await PandocConversion.convert(source, to: format, tools: tools)]
         case .archive, .folder, .other:

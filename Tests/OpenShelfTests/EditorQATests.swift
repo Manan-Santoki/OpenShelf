@@ -314,7 +314,7 @@ struct ArchiveTests {
     @Test func tarLeavesOutMacMetadata() async throws {
         let directory = try makeDirectory("tar")
         let album = try makeAlbum(in: directory)
-        let archive = try await ArchiveConversion.tar([album], gzip: true)
+        let archive = try await ArchiveConversion.archive([album], as: .tgz)
         let extracted = try await ArchiveConversion.extract(archive)
         #expect(extracted.lastPathComponent == "Album 2")
         #expect(tree(extracted) == [".keep", "Sub", "Sub/two.txt", "café.txt"])
@@ -359,7 +359,7 @@ struct ArchiveTests {
         #expect(extracted.lastPathComponent == "Archive")
         #expect(try FileManager.default.contentsOfDirectory(atPath: extracted.path).sorted() == ["Album", "Note.txt"])
 
-        let tarball = try await ArchiveConversion.tar([album, note], gzip: false)
+        let tarball = try await ArchiveConversion.archive([album, note], as: .tar)
         let fromTar = try await ArchiveConversion.extract(tarball)
         #expect(fromTar.lastPathComponent == "Archive 2")
     }

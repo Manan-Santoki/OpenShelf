@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 enum OutputFormat: String, CaseIterable, Hashable, Sendable {
     // Images
     case png, jpg, webp, heic, tiff, avif, bmp, gif
+    /// Icons: macOS's and Windows', made from a picture.
+    case icns, ico
     // Documents
     case pdf, docx, txt, rtf, html, md, epub, pptx, odt
     // Spreadsheets
@@ -13,11 +15,13 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
     case mp4, mov, m4a, mp3, wav, aiff, flac, ogg, opus, wma
     case mkv, webm, avi, wmv
     // Subtitles
-    case srt, vtt
+    case srt, vtt, ass, ttml
     // Kindle books, made by calibre
     case mobi, azw3
     // Archives
     case zip, tar, tgz, extract
+    case txz
+    case sevenZip = "7z"
     // Apple's own, saved by Pages, Numbers and Keynote
     case pages, numbers, key
 
@@ -25,6 +29,7 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .extract: "UNZIP"
         case .tgz: "TAR.GZ"
+        case .txz: "TAR.XZ"
         default: rawValue.uppercased()
         }
     }
@@ -34,6 +39,7 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .extract: nil
         case .tgz: "tar.gz"
+        case .txz: "tar.xz"
         default: rawValue
         }
     }
@@ -51,6 +57,7 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
         case .md: return ["md", "markdown"].contains(ext)
         case .ogg: return ["ogg", "oga"].contains(ext)
         case .tgz: return ext == "tgz"
+        case .txz: return ext == "txz"
         default: return ext == rawValue
         }
     }
@@ -96,6 +103,11 @@ enum ConversionCatalog {
     /// The most wedges a wheel shows; the last one is always ZIP.
     static let maxWedges = 12
 
+    /// What folders and other files can be packed into, all written by
+    /// macOS's own zip and bsdtar: nothing to install. Several files go into
+    /// one archive.
+    static let archiveFormats: [OutputFormat] = [.zip, .tar, .tgz, .txz, .sevenZip]
+
     /// Formats every file in `urls` can be converted to; `WheelOrdering` orders long lists for the wheel.
     static func formats(for urls: [URL], tools: ExternalTools) -> [OutputFormat] {
         guard let first = urls.first else { return [] }
@@ -128,7 +140,7 @@ enum ConversionCatalog {
 
         switch FileKind(url: url) {
         case .image:
-            formats = [.png, .jpg, .heic, .tiff, .avif, .bmp, .pdf, .docx]
+            formats = [.png, .jpg, .heic, .tiff, .avif, .bmp, .pdf, .docx, .icns, .ico]
             if tools.canEncodeWebP { formats.insert(.webp, at: 2) }
         case .pdf:
             formats = [.docx, .jpg, .png, .txt, .md, .epub, .pptx, .xlsx]
@@ -166,15 +178,16 @@ enum ConversionCatalog {
                 formats.removeAll { $0.isAudioOnly || Transcription.handles($0) }
             }
         case .subtitle:
-            formats = [.txt, .srt, .vtt]
+            formats = SubtitleConversion.formats(for: url, tools: tools)
+            guard !formats.isEmpty else { return [.zip] }
         case .ebook:
             // Without a tool that reads books, a book is just a file, as before.
             formats = EbookConversion.formats(forBook: url, tools: tools)
-            guard !formats.isEmpty else { return [.zip, .tar, .tgz] }
+            guard !formats.isEmpty else { return archiveFormats }
         case .archive:
             return [.extract]
         case .folder, .other:
-            return [.zip, .tar, .tgz]
+            return archiveFormats
         }
         // Pages, Numbers and Keynote save what they open as their own documents.
         if let iWork = IWorkFormat.importing(extension: ext), tools.iWorkApps.contains(iWork) {

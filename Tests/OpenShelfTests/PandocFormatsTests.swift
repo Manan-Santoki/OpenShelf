@@ -17,7 +17,7 @@ struct PandocFormatsTests {
     }
 
     @Test func withoutPandocABookIsJustAFile() {
-        #expect(ConversionCatalog.formats(for: URL(fileURLWithPath: "/tmp/Novel.epub"), tools: Self.none) == [.zip, .tar, .tgz])
+        #expect(ConversionCatalog.formats(for: URL(fileURLWithPath: "/tmp/Novel.epub"), tools: Self.none) == ConversionCatalog.archiveFormats)
         // No "needs Pandoc" toast for a book: its wheel isn't ZIP alone.
         #expect(MissingToolAdvice.blockingTool(for: [URL(fileURLWithPath: "/tmp/Novel.epub")], formats: [.zip, .tar, .tgz], tools: Self.none) == nil)
     }
