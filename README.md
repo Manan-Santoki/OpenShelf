@@ -392,6 +392,13 @@ any time, and drag them out to any app or folder when you need them.
   moved or renamed the files in the meantime.
 - Closing a shelf never touches your files. **New Shelf** and **Close All
   Shelves** are in the menu-bar menu.
+- **Hide Shelves** in the menu-bar menu puts every shelf out of sight, edge
+  tabs too, without closing them; the item then reads **Show Shelves** and
+  brings each back as it was, a docked shelf still docked. Making a new shelf,
+  adding files to a shelf from the wheel or Shortcuts, or picking a shelf in
+  the menu also brings them back. Files from watched folders and conversion
+  results join hidden shelves out of sight. Shelves are saved as usual while
+  hidden, and all show again after a relaunch.
 
 #### Watched folders
 

@@ -88,7 +88,9 @@ final class ShelfWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Brings the shelf to the front, sliding it out if it's hidden at an edge.
+    /// Does nothing while Hide Shelves has it out of sight.
     func bringForward(focus: Bool) {
+        guard !isUserHidden else { return }
         holdsOpenUntilVisited = true
         pointerAwaySince = nil
         present()
@@ -98,7 +100,8 @@ final class ShelfWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Hides the shelf for Hide Shelves, or brings it back exactly as it was:
-    /// a shelf tucked behind an edge comes back as its tab.
+    /// a shelf tucked behind an edge comes back as its tab. Like ⌘H, this
+    /// happens at once, without a slide or a fade.
     func setUserHidden(_ hidden: Bool) {
         guard hidden != isUserHidden, let panel else { return }
         isUserHidden = hidden
@@ -108,8 +111,13 @@ final class ShelfWindowController: NSWindowController, NSWindowDelegate {
             edgeTab.hide()
             return
         }
-        if let shown = shownFrame, let edge = shelf.dockedEdge, let visibleFrame = (panel.screen ?? NSScreen.main)?.visibleFrame {
-            edgeTab.show(at: EdgeHiding.tabFrame(for: shown, edge: edge, in: visibleFrame), edge: edge, count: shelf.items.count)
+        if let shown = shownFrame {
+            if let edge = shelf.dockedEdge, Preferences.shared.hidesDockedShelves {
+                edgeTab.show(at: EdgeHiding.tabFrame(for: shown, edge: edge, in: visibleFrame(around: shown)), edge: edge, count: shelf.items.count)
+            } else {
+                // Hiding at the edge was turned off while it was out of sight.
+                reveal()
+            }
         } else {
             panel.alphaValue = 1
             panel.orderFrontRegardless()
@@ -119,8 +127,22 @@ final class ShelfWindowController: NSWindowController, NSWindowDelegate {
     /// Whether the shelf's panel is on screen, for tests.
     var isPanelVisible: Bool { panel?.isVisible ?? false }
 
+    /// Whether the slim tab of a shelf tucked behind its edge is up, for tests.
+    var isEdgeTabVisible: Bool { edgeTab.isVisible }
+
+    /// Whether the shelf is tucked behind the edge it's docked to, for tests.
+    var isTucked: Bool { isHidden }
+
     /// The on-screen frame, even while tucked or hidden, for tests.
     var frameShown: CGRect? { shownFrame ?? panel?.frame }
+
+    /// The visible frame of the display a frame is on. A tucked shelf's own
+    /// panel sits just past the edge, so its `screen` can't be relied on.
+    private func visibleFrame(around frame: CGRect) -> CGRect {
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        let screen = NSScreen.screens.first { $0.frame.contains(center) } ?? panel?.screen ?? NSScreen.main
+        return screen?.visibleFrame ?? frame
+    }
 
     func dismiss() {
         guard !isClosing else { return }
@@ -201,7 +223,8 @@ final class ShelfWindowController: NSWindowController, NSWindowDelegate {
         if isHidden {
             // Resize where it will reappear; the tab keeps showing the count.
             shownFrame = settled
-            if let edge = shelf.dockedEdge {
+            // Out of sight through Hide Shelves, the tab waits for Show Shelves.
+            if let edge = shelf.dockedEdge, !isUserHidden {
                 edgeTab.show(at: EdgeHiding.tabFrame(for: settled, edge: edge, in: visibleFrame), edge: edge, count: shelf.items.count)
             }
             return
@@ -308,7 +331,13 @@ final class ShelfWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
-    private func hide(to edge: ShelfEdge) {
+    /// Tucks a docked shelf behind its edge at once, without the slide, for tests.
+    func tuckBehindEdge() {
+        guard let edge = shelf.dockedEdge else { return }
+        hide(to: edge, animated: false)
+    }
+
+    private func hide(to edge: ShelfEdge, animated: Bool = true) {
         guard let panel, !isHidden, let visibleFrame = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
         let shown = panel.frame
         shownFrame = shown
@@ -316,6 +345,13 @@ final class ShelfWindowController: NSWindowController, NSWindowDelegate {
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
         let tabFrame = EdgeHiding.tabFrame(for: shown, edge: edge, in: visibleFrame)
+        guard animated else {
+            panel.setFrame(EdgeHiding.hiddenFrame(for: shown, edge: edge, in: visibleFrame), display: false)
+            panel.alphaValue = 0
+            panel.orderOut(nil)
+            if !isUserHidden { edgeTab.show(at: tabFrame, edge: edge, count: shelf.items.count) }
+            return
+        }
         isApplyingFrame = true
         NSAnimationContext.runAnimationGroup { context in
             context.duration = reduceMotion ? 0.15 : Motion.hideDuration
@@ -330,8 +366,11 @@ final class ShelfWindowController: NSWindowController, NSWindowDelegate {
                 guard let self, self.isHidden else { return }
                 self.panel?.orderOut(nil)
                 self.isApplyingFrame = false
-                // The tab takes over once the shelf has gone, not before.
-                self.edgeTab.show(at: tabFrame, edge: edge, count: self.shelf.items.count)
+                // The tab takes over once the shelf has gone, not before, and
+                // not at all when Hide Shelves came during the slide.
+                if !self.isUserHidden {
+                    self.edgeTab.show(at: tabFrame, edge: edge, count: self.shelf.items.count)
+                }
             }
         }
         NSAnimationContext.runAnimationGroup { context in
