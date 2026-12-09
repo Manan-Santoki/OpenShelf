@@ -137,6 +137,15 @@ first time. Change or turn off the shortcut in Settings → Wheels.
 then press that number to run it. **⌘0** turns More or Back. Numbering starts
 again on each page; **⌘⌥number** opens conversion settings where available.
 
+**Search:** in a wheel opened with ⌃⌥Space, type to narrow the wedges. A
+search bar replaces the label above the wheel, and the matches from every page
+of the Convert, Tools and Actions wheels become the wedges, best first: "do"
+finds DOCX, "jpeg" finds JPG. Pick one with the arrow keys and Return, a click
+or ⌘ and its number. **⌘F** selects the query so the next letter replaces it.
+**Backspace** to empty or **Esc** puts the wheel back as it was; a second
+**Esc** closes it. A wheel doesn't search while you're still dragging; once
+files are dropped on More or Back and it stays open, you can type there too.
+
 Tip: on a trackpad, press the key *after* the drag has started. Holding ⌃
 before you click turns the click into a right-click.
 

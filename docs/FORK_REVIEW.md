@@ -58,6 +58,8 @@ selection, multiple shelf references, and Shift-selection after moving an anchor
   Command reveals numbered wedges, Command-number runs one, Command-0 pages.
   Adapted to preserve 1.4.0’s Option-to-configure behavior using event modifiers;
   unrelated Command shortcuts and plain number keys pass through.
+  (Since wheel search, a plain number starts a search instead.)
+- **Wheel search and labels** — David NeSmith’s later fork commits, see below.
 
 ## Commit-by-commit disposition
 
@@ -120,6 +122,17 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [3044e8d](https://github.com/djnesmith/OpenShelf/commit/3044e8dfe011a956e1e039e037cdff7640de2d44) | David NeSmith | Fit the Export sheet's formats and codecs | Defer: fixes clipping in the fork-only Export editor; bring with that feature. |
 | [2909710](https://github.com/djnesmith/OpenShelf/commit/2909710bfe91e6ae00e63b67d01c704feefb81b9) | David NeSmith | Merge upstream 1.4.0: output settings, and editing several files at once | Reference only: upstream merge; retain our batch editors and output settings. |
 | [ab6afde](https://github.com/djnesmith/OpenShelf/commit/ab6afde1a1f17f4aa9d5d7fd11e320d23f84dae8) | David NeSmith | Fit the Add Background swatches in their window | Applied/adapted in this working tree; original author credited below. |
+
+## Later fork commits applied
+
+Fork commits from after this review’s fork base, ported on 2026-12-09 with
+`git cherry-pick`, so **David NeSmith <git@ajdn.org>** remains the author.
+
+| Commit | Change | Adaptation here |
+| --- | --- | --- |
+| [3c6eae9](https://github.com/djnesmith/OpenShelf/commit/3c6eae9f25842e315ac5a6aa35dace3bf36894b0) | Search on the wheel: type to narrow the wedges. | Keyboard wheels only; searches every page of Convert, Tools and Actions. Dropped the fork-only text wheel hunks (`TextWheel`, `SelectedTextController`, its `presentForKeyboard(items:)` entry point and keyword table) and the fork’s FORK-FEATURES.md and ROADMAP.md edits. Tests rewritten against the file wheels, adding later-page, More/Back, restored-page and drag-wheel cases. |
+| [b7e3a42](https://github.com/djnesmith/OpenShelf/commit/b7e3a42d53112a66428ed6fdca967c76504b8173) | Long wedge names wrap to two lines instead of running off. | Source unchanged; tests measure the file wheels’ names only. On main only “Add to Shelf” wraps; other names keep their size. |
+| [a101065](https://github.com/djnesmith/OpenShelf/commit/a1010656e7dd9a797a5f6bf1c8159fd401185d99) | The label and search bar above the wheel always fit the panel. | Source unchanged; tests use made-up long wheel names in place of the fork’s copied-text wheel names. |
 
 ## Local validation of the fixes batch
 
