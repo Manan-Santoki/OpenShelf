@@ -69,7 +69,7 @@ enum Converter {
         case .image:
             return [try await ImageConversion.convert(source, to: format, tools: tools, settings: settings.image)]
         case .pdf:
-            return try PDFConversion.convert(source, to: format, imageQuality: settings.image.quality, progress: progress)
+            return try PDFConversion.convert(source, to: format, imageQuality: settings.image.pageQuality, progress: progress)
         case .document:
             return [try await DocumentConversion.convert(source, to: format, tools: tools)]
         case .spreadsheet:
