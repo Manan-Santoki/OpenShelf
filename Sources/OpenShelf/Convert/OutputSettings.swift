@@ -168,8 +168,14 @@ struct OutputSettings: Codable, Equatable, Sendable {
         /// The qualities offered, highest first.
         static let qualityChoices: [Double] = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4]
 
-        /// 0.4–1, or nil for each format's usual (JPEG, HEIC and AVIF 0.9,
-        /// WebP 88, PDF pages 0.92).
+        /// JPEG, HEIC and AVIF's usual quality.
+        static let usualQuality = 0.9
+        /// WebP's, on the 0–100 scale cwebp and ffmpeg take.
+        static let usualWebPQuality = 88
+        /// PDF pages written as JPEG (see `PDFConversion`).
+        static let usualPageQuality = 0.92
+
+        /// 0.4–1, or nil for each format's usual (above).
         var quality: Double?
         /// Copy the source's metadata (camera, date, location) into the copy.
         var keepsMetadata = true
@@ -181,7 +187,7 @@ struct OutputSettings: Codable, Equatable, Sendable {
 
         /// The 0–100 value cwebp and ffmpeg take for WebP.
         var webPQuality: String {
-            quality.map { "\(Int(($0 * 100).rounded()))" } ?? "88"
+            quality.map { "\(Int(($0 * 100).rounded()))" } ?? "\(Self.usualWebPQuality)"
         }
     }
 

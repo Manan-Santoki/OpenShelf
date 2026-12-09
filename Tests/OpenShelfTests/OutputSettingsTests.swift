@@ -608,3 +608,43 @@ struct OutputSettingsEndToEndTests {
         #expect(try make(kept) == "OpenShelf Camera")
     }
 }
+
+/// The tooltips in Settings → Output say what Automatic does; these hold
+/// them to the code that converts.
+struct OutputHelpTests {
+    @Test func imageQualityNamesEachFormatsUsual() {
+        let help = OutputHelp.imageQuality
+        #expect(help.contains("90% for JPEG, HEIC and AVIF"))
+        #expect(help.contains("88% for WebP"))
+        #expect(help.contains("92% for PDF pages"))
+        #expect(OutputSettings.Image().quality(otherwise: OutputSettings.Image.usualQuality) == 0.9)
+        #expect(OutputSettings.Image().webPQuality == "88")
+    }
+
+    @Test func audioBitRateNamesTheCeilings() {
+        #expect(OutputHelp.audioBitRate.contains("up to 128–192 kb/s"))
+        // A clean stereo source gets the codec's ceiling; mono half of it.
+        #expect(AudioBitRate.target(for: .opus, source: nil) == 128_000)
+        #expect(AudioBitRate.target(for: .aac, source: nil) == 192_000)
+        #expect(AudioBitRate.target(for: .mp3, source: SourceAudio(channels: 1, bitRate: nil)) == 96_000)
+        // A lean source keeps its own rate.
+        #expect(AudioBitRate.target(for: .aac, source: SourceAudio(channels: 2, bitRate: 96_000, codec: .aac)) == 96_000)
+    }
+
+    @Test func videoClaimsHold() {
+        let automatic = OutputSettings.Video()
+        let encoders: Set<String> = ["libx264", "libx265"]
+        // Everything Automatic: the export preset or a stream copy, else x264.
+        #expect(!OutputSettings.automatic.reencodesVideo)
+        #expect(FFmpegArguments.videoEncoding(for: .mkv, automatic, encoders: encoders, isHDR: true).starts(with: ["-c:v", "libx264"]))
+        // Once a size is chosen, Automatic is H.264, or HEVC for HDR.
+        var sized = automatic
+        sized.maxSize = .p720
+        #expect(FFmpegArguments.videoEncoding(for: .mp4, sized, encoders: encoders, isHDR: false).starts(with: ["-c:v", "libx264"]))
+        #expect(FFmpegArguments.videoEncoding(for: .mp4, sized, encoders: encoders, isHDR: true).starts(with: ["-c:v", "libx265"]))
+        // Automatic quality may spend all of the source's bits, no more.
+        #expect(OutputSettings.Video.Quality.automatic.sourceShare == 1)
+        // Original keeps the size.
+        #expect(OutputSettings.Video.MaxSize.original.bounds == nil)
+    }
+}

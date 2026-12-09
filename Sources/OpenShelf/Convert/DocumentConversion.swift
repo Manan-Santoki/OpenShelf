@@ -10,7 +10,8 @@ enum PDFConversion {
     ///   - original: Where results are saved and what they're named after, when
     ///     `source` is an intermediate PDF (e.g. made from slides).
     ///   - pageLabel: How numbered image files are labelled ("Page 2", "Slide 2").
-    ///   - imageQuality: JPEG quality for page images; nil for the usual 0.92.
+    ///   - imageQuality: JPEG quality for page images; nil for the usual
+    ///     (`OutputSettings.Image.usualPageQuality`).
     ///   - progress: Reported 0...1 across the pages as they're read or rendered.
     static func convert(
         _ source: URL,
@@ -73,7 +74,7 @@ enum PDFConversion {
                     guard let page = document.page(at: index), let image = renderPage(page, dpi: renderDPI) else { return nil }
                     let suffix = document.pageCount == 1 ? nil : "\(pageLabel) \(index + 1)"
                     let destination = OutputNaming.destination(for: original, suffix: suffix, pathExtension: format.rawValue)
-                    try EditableImage.write(image, to: destination, type: type, quality: imageQuality ?? 0.92)
+                    try EditableImage.write(image, to: destination, type: type, quality: imageQuality ?? OutputSettings.Image.usualPageQuality)
                     return destination
                 }
             }

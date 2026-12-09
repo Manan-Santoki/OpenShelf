@@ -377,7 +377,8 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
   (default on); watched folders (§3.1, none by default).
 - Output: video codec, quality (or a custom bitrate) and largest size; audio
   bitrate; image quality and metadata; GIF width and frame rate (§2.3.1), all
-  Automatic by default, with Reset to Automatic. Stored as one JSON value;
+  Automatic by default, with Reset to Automatic. Each picker's tooltip (also
+  in the ⌥ window) says what Automatic does (`OutputHelp`). Stored as one JSON value;
   anything unreadable falls back to Automatic, setting by setting.
 - Extra Formats: install or remove ffmpeg, LibreOffice and Pandoc. ffmpeg comes from
   its build server, then OpenShelf's GitHub mirror of the same signed zips;
