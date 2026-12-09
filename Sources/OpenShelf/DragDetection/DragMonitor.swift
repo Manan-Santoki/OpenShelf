@@ -1,8 +1,11 @@
 import AppKit
 import Carbon.HIToolbox
+import os
 
 /// Watches for system-wide file drags and reports when the user presses a wheel
-/// trigger during one.
+/// trigger during one. A file drag carries file URLs, or files another app
+/// (Photos, Mail, Safari) promises to write once they're dropped; see
+/// `PromisedFiles`.
 ///
 /// Needs no Accessibility or Input Monitoring permission. A mouse-down anywhere
 /// (mouse events can be monitored without permission) starts following the
@@ -50,6 +53,8 @@ final class DragMonitor {
     /// Set once Return has run a wedge, so later keys and triggers in the same
     /// drag do nothing.
     private var didConfirm = false
+    /// The pasteboard last logged as not a file drag, so each is logged once.
+    private var loggedChangeCount: Int?
     /// Set once a trigger has opened a wheel during this press. From then until
     /// the button comes up, the wheel's keys never reach OpenShelf's own windows,
     /// even after Return or Esc has closed the wheel.
@@ -186,7 +191,10 @@ final class DragMonitor {
             if activeWheel != nil { onDragEnded?() }
             return false
         }
-        guard isDraggingFiles else { return true }
+        guard isDraggingFiles else {
+            logOtherDrag()
+            return true
+        }
 
         if activeWheel != nil, isKeyDown(kVK_Escape) {
             // Keeps the modifier state, so a trigger still held doesn't reopen
@@ -247,13 +255,26 @@ final class DragMonitor {
 
     private var isDraggingFiles: Bool {
         dragPasteboard.changeCount != changeCountBeforeDrag
-            && dragPasteboard.types?.contains(.fileURL) == true
+            && DraggedContent(types: dragPasteboard.types ?? []) != .none
     }
 
+    /// The dragged files' URLs, or placeholders for promised files.
     private var draggedFileURLs: [URL] {
-        let objects = dragPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
-        return objects as? [URL] ?? []
+        PromisedFiles.draggedFiles(on: dragPasteboard)
     }
+
+    /// Notes, once per drag, what a drag that isn't a file drag carries, to
+    /// learn what other apps write (`log stream --level debug --predicate
+    /// 'subsystem == "app.openshelf.OpenShelf"'`).
+    private func logOtherDrag() {
+        let changeCount = dragPasteboard.changeCount
+        guard changeCount != changeCountBeforeDrag, changeCount != loggedChangeCount else { return }
+        loggedChangeCount = changeCount
+        let types = (dragPasteboard.types ?? []).map(\.rawValue).joined(separator: ", ")
+        Self.log.debug("Drag without files: \(types, privacy: .public)")
+    }
+
+    private static let log = Logger(subsystem: "app.openshelf.OpenShelf", category: "Drag")
 
     private func resetDrag() {
         activeWheel = nil

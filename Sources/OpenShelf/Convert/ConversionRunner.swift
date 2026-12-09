@@ -10,6 +10,12 @@ final class ConversionRunner {
     typealias Operation = @Sendable ([URL], @escaping @Sendable (Double) -> Void) async throws -> [URL]
 
     private var current: Task<Void, Never>?
+    /// Batches queued or running.
+    private var batchCount = 0
+
+    /// Whether a batch is queued or running, so files it reads mustn't be
+    /// cleaned away (see `PromisedFiles`).
+    var isBusy: Bool { batchCount > 0 }
 
     /// Called with the files a batch wrote, and the shelf the operation was
     /// started from, if any. Wired once at launch to add them back to that
@@ -58,10 +64,13 @@ final class ConversionRunner {
     ) {
         guard !jobs.isEmpty else { return }
         let previous = current
+        batchCount += 1
         current = Task { [weak self] in
             // Batches queue behind each other so their toasts don't collide.
             await previous?.value
             await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, near: location, sourceShelfID: sourceShelfID, operation: operation)
+            self?.batchCount -= 1
+            PromisedFiles.shared.discardIfUnused()
         }
     }
 
@@ -80,13 +89,18 @@ final class ConversionRunner {
             var saved: [URL] = []
             var failures: [String] = []
             var notAllowed: AutomationNotAllowed?
+            var isOnDesktop = false
             for (index, sources) in jobs.enumerated() {
                 if Task.isCancelled { break }
                 let step = StepProgress(index: index, total: total) { toasts.updateProgress($0, subtitle: $1) }
                 do {
-                    let outputs = try await operation(sources) { fraction in
+                    let written = try await operation(sources) { fraction in
                         Task { @MainActor in step.report(fraction) }
                     }
+                    // Files received from Photos, Mail or Safari have no
+                    // folder of their own to save next to.
+                    let outputs = try PromisedFiles.relocateOutputs(written)
+                    if outputs != written { isOnDesktop = true }
                     saved += outputs
                     onJobSaved?(outputs)
                 } catch is CancellationError {
@@ -102,13 +116,13 @@ final class ConversionRunner {
                 }
                 step.finish(subtitle: "\(index + 1) of \(total) saved")
             }
-            return (saved, failures, notAllowed)
+            return (saved, failures, notAllowed, isOnDesktop)
         }
 
         toasts.showProgress(Toast(systemImage: "arrow.triangle.2.circlepath", title: title, subtitle: "0 of \(total) saved", progress: .determinate(0)), near: location) {
             job.cancel()
         }
-        let (saved, failures, notAllowed) = await job.value
+        let (saved, failures, notAllowed, isOnDesktop) = await job.value
         if !saved.isEmpty { onSaved?(saved, sourceShelfID) }
 
         if job.isCancelled {
@@ -128,7 +142,8 @@ final class ConversionRunner {
             toasts.show(Toast(systemImage: "exclamationmark.triangle", title: title, subtitle: failure), for: .seconds(4))
         } else {
             // Worded like the editors' confirmations.
-            toasts.show(SaveOutcome(saved: saved, detail: savedSubtitle).toast)
+            let folderName = isOnDesktop ? PromisedFiles.outputFolderName : nil
+            toasts.show(SaveOutcome(saved: saved, detail: savedSubtitle, folderName: folderName).toast)
         }
     }
 }

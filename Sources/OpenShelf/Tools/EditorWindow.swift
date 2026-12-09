@@ -177,6 +177,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         let actions = EditorActions(
             close: { [weak controller] in controller?.dismiss() },
             finished: { [weak controller] outcome in
+                var outcome = outcome
+                do {
+                    // Files received from Photos, Mail or Safari have no
+                    // folder of their own to save next to.
+                    let saved = try PromisedFiles.relocateOutputs(outcome.saved)
+                    if saved != outcome.saved {
+                        outcome.saved = saved
+                        outcome.folderName = PromisedFiles.outputFolderName
+                    }
+                } catch {
+                    ToastController.shared.show(Toast(systemImage: "exclamationmark.triangle", title: "Couldn’t save", subtitle: error.localizedDescription))
+                    return
+                }
                 if outcome.savedAnything {
                     controller?.dismiss()
                     onSaved?(outcome.saved, sourceShelfID)
@@ -262,7 +275,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         Self.open.removeAll { $0 === self }
+        PromisedFiles.shared.discardIfUnused()
     }
+
+    /// Whether any editor (or a conversion's options) is open, so files it
+    /// reads mustn't be cleaned away (see `PromisedFiles`).
+    static var hasOpenEditors: Bool { !open.isEmpty }
 
     /// The editor most recently brought forward, if any is on screen.
     static var frontmostWindow: NSWindow? {

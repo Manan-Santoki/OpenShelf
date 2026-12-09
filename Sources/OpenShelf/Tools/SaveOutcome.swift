@@ -15,6 +15,9 @@ struct SaveOutcome: Equatable {
     var unchangedLabel = "unchanged"
     /// Shown under a plain "Saved 3 files", e.g. "as PNG".
     var detail: String?
+    /// The folder the files were saved to when it isn't the originals' own,
+    /// e.g. "Desktop" for files dropped from Photos: "Saved · to Desktop".
+    var folderName: String?
 
     /// Whether anything was written, so the editor can close.
     var savedAnything: Bool { !saved.isEmpty }
@@ -31,6 +34,7 @@ struct SaveOutcome: Equatable {
             let reason = unchangedLabel.prefix(1).uppercased() + unchangedLabel.dropFirst()
             return unchanged == 1 ? reason : "All \(unchanged) \(unchangedLabel)"
         }
+        if let folderName, unchanged == 0 { return "to \(folderName)" }
         if saved.count == 1 { return saved[0].lastPathComponent }
         return unchanged > 0 ? nil : detail
     }
