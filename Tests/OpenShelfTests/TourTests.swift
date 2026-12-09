@@ -158,3 +158,156 @@ struct PracticeFilesTests {
         #expect(FileTool.available(for: [PracticeFiles.url(of: .clip, in: folder)]).contains(.trim))
     }
 }
+
+/// Clearing away the practice folder: only ever that folder, and never
+/// anything the person made in it without asking.
+struct PracticeCleanupTests {
+    private let fileManager = FileManager.default
+
+    /// A scratch folder to hold a Practice folder, as Application Support does.
+    private func makeParent() throws -> URL {
+        let parent = fileManager.temporaryDirectory.appendingPathComponent("openshelf-cleanup-\(UUID().uuidString)", isDirectory: true)
+        try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
+        return parent
+    }
+
+    /// The practice files as stand-ins, quicker to make than the real ones.
+    private func makePracticeFolder(in parent: URL) throws -> URL {
+        let folder = parent.appendingPathComponent("Practice", isDirectory: true)
+        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in PracticeFile.allCases {
+            try Data(file.rawValue.utf8).write(to: PracticeFiles.url(of: file, in: folder))
+        }
+        return folder
+    }
+
+    /// Deletes rather than trashes, so tests leave nothing in the Trash.
+    private func delete(_ url: URL) throws {
+        try FileManager.default.removeItem(at: url)
+    }
+
+    @Test func removingIsSafeTwiceAndWhenTheFolderIsGone() throws {
+        let parent = try makeParent()
+        defer { try? fileManager.removeItem(at: parent) }
+        let folder = try makePracticeFolder(in: parent)
+
+        try PracticeFiles.remove(folder, trash: delete)
+        #expect(!fileManager.fileExists(atPath: folder.path))
+        try PracticeFiles.remove(folder, trash: delete)
+        #expect(fileManager.fileExists(atPath: parent.path))
+    }
+
+    @Test func removingLeavesAnythingButAPracticeFolderAlone() throws {
+        let parent = try makeParent()
+        defer { try? fileManager.removeItem(at: parent) }
+        var trashed: [URL] = []
+        let record: (URL) throws -> Void = { trashed.append($0) }
+
+        // A folder by any other name.
+        let other = parent.appendingPathComponent("Documents", isDirectory: true)
+        try fileManager.createDirectory(at: other, withIntermediateDirectories: true)
+        try PracticeFiles.remove(other, trash: record)
+
+        // A link named Practice that points at someone's folder.
+        let link = parent.appendingPathComponent("Practice", isDirectory: true)
+        try fileManager.createSymbolicLink(at: link, withDestinationURL: other)
+        try PracticeFiles.remove(link, trash: record)
+
+        // A file named Practice.
+        try fileManager.removeItem(at: link)
+        try Data().write(to: link)
+        try PracticeFiles.remove(link, trash: record)
+
+        #expect(trashed.isEmpty)
+        #expect(fileManager.fileExists(atPath: other.path))
+    }
+
+    @Test func tidyingUpRemovesUntouchedPracticeFiles() throws {
+        let parent = try makeParent()
+        defer { try? fileManager.removeItem(at: parent) }
+        let folder = try makePracticeFolder(in: parent)
+        try Data().write(to: folder.appendingPathComponent(".DS_Store"))
+        let neighbour = parent.appendingPathComponent("Tools", isDirectory: true)
+        try fileManager.createDirectory(at: neighbour, withIntermediateDirectories: true)
+
+        #expect(PracticeFiles.tidyUp(folder))
+        #expect(!fileManager.fileExists(atPath: folder.path))
+        #expect(fileManager.fileExists(atPath: neighbour.path))
+        // Already gone counts as tidy.
+        #expect(PracticeFiles.tidyUp(folder))
+    }
+
+    @Test func tidyingUpKeepsAFolderWithResultsWhole() throws {
+        let parent = try makeParent()
+        defer { try? fileManager.removeItem(at: parent) }
+        let folder = try makePracticeFolder(in: parent)
+        let made = folder.appendingPathComponent("Mountain Lake.png")
+        try Data("png".utf8).write(to: made)
+
+        #expect(!PracticeFiles.tidyUp(folder))
+        #expect(fileManager.fileExists(atPath: made.path))
+        for file in PracticeFile.allCases {
+            #expect(fileManager.fileExists(atPath: PracticeFiles.url(of: file, in: folder).path))
+        }
+    }
+
+    @Test func tidyingUpKeepsHiddenFilesAndFoldersThatArentPracticeFiles() throws {
+        let parent = try makeParent()
+        defer { try? fileManager.removeItem(at: parent) }
+
+        // A hidden file someone put there.
+        let hidden = try makePracticeFolder(in: parent)
+        try Data().write(to: hidden.appendingPathComponent(".notes"))
+        #expect(!PracticeFiles.tidyUp(hidden))
+        #expect(fileManager.fileExists(atPath: PracticeFiles.url(of: .photo, in: hidden).path))
+        try fileManager.removeItem(at: hidden)
+
+        // A folder with a practice file's name, and something inside it.
+        let folder = try makePracticeFolder(in: parent)
+        let letter = PracticeFiles.url(of: .letter, in: folder)
+        try fileManager.removeItem(at: letter)
+        try fileManager.createDirectory(at: letter, withIntermediateDirectories: true)
+        try Data("mine".utf8).write(to: letter.appendingPathComponent("Draft.txt"))
+        #expect(!PracticeFiles.tidyUp(folder))
+        #expect(fileManager.fileExists(atPath: letter.appendingPathComponent("Draft.txt").path))
+        #expect(fileManager.fileExists(atPath: PracticeFiles.url(of: .photo, in: folder).path))
+    }
+
+    @Test func tidyingUpLeavesOtherFoldersAlone() throws {
+        let parent = try makeParent()
+        defer { try? fileManager.removeItem(at: parent) }
+        let other = parent.appendingPathComponent("Downloads", isDirectory: true)
+        try fileManager.createDirectory(at: other, withIntermediateDirectories: true)
+        for file in PracticeFile.allCases {
+            try Data().write(to: PracticeFiles.url(of: file, in: other))
+        }
+
+        #expect(!PracticeFiles.tidyUp(other))
+        for file in PracticeFile.allCases {
+            #expect(fileManager.fileExists(atPath: PracticeFiles.url(of: file, in: other).path))
+        }
+
+        // Nor through a link named Practice.
+        let link = parent.appendingPathComponent("Practice", isDirectory: true)
+        try fileManager.createSymbolicLink(at: link, withDestinationURL: other)
+        #expect(!PracticeFiles.tidyUp(link))
+        #expect(fileManager.fileExists(atPath: PracticeFiles.url(of: .clip, in: other).path))
+    }
+
+    @Test func theTourMakesThemAgainAfterwards() async throws {
+        let parent = try makeParent()
+        defer { try? fileManager.removeItem(at: parent) }
+        let folder = parent.appendingPathComponent("Practice", isDirectory: true)
+        try await PracticeFiles.prepare(in: folder)
+        #expect(PracticeFiles.tidyUp(folder))
+
+        // Starting over, or picking up where you left off, makes them again.
+        try await PracticeFiles.prepare(in: folder)
+        for file in PracticeFile.allCases {
+            #expect(fileManager.fileExists(atPath: PracticeFiles.url(of: file, in: folder).path))
+        }
+        try PracticeFiles.remove(folder, trash: delete)
+        try await PracticeFiles.prepare(in: folder)
+        #expect(PracticeFiles.results(in: folder).isEmpty)
+    }
+}
