@@ -43,7 +43,8 @@ this spec; it does not contain or derive from any other app's code or assets.
   after a drop. Respects Reduce Motion.
 - Actions confirm themselves with a small toast next to the pointer ("Copied
   path", "Moved 2 files to Desktop"), announced to VoiceOver. Actions that open
-  their own UI (shelf, AirDrop, Terminal) don't toast.
+  their own UI (shelf, Share, Terminal) don't toast; a share service that
+  fails (not one the user cancels) says so in a toast.
 - Stays on top of everything, on every Space, including full-screen apps.
 
 - Without a drag: a global shortcut (default ⌃⌥Space, set or turned off in
@@ -82,11 +83,16 @@ If a wheel has nothing for the dragged files, a toast says so instead.
 |---|---|
 | Shelf | Put the files on a new shelf next to the pointer |
 | Add to Shelf | Add the files to the most recently used shelf (only shown when one exists) |
-| AirDrop | Open the AirDrop sharing sheet with the files |
+| Share | Open the system share picker (Messages, Mail, AirDrop, …) at the pointer once the mouse button is up |
 | Copy | Put the files on the clipboard (paste in Finder to copy them) |
 | Move | Ask for a destination folder and move the files there |
 | Copy Path | Copy POSIX paths, one per line |
 | Terminal | Open Terminal at the file's folder (or the folder itself) |
+
+The Actions wheel stays within one page of seven wedges, so it never shows
+More mid-drag. AirDrop is reached through Share (first in the picker) rather
+than a wedge of its own. The picker is anchored to a tiny invisible panel at
+the pointer because the wheel's panel has gone by the time a wedge runs.
 
 ### 2.3 Convert wheel
 

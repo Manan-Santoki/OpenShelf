@@ -36,7 +36,7 @@ the file on a wedge and it's done, saved right next to the original.
   Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR; for PDFs —
   Combine, Pages, Split, Compress, Metadata, OCR; for video and audio — Trim,
   Speed, Crop, Rotate, Split, Merge, Compress, Mute
-- **⌃ Actions wheel:** Shelf · Add to Shelf · AirDrop · Copy · Move · Copy Path · Terminal
+- **⌃ Actions wheel:** Shelf · Add to Shelf · Share · Copy · Move · Copy Path · Terminal
 - **Shelves:** stacked preview, expandable grid/list, multi-select, drag out to
   any app, Quick Look (Space), dock to the left/right screen edge, multiple shelves
 - Works system-wide with **no Accessibility permission**
@@ -327,7 +327,7 @@ separate edits per file, and Trim and Split start with each file on its own.
 |---|---|
 | **Shelf** | Puts the files on a new floating shelf next to the pointer |
 | **Add to Shelf** | Adds them to the shelf you used last (shown when a shelf is open) |
-| **AirDrop** | Opens AirDrop with the files |
+| **Share** | Opens the share menu at the pointer: Messages, Mail, AirDrop, Notes and more |
 | **Copy** | Copies the files; paste in Finder to duplicate them |
 | **Move** | Asks for a folder and moves the files there |
 | **Copy Path** | Copies the full path of each file |
