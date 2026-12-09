@@ -141,4 +141,86 @@ struct MediaFilterTests {
         #expect(cleanMKV.lastPathComponent == "clip Clean.mkv")
         #expect(!(try tags(cleanMKV).contains("Secret title")))
     }
+
+    // MARK: Volume
+
+    /// ffmpeg volumedetect's mean and peak of the first sound track, in dBFS.
+    func levels(_ url: URL) throws -> (mean: Double, peak: Double) {
+        let text = try Self.output(Self.ffmpeg, ["-nostats", "-i", url.path, "-map", "0:a:0", "-af", "volumedetect", "-f", "null", "-"], errors: true)
+        func value(_ key: String) throws -> Double {
+            let line = try #require(text.components(separatedBy: "\n").first { $0.contains(key) })
+            return try #require(Double(line.components(separatedBy: key)[1].trimmingCharacters(in: .whitespaces).components(separatedBy: " ")[0]))
+        }
+        return (try value("mean_volume:"), try value("max_volume:"))
+    }
+
+    @Test func volumeIsOfferedOnVideoAndAudioWithFFmpeg() {
+        for name in ["a.mov", "a.mp3", "a.wav"] {
+            #expect(FileTool.available(for: [URL(fileURLWithPath: "/tmp/\(name)")], tools: tools).contains(.volume), "\(name)")
+            #expect(!FileTool.available(for: [URL(fileURLWithPath: "/tmp/\(name)")], tools: ExternalTools(ffmpeg: nil, cwebp: nil)).contains(.volume), "\(name)")
+        }
+        #expect(MediaVolumeEditor.label(6) == "+6 dB" && MediaVolumeEditor.label(-3) == "−3 dB" && MediaVolumeEditor.label(0) == "0 dB")
+    }
+
+    @Test func volumeArguments() {
+        let probed = ProbedMedia(
+            duration: 3,
+            video: ProbedMedia.Video(width: 320, height: 240, codec: "h264"),
+            audio: [ProbedMedia.Audio(codec: "pcm_s16le", channels: 2)]
+        )
+        let arguments = FFmpegEdits.filterSound(probed, filter: { _ in FFmpegEdits.volumeFilter(6) }, audio: { ["-c:a:\($0)", $1.codec] })
+        #expect(arguments == [
+            "-filter_complex", "[0:a:0]volume=6dB,alimiter=limit=0.891:level=false[a0]",
+            "-map", "0:V", "-c:v", "copy", "-map", "[a0]", "-c:a:0", "pcm_s16le",
+        ])
+        #expect(FFmpegEdits.volumeFilter(-20).hasPrefix("volume=-20dB,"))
+    }
+
+    @Test(.enabled(if: hasFFmpeg)) func changesVolumeWithoutClippingAndKeepsTheFormat() async throws {
+        let folder = try workspace()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tone = folder.appendingPathComponent("tone.m4a")
+        let before = try levels(tone)
+
+        let louder = try await MediaTools.changeVolume(tone, by: 6, tools: tools) { _ in }
+        #expect(louder.lastPathComponent == "tone Louder.m4a")
+        #expect(abs(try levels(louder).mean - before.mean - 6) < 1)
+
+        let quieter = try await MediaTools.changeVolume(tone, by: -6, tools: tools) { _ in }
+        #expect(quieter.lastPathComponent == "tone Quieter.m4a")
+        #expect(abs(try levels(quieter).mean - before.mean + 6) < 1)
+
+        // +20 dB would put the peaks well above full scale; the limiter holds
+        // them at -1 dBFS. Checked on WAV, which stays WAV at its own depth:
+        // AAC's own encoding can overshoot a heavily limited tone slightly.
+        #expect(before.peak + 20 > 1)
+        let wav = folder.appendingPathComponent("tone.wav")
+        try Self.run(Self.ffmpeg, ["-i", tone.path, "-c:a", "pcm_s24le", wav.path])
+        let loudest = try await MediaTools.changeVolume(wav, by: 20, tools: tools) { _ in }
+        #expect(loudest.lastPathComponent == "tone Louder.wav")
+        #expect(try levels(loudest).peak <= -0.9)
+        #expect(try await probe(loudest).audio.first?.codec == "pcm_s24le")
+
+        // An MP3 stays an MP3 at its bitrate, with its tags and cover.
+        let song = folder.appendingPathComponent("song.mp3")
+        let quieterSong = try await MediaTools.changeVolume(song, by: -6, tools: tools) { _ in }
+        #expect(quieterSong.lastPathComponent == "song Quieter.mp3")
+        let sound = try #require(try await probe(quieterSong).audio.first)
+        #expect(sound.codec == "mp3" && sound.channels == 2)
+        #expect(abs(Double(sound.bitRate ?? 0) - 192_000) < 8_000)
+        #expect(try coverCount(quieterSong) == 1)
+        #expect(try tags(quieterSong).contains("Old Song"))
+        #expect(KeepFormat.note(source: song, output: quieterSong, tools: tools) == nil)
+
+        // A video's picture is copied.
+        let clip = try await MediaTools.changeVolume(folder.appendingPathComponent("clip.mp4"), by: 3, tools: tools) { _ in }
+        #expect(clip.lastPathComponent == "clip Louder.mp4")
+        let probed = try await probe(clip)
+        #expect(probed.video?.codec == "h264" && probed.audio.first?.codec == "aac")
+
+        // A video without sound has nothing to change.
+        let silent = folder.appendingPathComponent("silent.mp4")
+        try Self.run(Self.ffmpeg, ["-i", folder.appendingPathComponent("clip.mp4").path, "-an", "-c", "copy", silent.path])
+        await #expect(throws: MediaToolError.self) { try await MediaTools.changeVolume(silent, by: 3, tools: tools) { _ in } }
+    }
 }

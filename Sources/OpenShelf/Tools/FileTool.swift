@@ -33,6 +33,8 @@ enum FileTool: CaseIterable, Hashable {
     case fitSize
     /// A copy of a video or audio file without its metadata (ffmpeg).
     case mediaMetadata
+    /// Louder or quieter (ffmpeg).
+    case volume
 
     var title: String {
         switch self {
@@ -63,6 +65,7 @@ enum FileTool: CaseIterable, Hashable {
         case .stillFrame: "Still"
         case .fitSize: "Fit Size"
         case .mediaMetadata: "Metadata"
+        case .volume: "Volume"
         }
     }
 
@@ -90,6 +93,7 @@ enum FileTool: CaseIterable, Hashable {
         case .rotateVideo: "rotate.right"
         case .stillFrame: "photo"
         case .fitSize: "externaldrive.badge.checkmark"
+        case .volume: "speaker.wave.3"
         }
     }
 
@@ -139,7 +143,7 @@ enum FileTool: CaseIterable, Hashable {
     }
 
     /// Tools that apply to every file in `urls`; `WheelOrdering` orders long lists for the wheel.
-    /// - Parameter tools: Fit Size and Metadata are only offered with ffmpeg and ffprobe.
+    /// - Parameter tools: Fit Size, Metadata and Volume are only offered with ffmpeg and ffprobe.
     static func available(for urls: [URL], tools: ExternalTools = .current) -> [FileTool] {
         guard !urls.isEmpty else { return [] }
         let kinds = Set(urls.map { FileKind(url: $0) })
@@ -156,7 +160,7 @@ enum FileTool: CaseIterable, Hashable {
         }
         let merge: [FileTool] = urls.count > 1 ? [.mergeMedia] : []
         // Tools only ffmpeg does.
-        let ffmpegOnly: [FileTool] = tools.ffmpeg != nil && tools.ffprobe != nil ? [.mediaMetadata, .fitSize] : []
+        let ffmpegOnly: [FileTool] = tools.ffmpeg != nil && tools.ffprobe != nil ? [.volume, .mediaMetadata, .fitSize] : []
         if kinds == [.video] {
             return merge + [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute, .stillFrame] + ffmpegOnly
         }

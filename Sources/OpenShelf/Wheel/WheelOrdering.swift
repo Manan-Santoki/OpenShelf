@@ -14,7 +14,7 @@ enum WheelOrdering {
     /// Video tools; Merge only appears for several files.
     static let videoTools: [FileTool] = [
         .mergeMedia, .trim, .compressVideo, .fitSize, .cropVideo, .rotateVideo, .splitMedia,
-        .speed, .mute, .stillFrame, .mediaMetadata,
+        .speed, .mute, .stillFrame, .volume, .mediaMetadata,
     ]
 
     /// Conversions by the kind of file being converted. ZIP stays last.

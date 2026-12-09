@@ -62,6 +62,8 @@ enum ToolLauncher {
             EditorWindowController.present(size: MediaTrimEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { MediaTrimEditor(urls: urls, actions: $0) }
         case .speed:
             EditorWindowController.present(size: MediaSpeedEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { MediaSpeedEditor(urls: urls, actions: $0) }
+        case .volume:
+            EditorWindowController.present(size: MediaVolumeEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { MediaVolumeEditor(urls: urls, actions: $0) }
         case .cropVideo:
             EditorWindowController.present(size: VideoCropEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { VideoCropEditor(urls: urls, actions: $0) }
         case .compressVideo:
