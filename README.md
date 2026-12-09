@@ -421,7 +421,8 @@ tab you used last:
 - **General:** open OpenShelf at login, show or hide the menu bar icon, and
   take the tour again or start it over (also in the menu as **Take the
   Tour…**). With the icon hidden, open OpenShelf again from Finder or
-  Spotlight to get back to Settings
+  Spotlight to get back to Settings. **Storage** lists what OpenShelf keeps
+  on your Mac and how much room it takes (see [Removing OpenShelf](#removing-openshelf))
 - **Wheels:** the keys that open each wheel while dragging, and the shortcut
   for Finder or shelf selections
 - **Shelves:** remove files from a shelf after dragging them out, restore
@@ -440,9 +441,33 @@ selected does the same.
 
 ffmpeg, ffprobe and Pandoc that OpenShelf installs live in
 `~/Library/Application Support/OpenShelf/Tools`; LibreOffice goes to
-`~/Applications`. Remove in Settings deletes them (LibreOffice goes to the
-Trash). They aren't updated automatically: OpenShelf only goes online for them
-when you click Install.
+`~/Applications`. Remove in Settings moves them to the Trash. They aren't
+updated automatically: OpenShelf only goes online for them when you click
+Install.
+
+### Removing OpenShelf
+
+**Settings → General → Storage** lists everything OpenShelf keeps, with its
+size and a button to show it in Finder:
+
+| What | Where | In Storage |
+|---|---|---|
+| ffmpeg, ffprobe and Pandoc it installed | `~/Library/Application Support/OpenShelf/Tools` | Remove… |
+| LibreOffice it installed | `~/Applications/LibreOffice.app` | Remove… |
+| Speech models you added | `~/Library/Application Support/OpenShelf/Models` | Remove…, one model at a time |
+| The tour's practice files | `~/Library/Application Support/OpenShelf/Practice` | Remove… |
+| Files kept by Add to Shelf in Shortcuts | `~/Library/Application Support/OpenShelf/From Shortcuts` | Remove… |
+| Update downloads and cached web data | `~/Library/Caches/app.openshelf.OpenShelf` | Clear… |
+| Saved shelves and watched folders | `shelves.json` and `watched-folders.json` in `~/Library/Application Support/OpenShelf` | Remove All only |
+| Settings | `~/Library/Preferences/app.openshelf.OpenShelf.plist` | Remove All only (reset) |
+| Web data from update checks | `~/Library/HTTPStorages/app.openshelf.OpenShelf` and `~/Library/WebKit/app.openshelf.OpenShelf` | Remove All only |
+
+Everything removed goes to the Trash, after you confirm. Tools installed with
+Homebrew, or a LibreOffice you installed yourself, aren't OpenShelf's and
+aren't listed. **Remove All…** moves all of it to the Trash, resets
+OpenShelf's settings, turns off Open at login and quits; then drag OpenShelf
+from Applications to the Trash. Installed with Homebrew,
+`brew uninstall --cask --zap openshelf` removes the app and the same files.
 
 ## Tech stack
 

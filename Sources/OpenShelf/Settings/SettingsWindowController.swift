@@ -42,6 +42,7 @@ final class SettingsWindowController: NSWindowController {
         ) { _ in
             MainActor.assumeIsolated {
                 ToolInstaller.shared.refresh()
+                StorageModel.shared.refresh()
             }
         }
     }
@@ -58,6 +59,7 @@ final class SettingsWindowController: NSWindowController {
         if !window.isVisible {
             // Before measuring: a missing tool's row is taller than an installed one's.
             ToolInstaller.shared.refresh()
+            StorageModel.shared.refresh()
             if let tab { tabs.select(tab) }
             fitToScreen(window)
         } else if let tab {

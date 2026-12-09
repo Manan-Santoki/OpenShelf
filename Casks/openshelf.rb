@@ -25,6 +25,8 @@ cask "openshelf" do
     "~/Library/Application Support/OpenShelf",
     "~/Library/Caches/app.openshelf.OpenShelf",
     "~/Library/HTTPStorages/app.openshelf.OpenShelf",
+    "~/Library/HTTPStorages/app.openshelf.OpenShelf.binarycookies",
     "~/Library/Preferences/app.openshelf.OpenShelf.plist",
+    "~/Library/WebKit/app.openshelf.OpenShelf",
   ]
 end

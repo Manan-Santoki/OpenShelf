@@ -84,9 +84,12 @@ struct SettingsRenderTests {
 
     @MainActor
     @Test(.enabled(if: folder != nil))
-    func rendersThePanes() throws {
+    func rendersThePanes() async throws {
         let folder = URL(fileURLWithPath: try #require(Self.folder))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // General's Storage rows, with this Mac's sizes.
+        StorageModel.shared.refresh()
+        try await Task.sleep(for: .seconds(2))
         for tab in [SettingsTab.general, .wheels, .shelves, .output, .extraFormats] {
             try render(tab.pane(), to: folder.appendingPathComponent(tab.rawValue))
         }

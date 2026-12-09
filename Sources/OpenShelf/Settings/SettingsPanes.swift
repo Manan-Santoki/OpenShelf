@@ -2,7 +2,8 @@ import Carbon.HIToolbox
 import ServiceManagement
 import SwiftUI
 
-/// Settings → General: opening at login, the menu bar icon, and the guided tour.
+/// Settings → General: opening at login, the menu bar icon, the guided tour,
+/// and what OpenShelf keeps on disk.
 struct GeneralSettingsPane: View {
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @Bindable private var preferences = Preferences.shared
@@ -32,6 +33,7 @@ struct GeneralSettingsPane: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            StorageSection(storage: .shared)
         }
         .settingsPane()
     }

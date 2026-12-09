@@ -212,7 +212,7 @@ struct ToolInstallationTests {
         _ = try await ToolInstallation.installFFmpeg(from: source, into: locations) { _ in }
         #expect(hiddenItems(in: locations.tools).isEmpty)
 
-        try ToolInstallation.remove(entry, from: locations)
+        try ToolInstallation.remove(entry, from: locations) { try FileManager.default.removeItem(at: $0) }
         #expect(!FileManager.default.fileExists(atPath: ffmpeg.path))
     }
 
@@ -315,7 +315,7 @@ struct ToolInstallationTests {
         try Data().write(to: own)
         try Data().write(to: elsewhere)
         let entry = InstalledTools.Entry(version: "1", paths: [own.path, elsewhere.path, "/bin/ls"], source: "test")
-        try ToolInstallation.remove(entry, from: locations)
+        try ToolInstallation.remove(entry, from: locations) { try FileManager.default.removeItem(at: $0) }
         #expect(!FileManager.default.fileExists(atPath: own.path))
         #expect(FileManager.default.fileExists(atPath: elsewhere.path))
         #expect(!locations.contains(URL(fileURLWithPath: "/bin/ls")))

@@ -58,7 +58,7 @@ enum SettingsTab: String, CaseIterable, Sendable {
 
     /// The state that changes this pane's height (a conflict warning, a
     /// custom bitrate's row, a failed install's message and buttons, the
-    /// watched folders), read
+    /// watched folders, what's in Storage), read
     /// through Observation so the window can follow it. Empty for panes that
     /// never change height.
     @MainActor
@@ -78,7 +78,10 @@ enum SettingsTab: String, CaseIterable, Sendable {
             WatchedFolders.shared.folders.map { folder in
                 "\(folder.id) \(WatchedFolders.shared.unavailable.contains(folder.id))"
             }
-        case .general, .updates:
+        case .general:
+            // A row per thing OpenShelf keeps; a failed removal says why.
+            StorageModel.shared.items.map(\.id) + [StorageModel.shared.failure ?? ""]
+        case .updates:
             []
         }
     }
