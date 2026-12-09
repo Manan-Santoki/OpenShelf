@@ -60,11 +60,13 @@ extension MediaTools {
     /// A copy under `bytes`: H.264 and AAC in MP4 for video (two-pass, so it
     /// lands close to the size), AAC in M4A for audio. Needs ffmpeg and ffprobe.
     /// The copy is measured once written: one that overshoots is made again
-    /// aiming lower, and is never saved over the size.
+    /// aiming lower, and is never saved over the size. x264's two-pass
+    /// statistics go in `scratch` and are removed afterwards.
     static func fitSize(
         _ url: URL,
         bytes: Int64,
         tools: ExternalTools = .current,
+        scratch: URL = FileManager.default.temporaryDirectory,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         guard let ffmpeg = tools.ffmpeg else { throw MissingToolError(name: "ffmpeg") }
@@ -83,7 +85,7 @@ extension MediaTools {
                 bytes: bytes, duration: probed.duration,
                 hasVideo: probed.video != nil, hasAudio: !probed.audio.isEmpty, scale: scale
             )
-            try await encode(url, probed: probed, plan: plan, to: destination, ffmpeg: ffmpeg) { fraction in
+            try await encode(url, probed: probed, plan: plan, to: destination, ffmpeg: ffmpeg, scratch: scratch) { fraction in
                 // A second try runs over the last tenth.
                 progress(attempt == 0 ? fraction * 0.9 : 0.9 + fraction * 0.1)
             }
@@ -105,6 +107,7 @@ extension MediaTools {
         plan: FitSizePlan,
         to destination: URL,
         ffmpeg: URL,
+        scratch: URL,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws {
         guard let video = probed.video, let videoBitRate = plan.videoBitRate else {
@@ -112,7 +115,7 @@ extension MediaTools {
             try await FFmpegJob.export(ffmpeg, arguments, to: destination, duration: probed.duration, progress: progress)
             return
         }
-        let log = FileManager.default.temporaryDirectory.appendingPathComponent("openshelf-2pass-\(UUID().uuidString)")
+        let log = scratch.appendingPathComponent("openshelf-2pass-\(UUID().uuidString)")
         defer { removePassLogs(log) }
         let common = FFmpegEdits.fitSizeVideo(plan: plan, videoBitRate: videoBitRate, sourceHeight: video.displaySize.height, passLog: log)
         try await FFmpegJob.run(ffmpeg, ["-i", url.path] + common + ["-pass", "1", "-an", "-f", "null"], output: URL(fileURLWithPath: "/dev/null"), duration: probed.duration) {

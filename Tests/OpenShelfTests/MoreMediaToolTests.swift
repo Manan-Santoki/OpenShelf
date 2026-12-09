@@ -145,7 +145,9 @@ struct MoreMediaToolTests {
             "-c:v", "libx264", "-preset", "ultrafast", "-b:v", "8M", "-pix_fmt", "yuv420p", "-c:a", "aac", big.path])
         let target: Int64 = 1_000_000
         let progress = ProgressLog()
-        let output = try await MediaTools.fitSize(big, bytes: target, tools: tools) { progress.add($0) }
+        let scratch = folder.appendingPathComponent("scratch", isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let output = try await MediaTools.fitSize(big, bytes: target, tools: tools, scratch: scratch) { progress.add($0) }
         #expect(output.lastPathComponent == "big 1MB.mp4")
         let size = try #require(try output.resourceValues(forKeys: [.fileSizeKey]).fileSize)
         #expect(size <= target && size > target / 2)
@@ -155,8 +157,7 @@ struct MoreMediaToolTests {
         #expect(abs(probed.duration - 10) < 0.5)
         #expect(progress.last == 1)
         // No two-pass logs left behind.
-        let logs = try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path).filter { $0.hasPrefix("openshelf-2pass-") }
-        #expect(logs.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path).isEmpty)
 
         // Sound becomes AAC in M4A, under the size.
         let wav = folder.appendingPathComponent("long.wav")
