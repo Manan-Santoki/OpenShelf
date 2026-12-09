@@ -6,7 +6,7 @@ tags `v<version>` and publishes a GitHub release with that section as notes.
 
 Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 
-## [Unreleased]
+## [1.11.0] - 2026-12-09
 
 Search the wheels, share from them, and edit sound and video further; files
 dragged from Photos, Mail and Safari; a Storage and an About tab in Settings;
