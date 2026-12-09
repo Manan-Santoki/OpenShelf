@@ -132,11 +132,14 @@ struct MetadataContainerTests {
     /// TIFF keeps text tags in a lossless copy; ImageIO's check sees them, and the copy is re-encoded.
     @Test func tiffLosesItsTextTags() throws {
         let tiff = Self.encode(.tiff, properties: [kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFImageDescription: "secret", kCGImagePropertyTIFFArtist: "secret"]])
+        #expect(MetadataContainers.leftovers(in: tiff) == ["image description", "artist"])
         let url = try Self.directory().appendingPathComponent("Scan.tiff")
         try tiff.write(to: url)
         let clean = try MetadataStripper.strip(try EditableImage.load(url), keepsOrientationAndProfile: true)
         let bytes = try Data(contentsOf: clean)
         #expect(bytes.range(of: Data("secret".utf8)) == nil)
+        #expect(MetadataContainers.leftovers(in: bytes).isEmpty)
+        #expect(MetadataStripper.leftoverMetadata(at: clean).isEmpty)
         #expect(try Self.pixels(clean) == Self.pixels(url))
     }
 
@@ -213,6 +216,50 @@ struct MetadataContainerTests {
         let cleanTIFF = try MetadataStripper.strip(try EditableImage.load(tiffURL), keepsOrientationAndProfile: true)
         #expect(Self.frames(cleanTIFF) == 2)
         #expect(try Data(contentsOf: cleanTIFF).range(of: Data("secret".utf8)) == nil)
+    }
+
+    /// An animated WebP (8×8, three frames of 0.25 s, looping forever) is
+    /// saved as an APNG, as ImageIO can't write WebP: its timing comes along.
+    @Test func animatedWebPKeepsItsFramesAndTiming() throws {
+        var webp = Data(base64Encoded: "UklGRkwBAABXRUJQVlA4WAoAAAACAAAABwAABwAAQU5JTQYAAAAAbPz/AABBTk1GbAAAAAAAAAAAAAcAAAcAAPoAAAJWUDggVAAAAPABAJ0BKggACAAHQJYlsAJ0ARd+mH/kAAD+hqGMzlgdc3h+bragPvUFbOMKVl1YFaARgr8wGOQuodGicN3P9kP/g3qREa75gwa0cqTHxhi/EkYAAEFOTUZSAAAAAAAAAwAABwAAAQAA+gAAAFZQOCA6AAAAtAEAnQEqCAACAAAAliWoAnQA3QOggAD8yI/+aJG+HiVhf8or/Bv5Vv8or/Btzk/v4k/taNK/EmzgAEFOTUZSAAAAAAAAAwAABwAAAQAA+gAAAFZQOCA6AAAAdAIAnQEqCAACAAAAliWoAnSSAPIAyQAFDu5GoAD905bKs0ASADcgnBsY+17wVySFhwP5+77YcC/gAA==")!
+        webp.append(Data("XMP ".utf8) + Data([6, 0, 0, 0]) + Data("secret".utf8))
+        let size = UInt32(webp.count - 8)
+        webp.replaceSubrange(4..<8, with: [UInt8(size & 0xff), UInt8(size >> 8 & 0xff), UInt8(size >> 16 & 0xff), UInt8(size >> 24)])
+        let url = try Self.directory().appendingPathComponent("Anim.webp")
+        try webp.write(to: url)
+        #expect(Self.frames(url) == 3)
+        #expect(MetadataStripper.hasIdentifyingMetadata(at: url))
+
+        let clean = try MetadataStripper.strip(try EditableImage.load(url), keepsOrientationAndProfile: true)
+        #expect(Self.frames(clean) == 3)
+        let source = CGImageSourceCreateWithURL(clean as CFURL, nil)!
+        let png = (CGImageSourceCopyPropertiesAtIndex(source, 2, nil) as? [CFString: Any])?[kCGImagePropertyPNGDictionary] as? [CFString: Any]
+        #expect((png?[kCGImagePropertyAPNGDelayTime] as? Double).map { abs($0 - 0.25) < 0.001 } == true)
+        let file = (CGImageSourceCopyProperties(source, nil) as? [CFString: Any])?[kCGImagePropertyPNGDictionary] as? [CFString: Any]
+        #expect(file?[kCGImagePropertyAPNGLoopCount] as? Int == 0)
+        #expect(try Data(contentsOf: clean).range(of: Data("secret".utf8)) == nil)
+        #expect(MetadataStripper.leftoverMetadata(at: clean).isEmpty)
+    }
+
+    /// A multi-page TIFF's pages aren't turned upright when copied, so each keeps its orientation.
+    @Test func turnedPagesKeepTheirOrientation() throws {
+        let tiff = Self.encodeFrames(.tiff, count: 2) { _ in
+            [kCGImagePropertyOrientation: 6, kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFArtist: "secret"]]
+        }
+        let url = try Self.directory().appendingPathComponent("Turned.tiff")
+        try tiff.write(to: url)
+        for keep in [true, false] {
+            let clean = try MetadataStripper.strip(try EditableImage.load(url), keepsOrientationAndProfile: keep)
+            #expect(Self.frames(clean) == 2)
+            let source = CGImageSourceCreateWithURL(clean as CFURL, nil)!
+            for page in 0..<2 {
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, page, nil) as? [CFString: Any]
+                #expect(properties?[kCGImagePropertyOrientation] as? Int == 6)
+            }
+            #expect(try Data(contentsOf: clean).range(of: Data("secret".utf8)) == nil)
+            #expect(MetadataStripper.leftoverMetadata(at: clean).isEmpty)
+            try FileManager.default.removeItem(at: clean)
+        }
     }
 
     /// WebP, HEIC and AVIF aren't walked chunk by chunk like PNG; C2PA in them is still found.
