@@ -11,10 +11,22 @@ this spec; it does not contain or derive from any other app's code or assets.
 
 ## 1. Drag detection
 
-- Works system-wide (Finder, Desktop, browsers, any app that drags file URLs)
-  without Accessibility or Input Monitoring permissions.
+- Works system-wide (Finder, Desktop, browsers, any app that drags file URLs
+  or file promises) without Accessibility or Input Monitoring permissions.
 - A drag is recognised when the primary mouse button is down and the system drag
-  pasteboard has changed since the button went down and contains file URLs.
+  pasteboard has changed since the button went down and contains file URLs or
+  file promises (`NSFilePromiseReceiver`'s types, which Photos, Mail
+  attachments and Safari images use). File URLs win when there are both.
+- Promised files don't exist until they're dropped, so the wheel is built from
+  their promised types. At the drop (on a wedge, or the mouse-up the wheel
+  catches after Return) they're received into their own folder under
+  `~/Library/Application Support/OpenShelf/Promised`, with a cancellable toast
+  if that takes a moment (an iCloud original), and the wedge then runs on
+  them. With no "next to the original", conversion and tool results go to the
+  Desktop ("Saved · to Desktop"); the received files are deleted once no
+  batch or editor is using them, and at launch. Files given to the Actions
+  wheel or dropped on a shelf are kept instead, in `From Other Apps` beside
+  it. Files that fail to arrive get a toast saying so.
 - While a file drag is in progress, pressing a configured modifier combination
   opens the matching wheel at the pointer. A *tap* is enough: the wheel stays
   open until the drag ends (drop anywhere, or Esc).

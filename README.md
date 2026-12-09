@@ -104,7 +104,8 @@ the Tour…**) or Settings → General, where **Start Over** begins afresh. Your
 own files are never touched, and the practice folder can be removed at the end.
 
 Everything starts with a drag. Press on a file in Finder, on the Desktop, or in
-any app that lets you drag files, and **keep holding** while you tap a key.
+any app that lets you drag files (a photo in Photos, a Mail attachment, an
+image in Safari), and **keep holding** while you tap a key.
 
 1. Start dragging one or more files.
 2. While still dragging, tap a key. You don't need to keep holding it:
@@ -144,6 +145,8 @@ before you click turns the click into a right-click.
 The wheel only offers formats that make sense for what you're dragging, and
 never the format it's already in. The result is saved **next to the original**
 and nothing is ever overwritten (`Photo.jpg` → `Photo.png`, `Photo 2.png`, …).
+Files dragged from Photos, Mail or Safari have no folder of their own, so their
+results are saved to the Desktop.
 A small card next to the pointer shows progress; click its **×** to cancel.
 
 <p align="center"><img src="docs/images/progress.png" alt="Progress card next to the pointer" width="300"></p>
