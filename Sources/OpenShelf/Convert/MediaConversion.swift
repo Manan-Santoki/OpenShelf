@@ -185,22 +185,18 @@ enum MediaConversion {
         }
         session.outputURL = destination
         session.outputFileType = fileType
-        // The session is thread-safe for these calls but isn't marked Sendable.
-        let box = ExportSessionBox(session: session)
+        // Starts once, and never after a cancel (see `ExportSessionRun`).
+        let run = ExportSessionRun(session)
 
         let reporter = Task {
             while !Task.isCancelled {
-                progress(Double(box.session.progress))
+                progress(run.progress)
                 try? await Task.sleep(for: .milliseconds(200))
             }
         }
         defer { reporter.cancel() }
 
-        await withTaskCancellationHandler {
-            await box.session.export()
-        } onCancel: {
-            box.session.cancelExport()
-        }
+        await run.run()
         try Task.checkCancellation()
         guard session.status == .completed else {
             throw session.error ?? ConversionError.failed("Export failed.")
@@ -392,8 +388,4 @@ enum FFmpegArguments {
         }
         return arguments
     }
-}
-
-private struct ExportSessionBox: @unchecked Sendable {
-    let session: AVAssetExportSession
 }
