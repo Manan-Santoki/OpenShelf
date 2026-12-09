@@ -5,7 +5,7 @@ import Testing
 /// Adapted from David NeSmith's a2c6d6f, with selection-anchor coverage.
 @MainActor
 struct ShelfRelocationTests {
-    @Test func followsSuccessfulMovesAndKeepsFailedOnes() throws {
+    @Test func followsSuccessfulMovesAndKeepsSkippedOnes() throws {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory.appendingPathComponent("openshelf-relocate-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: folder) }
@@ -23,9 +23,9 @@ struct ShelfRelocationTests {
         shelf.selectAll()
         let second = Shelf()
         second.add([moved])
-        let result = FileActions.move([moved, blocked], into: target)
+        let result = FileActions.move([moved, blocked], into: target, onConflict: { _, _, _ in .init(choice: .skip) })
         #expect(result.moves == [moved.standardizedFileURL: target.appendingPathComponent("Move.txt").standardizedFileURL])
-        #expect(result.failures.count == 1)
+        #expect(result.failures.isEmpty && result.skipped == 1)
         shelf.relocate(result.moves)
         second.relocate(result.moves)
         #expect(shelf.items.allSatisfy { $0.exists })

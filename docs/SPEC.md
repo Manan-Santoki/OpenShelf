@@ -125,7 +125,7 @@ If a wheel has nothing for the dragged files, a toast says so instead.
 | Add to Shelf | Add the files to the most recently used shelf (only shown when one exists) |
 | AirDrop | Open the AirDrop sharing sheet with the files |
 | Copy | Put the files on the clipboard (paste in Finder to copy them) |
-| Move | Ask for a destination folder and move the files there |
+| Move | Ask for a destination folder and move the files there. The picker opens on the last folder Move put files in (kept as a bookmark; the first file's folder if that one is gone, in the Trash or on an ejected disk). A name already taken asks: Keep Both (default; numbers the moved one, "Report 2.pdf"), Replace (the existing item, a folder whole, goes to the Trash) or Skip (Esc), with "Apply to all" when more clashes follow. Moving into the same folder does nothing. Shelves follow moved files |
 | Copy Path | Copy POSIX paths, one per line |
 | Terminal | Open Terminal at the file's folder (or the folder itself) |
 
