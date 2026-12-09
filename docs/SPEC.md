@@ -113,12 +113,16 @@ the pointer shows "Converting to JPG · 1 of 3 saved" with a cancel button.
 | ZIP / TAR / GZ / 7Z / RAR | Unzip into a folder | ditto, bsdtar, gzip |
 | Folders, other files | ZIP, TAR, TAR.GZ | ditto / zip / bsdtar |
 
-† Needs `ffmpeg` (or `cwebp` for WebP) from Homebrew; hidden when not installed.
+† Needs ffmpeg: OpenShelf's own copy from Settings → Extra Formats (§5), or one
+from Homebrew, MacPorts or the PATH; hidden when not installed. WebP uses
+`cwebp` when found, otherwise an ffmpeg built with libwebp (Homebrew's isn't).
 OGG uses Vorbis when ffmpeg has libvorbis, otherwise Opus in an Ogg container.
 Silent videos never offer audio outputs (MP4/MOV checked directly, other
 containers with ffprobe).
-‡ Needs LibreOffice (`brew install --cask libreoffice`), run headless with a
-private profile and a 120-second limit; hidden when not installed.
+‡ Needs LibreOffice: OpenShelf's own copy from Settings → Extra Formats (§5,
+in `~/Applications`), or one in `/Applications` (e.g. `brew install --cask
+libreoffice`). Run headless with a private profile and a 120-second limit;
+hidden when not installed.
 
 § Pandoc is used when found (Homebrew, MacPorts, PATH, or OpenShelf's own copy
 from Settings → Extra Formats: the newest GitHub release's zip for this Mac,
@@ -465,7 +469,7 @@ in the app's process (`openAppWhenRun` is false) and never go online.
    - *Add background:* gradient and solid swatches or a custom image; padding,
      corner radius and shadow sliders; output ratio (Auto, 1:1, 16:9, 4:5).
 3. ~~Keyboard control of an open wheel (arrows + Return).~~ (done, §2)
-4. PDF redaction and video/audio tools beyond trim, speed, crop, compress and mute.
+4. PDF redaction (Redact works on images only).
 5. ~~Shelf auto-hide: docked shelves slide into a slim tab and reveal on hover.~~ (done, §3)
 6. ~~Rubber-band selection and type-to-select in expanded shelves.~~ (done, §3)
 7. ~~Shelf persistence across relaunches (with bookmarks).~~ (done, §3)
