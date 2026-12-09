@@ -144,8 +144,8 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [aaf2e3f](https://github.com/djnesmith/OpenShelf/commit/aaf2e3f3278a774eb31df760613a9d6454a21494) | David NeSmith | Convert EDN to and from JSON and YAML with jet | Candidate: additive feature; requires its own integration and regression testing. |
 | [4fb8b48](https://github.com/djnesmith/OpenShelf/commit/4fb8b4864acae4355ae6e2908fea8b7daf9ddc34) | David NeSmith | Open folders in iTerm2 when it's installed | Candidate: iTerm preference; consider whether automatic app selection fits upstream. |
 | [9237917](https://github.com/djnesmith/OpenShelf/commit/923791765de9aa4160c7df8f95ef688336a453d9) | David NeSmith | Copy Name, next to Copy Path | Candidate: Copy Name; small independent addition, but adds Actions-wheel paging. |
-| [9dcc640](https://github.com/djnesmith/OpenShelf/commit/9dcc64087f8aa6d67a39e08ca1afa2adf67336b7) | David NeSmith | Copy to a chosen folder, like Move | Consider separately: changes Copy from clipboard to a destination-folder picker. |
-| [634e18d](https://github.com/djnesmith/OpenShelf/commit/634e18d288bf47b761cee285bb718c74dac0764a) | David NeSmith | Ask about name clashes when moving or copying | Consider separately: conflict dialog changes Move/Copy behavior and permits replacement. |
+| [9dcc640](https://github.com/djnesmith/OpenShelf/commit/9dcc64087f8aa6d67a39e08ca1afa2adf67336b7) | David NeSmith | Copy to a chosen folder, like Move | Not ported: Copy stays on the clipboard. (634e18d and 62488c2 were ported for Move only.) |
+| [634e18d](https://github.com/djnesmith/OpenShelf/commit/634e18d288bf47b761cee285bb718c74dac0764a) | David NeSmith | Ask about name clashes when moving or copying | Applied to Move only: Keep Both, Replace (to the Trash) or Skip, with Apply to all; shelves follow. See “Move improvements applied”. |
 | [a2c6d6f](https://github.com/djnesmith/OpenShelf/commit/a2c6d6f6bd07f4472d5551f7fccb8c7433eadc41) | David NeSmith | Open the wheel shortcut on selected shelf items | Applied: shelf-selection wheel and Move reference repair; preserve upstream selection anchors and persistence. |
 | [207bc44](https://github.com/djnesmith/OpenShelf/commit/207bc4402d50e4ac3f1043576550f981600d9227) | David NeSmith | Render PDF pages one at a time | Applied/adapted in this working tree; original author credited below. |
 | [309934c](https://github.com/djnesmith/OpenShelf/commit/309934c8badcf9195669ddfcab7073b56839abb6) | David NeSmith | Refuse Excel output past Excel's row limit | Applied/adapted in this working tree; original author credited below. |
@@ -168,6 +168,20 @@ Fork commits from after this review’s fork base, ported on 2026-12-09 with
 | [3c6eae9](https://github.com/djnesmith/OpenShelf/commit/3c6eae9f25842e315ac5a6aa35dace3bf36894b0) | Search on the wheel: type to narrow the wedges. | Keyboard wheels only; searches every page of Convert, Tools and Actions. Dropped the fork-only text wheel hunks (`TextWheel`, `SelectedTextController`, its `presentForKeyboard(items:)` entry point and keyword table) and the fork’s FORK-FEATURES.md and ROADMAP.md edits. Tests rewritten against the file wheels, adding later-page, More/Back, restored-page and drag-wheel cases. |
 | [b7e3a42](https://github.com/djnesmith/OpenShelf/commit/b7e3a42d53112a66428ed6fdca967c76504b8173) | Long wedge names wrap to two lines instead of running off. | Source unchanged; tests measure the file wheels’ names only. On main only “Add to Shelf” wraps; other names keep their size. |
 | [a101065](https://github.com/djnesmith/OpenShelf/commit/a1010656e7dd9a797a5f6bf1c8159fd401185d99) | The label and search bar above the wheel always fit the panel. | Source unchanged; tests use made-up long wheel names in place of the fork’s copied-text wheel names. |
+
+## Move improvements applied
+
+Ported on 2026-12-09 on the branch `port/fork-move-improvements`, with
+`git cherry-pick -x`, so **David NeSmith <git@ajdn.org>** remains the author of
+both commits. Both are adapted to Move only: on main, Copy puts the files on the
+clipboard and has no folder picker, and the fork's Copy to a chosen folder
+([9dcc640](https://github.com/djnesmith/OpenShelf/commit/9dcc64087f8aa6d67a39e08ca1afa2adf67336b7)),
+which 634e18d builds on, is not ported.
+
+| Source commit | Change | Adaptation here |
+| --- | --- | --- |
+| [634e18d](https://github.com/djnesmith/OpenShelf/commit/634e18d288bf47b761cee285bb718c74dac0764a) | Ask about name clashes instead of failing: Keep Both, Overwrite or Cancel, with Apply to all. | Move only; buttons are Keep Both (default), Replace (destructive) and Skip (Esc). Replace puts the existing item, a folder whole, in the Trash; it is never deleted, and a folder holding the moved item is never replaced. Keep Both uses `OutputNaming.uniqueURL`, now able to keep a hidden name hidden. Moving into the item's own folder does nothing. `FileActions.move` still returns the source-to-destination map: shelves follow Keep Both and Replace, skipped and failed items keep their references, and a replaced path is left with one shelf item (the moved one), which takes over the replaced item's selection, anchor and scroll target. Tests use a stand-in Trash, and one checks the real Trash. |
+| [62488c2](https://github.com/djnesmith/OpenShelf/commit/62488c232489837a146842c5d06f2d02c45d5f29) | The Move and Copy folder picker opens on the last folder used. | Move only. Stored as a bookmark in UserDefaults (`moveLastFolderBookmark`), not a path, so a renamed or moved folder is still found; resolved without UI or mounting, so an ejected disk is never mounted. Falls back to the first file's folder when the folder is gone, in the Trash, replaced by a file, on an ejected disk, or the data is unreadable. Remembered only when a file was moved there. Tests include a disk image ejected after use. |
 
 ## Local validation of the fixes batch
 

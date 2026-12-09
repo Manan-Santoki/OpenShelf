@@ -366,7 +366,7 @@ separate edits per file, and Trim and Split start with each file on its own.
 | **Add to Shelf** | Adds them to the shelf you used last (shown when a shelf is open) |
 | **AirDrop** | Opens AirDrop with the files |
 | **Copy** | Copies the files; paste in Finder to duplicate them |
-| **Move** | Asks for a folder and moves the files there |
+| **Move** | Asks for a folder (opening on the last one you moved to) and moves the files there. If a name is taken, choose Keep Both, Replace (the old one goes to the Trash) or Skip |
 | **Copy Path** | Copies the full path of each file |
 | **Terminal** | Opens Terminal in the file's folder |
 
