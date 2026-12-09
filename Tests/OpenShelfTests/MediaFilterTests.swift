@@ -86,13 +86,15 @@ struct MediaFilterTests {
 
     // MARK: Metadata
 
-    @Test func metadataIsOfferedOnVideoAndAudioWithFFmpeg() {
+    @Test func metadataIsOfferedOnVideoWithFFmpeg() {
         let clip = [URL(fileURLWithPath: "/tmp/a.mov")]
         let song = [URL(fileURLWithPath: "/tmp/a.mp3")]
         #expect(FileTool.available(for: clip, tools: tools).contains(.mediaMetadata))
         #expect(!FileTool.available(for: clip, tools: ExternalTools(ffmpeg: nil, cwebp: nil)).contains(.mediaMetadata))
         #expect(!FileTool.available(for: [URL(fileURLWithPath: "/tmp/a.jpg")], tools: tools).contains(.mediaMetadata))
-        #expect(FileTool.available(for: song, tools: tools).contains(.mediaMetadata))
+        // Audio files remove theirs with Tags → Remove All.
+        #expect(!FileTool.available(for: song, tools: tools).contains(.mediaMetadata))
+        #expect(FileTool.available(for: song, tools: tools).contains(.audioTags))
     }
 
     @Test func strippingCopiesPictureAndSound() {

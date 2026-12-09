@@ -37,6 +37,8 @@ enum FileTool: CaseIterable, Hashable {
     case volume
     /// An audio file mixed down to one channel (ffmpeg).
     case mono
+    /// An audio file's tags and cover art (ffmpeg).
+    case audioTags
 
     var title: String {
         switch self {
@@ -69,6 +71,7 @@ enum FileTool: CaseIterable, Hashable {
         case .mediaMetadata: "Metadata"
         case .volume: "Volume"
         case .mono: "Mono"
+        case .audioTags: "Tags"
         }
     }
 
@@ -98,6 +101,7 @@ enum FileTool: CaseIterable, Hashable {
         case .fitSize: "externaldrive.badge.checkmark"
         case .volume: "speaker.wave.3"
         case .mono: "speaker.wave.1"
+        case .audioTags: "music.note.list"
         }
     }
 
@@ -147,7 +151,9 @@ enum FileTool: CaseIterable, Hashable {
     }
 
     /// Tools that apply to every file in `urls`; `WheelOrdering` orders long lists for the wheel.
-    /// - Parameter tools: Fit Size, Metadata, Volume and Mono are only offered with ffmpeg and ffprobe.
+    /// - Parameter tools: Fit Size, Metadata, Volume, Mono and Tags are only
+    ///   offered with ffmpeg and ffprobe. Audio files get Metadata's removal
+    ///   through Tags → Remove All.
     static func available(for urls: [URL], tools: ExternalTools = .current) -> [FileTool] {
         guard !urls.isEmpty else { return [] }
         let kinds = Set(urls.map { FileKind(url: $0) })
@@ -170,7 +176,7 @@ enum FileTool: CaseIterable, Hashable {
                 + (hasFFmpeg ? [.volume, .mediaMetadata, .fitSize] : [])
         }
         if kinds == [.audio] {
-            return merge + [.trim, .speed, .splitMedia] + (hasFFmpeg ? [.volume, .mono, .mediaMetadata, .fitSize] : [])
+            return merge + [.trim, .speed, .splitMedia] + (hasFFmpeg ? [.volume, .mono, .audioTags, .fitSize] : [])
         }
         return kinds.isSubset(of: [.image, .pdf]) ? combine + [.ocr] : combine
     }

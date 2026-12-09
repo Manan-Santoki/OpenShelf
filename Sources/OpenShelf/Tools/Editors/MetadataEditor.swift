@@ -206,13 +206,15 @@ enum MetadataReader {
     }
 }
 
-/// How the Metadata tools name their copies, for images and PDFs alike.
+/// How the Metadata tools name their copies, for images, PDFs, video and audio alike.
 enum MetadataSuffix {
     /// A copy with the metadata removed: "Photo Clean.jpg", "Report Clean.pdf".
     static let removed = "Clean"
     /// A PDF with edited document info: "Report Metadata.pdf". Distinct from the
     /// Pages editor's "Edited" so the two copies can't be confused.
     static let edited = "Metadata"
+    /// An audio file with edited tags: "Song Tagged.mp3".
+    static let tagged = "Tagged"
 }
 
 /// Writes copies of images without their metadata.
