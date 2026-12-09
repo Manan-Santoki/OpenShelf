@@ -15,6 +15,12 @@ Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
   shortcut keep working. Open OpenShelf again from Finder or Spotlight to get
   back to Settings and turn it on again.
 
+### Fixed and improved
+
+- **ODT files are documents again.** On Macs where LibreOffice declares ODT
+  as a kind of zip, an .odt opened the Convert wheel with only Unzip. It now
+  offers PDF, DOCX and the other document formats. Thanks to David NeSmith.
+
 ## [1.10.0] - 2026-11-17
 
 ### New
