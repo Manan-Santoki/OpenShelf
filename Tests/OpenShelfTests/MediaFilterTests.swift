@@ -223,4 +223,45 @@ struct MediaFilterTests {
         try Self.run(Self.ffmpeg, ["-i", folder.appendingPathComponent("clip.mp4").path, "-an", "-c", "copy", silent.path])
         await #expect(throws: MediaToolError.self) { try await MediaTools.changeVolume(silent, by: 3, tools: tools) { _ in } }
     }
+
+    // MARK: Loudness
+
+    /// Integrated loudness in LUFS, as ffmpeg's EBU R128 meter reports it.
+    func loudness(_ url: URL) throws -> Double {
+        let text = try Self.output(Self.ffmpeg, ["-nostats", "-i", url.path, "-map", "0:a:0", "-af", "ebur128", "-f", "null", "-"], errors: true)
+        // The summary's "I:  -16.0 LUFS" line comes last.
+        let line = try #require(text.components(separatedBy: "\n").last { $0.contains("I:") && $0.contains("LUFS") })
+        let number = line.components(separatedBy: "I:")[1].trimmingCharacters(in: .whitespaces).components(separatedBy: " ")[0]
+        return try #require(Double(number))
+    }
+
+    @Test func loudnessKeepsTheSampleRate() {
+        let filter = FFmpegEdits.loudnessFilter(ProbedMedia.Audio(codec: "aac", channels: 2, sampleRate: 44_100))
+        #expect(filter == "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100")
+        #expect(FFmpegEdits.loudnessFilter(ProbedMedia.Audio(codec: "aac", channels: 2)).hasSuffix("aresample=48000"))
+    }
+
+    @Test(.enabled(if: hasFFmpeg)) func bringsSoundToTheTarget() async throws {
+        let folder = try workspace()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // A quiet WAV, well under the target.
+        let quiet = folder.appendingPathComponent("quiet.wav")
+        try Self.run(Self.ffmpeg, ["-f", "lavfi", "-i", "sine=frequency=330:duration=4:sample_rate=44100", "-af", "volume=-30dB", "-c:a", "pcm_s16le", quiet.path])
+        #expect(try loudness(quiet) < -30)
+        let output = try await MediaTools.normalizeLoudness(quiet, tools: tools) { _ in }
+        #expect(output.lastPathComponent == "quiet Normalized.wav")
+        #expect(abs(try loudness(output) - -16) < 1.5)
+        let sound = try #require(try await probe(output).audio.first)
+        #expect(sound.sampleRate == 44_100 && sound.codec == "pcm_s16le")
+
+        let song = try await MediaTools.normalizeLoudness(folder.appendingPathComponent("song.mp3"), tools: tools) { _ in }
+        #expect(song.lastPathComponent == "song Normalized.mp3")
+        #expect(abs(try loudness(song) - -16) < 1.5)
+        #expect(try coverCount(song) == 1)
+
+        let clip = try await MediaTools.normalizeLoudness(folder.appendingPathComponent("clip.mp4"), tools: tools) { _ in }
+        #expect(clip.lastPathComponent == "clip Normalized.mp4")
+        #expect(try await probe(clip).video?.codec == "h264")
+        #expect(abs(try loudness(clip) - -16) < 1.5)
+    }
 }

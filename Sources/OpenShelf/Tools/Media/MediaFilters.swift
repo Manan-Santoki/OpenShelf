@@ -33,6 +33,14 @@ extension MediaTools {
         return try await filterSound(url, suffix: suffix, tools: tools, progress: progress) { _ in FFmpegEdits.volumeFilter(decibels) }
     }
 
+    // MARK: Loudness
+
+    /// Every sound track brought to -16 LUFS (EBU R128), the level podcasts
+    /// and streaming use.
+    static func normalizeLoudness(_ url: URL, tools: ExternalTools = .current, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        try await filterSound(url, suffix: "Normalized", tools: tools, progress: progress, filter: FFmpegEdits.loudnessFilter)
+    }
+
     /// Every sound track of `url` through the ffmpeg audio filter `filter`
     /// gives for it, re-encoded in the file's own format (see `soundPlan`).
     /// A video's picture is copied as it is; an audio file keeps its cover
@@ -96,6 +104,16 @@ extension FFmpegEdits {
     /// flatten instead of clipping.
     static func volumeFilter(_ decibels: Int) -> String {
         "volume=\(decibels)dB,alimiter=limit=0.891:level=false"
+    }
+
+    /// Target loudness for `normalizeLoudness`, in LUFS.
+    static let loudnessTarget = -16
+
+    /// ffmpeg's one-pass `loudnorm`, resampled back to the track's own rate
+    /// (loudnorm works at 192 kHz).
+    static func loudnessFilter(_ track: ProbedMedia.Audio) -> String {
+        let rate = Int((track.sampleRate ?? 48_000).rounded())
+        return "loudnorm=I=\(loudnessTarget):TP=-1.5:LRA=11,aresample=\(rate)"
     }
 
     /// Every picture and sound stream copied, with no global, stream or

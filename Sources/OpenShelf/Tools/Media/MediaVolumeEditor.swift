@@ -1,13 +1,28 @@
 import SwiftUI
 
-/// Makes videos and audio files louder or quieter. One setting applies to
-/// every file given; each keeps its format.
+/// Makes videos and audio files louder or quieter, or evens out their
+/// loudness. One setting applies to every file given; each keeps its format.
 struct MediaVolumeEditor: View {
-    static let windowSize = CGSize(width: 420, height: 250)
+    static let windowSize = CGSize(width: 420, height: 290)
     static let defaultDecibels = 6
+
+    enum Mode: CaseIterable {
+        /// Louder or quieter by a number of decibels.
+        case change
+        /// To -16 LUFS (`FFmpegEdits.loudnessTarget`).
+        case evenOut
+
+        var title: String {
+            switch self {
+            case .change: "Louder or Quieter"
+            case .evenOut: "Even Out"
+            }
+        }
+    }
 
     let urls: [URL]
     let actions: EditorActions
+    @State private var mode = Mode.change
     @State private var decibels = Double(Self.defaultDecibels)
     @State private var batch = MediaBatchExport()
 
@@ -29,9 +44,12 @@ struct MediaVolumeEditor: View {
         EditorChrome(
             title: "Volume",
             primaryTitle: "Save",
-            isPrimaryEnabled: batch.progress == nil && Int(decibels) != 0,
+            isPrimaryEnabled: batch.progress == nil && (mode == .evenOut || Int(decibels) != 0),
             actions: actions,
-            onReset: { decibels = Double(Self.defaultDecibels) },
+            onReset: {
+                mode = .change
+                decibels = Double(Self.defaultDecibels)
+            },
             onPrimary: save
         ) {
             VStack(alignment: .leading, spacing: 14) {
@@ -40,24 +58,31 @@ struct MediaVolumeEditor: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                EditorRow(label: "Volume") {
-                    Slider(
-                        value: $decibels,
-                        in: Double(FFmpegEdits.volumeRange.lowerBound)...Double(FFmpegEdits.volumeRange.upperBound),
-                        step: 1
-                    )
-                    .controlSize(.small)
-                    .accessibilityValue(Self.label(Int(decibels)))
-                    Text(Self.label(Int(decibels)))
-                        .font(.system(size: 11).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .frame(width: 56, alignment: .trailing)
+                Picker("Change", selection: $mode) {
+                    ForEach(Mode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
 
-                Text("A limiter keeps louder sound from distorting. A video’s picture is copied as it is.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                switch mode {
+                case .change:
+                    EditorRow(label: "Volume") {
+                        Slider(
+                            value: $decibels,
+                            in: Double(FFmpegEdits.volumeRange.lowerBound)...Double(FFmpegEdits.volumeRange.upperBound),
+                            step: 1
+                        )
+                        .controlSize(.small)
+                        .accessibilityValue(Self.label(Int(decibels)))
+                        Text(Self.label(Int(decibels)))
+                            .font(.system(size: 11).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 56, alignment: .trailing)
+                    }
+                    note("A limiter keeps louder sound from distorting.")
+                case .evenOut:
+                    note("Brings the sound to \(FFmpegEdits.loudnessTarget) LUFS, the level podcasts and streaming use, so quiet and loud recordings match.")
+                }
 
                 if let progress = batch.progress {
                     MediaExportProgress(progress: progress, detail: batch.detail)
@@ -68,12 +93,26 @@ struct MediaVolumeEditor: View {
         .onDisappear { batch.cancel() }
     }
 
+    private func note(_ text: String) -> some View {
+        Text(text + " A video’s picture is copied as it is.")
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func save() {
         let urls = urls
         let decibels = Int(decibels)
-        let outcome = SaveOutcome(saved: [], savedLabel: decibels > 0 ? "made louder" : "made quieter")
-        batch.start(urls.count, outcome: outcome, editing: urls, actions: actions) { index, progress in
-            [try await MediaTools.changeVolume(urls[index], by: decibels, progress: progress)]
+        let mode = mode
+        let label = switch mode {
+        case .change: decibels > 0 ? "made louder" : "made quieter"
+        case .evenOut: "evened out"
+        }
+        batch.start(urls.count, outcome: SaveOutcome(saved: [], savedLabel: label), editing: urls, actions: actions) { index, progress in
+            switch mode {
+            case .change: [try await MediaTools.changeVolume(urls[index], by: decibels, progress: progress)]
+            case .evenOut: [try await MediaTools.normalizeLoudness(urls[index], progress: progress)]
+            }
         }
     }
 }
