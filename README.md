@@ -437,7 +437,7 @@ bar's overflow on macOS 27), open OpenShelf again from Finder or Spotlight and
 Settings opens. Pressing the wheel shortcut (⌃⌥Space) twice with no files
 selected does the same.
 
-ffmpeg and ffprobe that OpenShelf installs live in
+ffmpeg, ffprobe and Pandoc that OpenShelf installs live in
 `~/Library/Application Support/OpenShelf/Tools`; LibreOffice goes to
 `~/Applications`. Remove in Settings deletes them (LibreOffice goes to the
 Trash). They aren't updated automatically: OpenShelf only goes online for them
@@ -497,7 +497,7 @@ Sources/OpenShelf/
   DragDetection/  system-wide drag + modifier detection
   Wheel/          wheel items, geometry, overlay panel, SwiftUI rendering
   Convert/        format catalog, converters, progress runner
-  Install/        downloading, checking and installing ffmpeg and LibreOffice
+  Install/        downloading, checking and installing ffmpeg, LibreOffice and Pandoc
   Tools/          tool list, launcher, editor window host
   Tools/Editors/  image editors (crop, add background, annotate, …)
   Tools/PDF/      PDF tools (combine, pages, split, compress, metadata)
@@ -507,6 +507,7 @@ Sources/OpenShelf/
   Intents/        Shortcuts and Spotlight actions (App Intents)
   Support/        file actions, Quick Look
   Settings/       settings window
+  Tour/           guided tour window, steps and practice files
   WatchedFolders/ folders watched for new files, and what to do with them
 ```
 
@@ -544,12 +545,13 @@ Installed copies find updates through Sparkle, which reads
 only installs updates signed with the project's EdDSA key (the
 `SPARKLE_PRIVATE_KEY` secret; the public key is `SUPublicEDKey` in
 `Support/Info.plist`). The feed is kept apart from GitHub's "latest release" so
-Windows releases in this repository can't affect it; each release still
-attaches `appcast.xml` for copies from 1.9.0 and earlier. The workflow also
-updates the Homebrew cask in
+the Windows pre-releases (`win-v…` tags) on this repository's Releases page
+can't affect it; each release still attaches `appcast.xml` for copies from
+1.9.0 and earlier. The workflow also updates the Homebrew cask in
 [Manan-Santoki/homebrew-tap](https://github.com/Manan-Santoki/homebrew-tap)
 (template: `Casks/openshelf.rb`). The **CI** workflow builds and tests every
-push and pull request.
+push to `main` and every pull request, except ones that only change docs
+(Markdown, `docs/` or the license).
 
 Repository secrets used by the Release workflow:
 
