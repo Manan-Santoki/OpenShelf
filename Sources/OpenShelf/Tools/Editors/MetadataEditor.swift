@@ -236,17 +236,79 @@ enum MetadataStripper {
         }
         let type = EditableImage.writableTypes.contains(image.type) ? image.type : .png
         let url = OutputNaming.destination(for: image.url, suffix: MetadataSuffix.removed, pathExtension: image.pathExtension(for: type))
-        var pixels = image.cgImage
-        if !keepsOrientationAndProfile {
-            pixels = sRGB(pixels) ?? pixels
+        // An animation or a multi-page TIFF keeps every frame and its timing.
+        var savedFrames = false
+        if let source = CGImageSourceCreateWithURL(image.url as CFURL, nil), CGImageSourceGetCount(source) > 1 {
+            savedFrames = try writeFrames(from: source, to: url, type: type, toSRGB: !keepsOrientationAndProfile)
         }
-        try EditableImage.write(pixels, to: url, type: type, quality: 0.95, metadata: [:])
+        if !savedFrames {
+            var pixels = image.cgImage
+            if !keepsOrientationAndProfile {
+                pixels = sRGB(pixels) ?? pixels
+            }
+            try EditableImage.write(pixels, to: url, type: type, quality: 0.95, metadata: [:])
+        }
         let leftovers = leftoverMetadata(at: url)
         guard leftovers.isEmpty else {
             try? FileManager.default.removeItem(at: url)
             throw StripError.couldNotRemove(file: image.url.lastPathComponent, fields: leftovers)
         }
         return url
+    }
+
+    /// Where GIF, APNG and WebP keep a frame's delay and the loop count.
+    private struct TimingKeys {
+        let type: UTType, dictionary: CFString, delay: CFString, unclamped: CFString, loops: CFString
+    }
+    private static var timingKeys: [TimingKeys] { [
+        TimingKeys(type: .gif, dictionary: kCGImagePropertyGIFDictionary, delay: kCGImagePropertyGIFDelayTime,
+                   unclamped: kCGImagePropertyGIFUnclampedDelayTime, loops: kCGImagePropertyGIFLoopCount),
+        TimingKeys(type: .png, dictionary: kCGImagePropertyPNGDictionary, delay: kCGImagePropertyAPNGDelayTime,
+                   unclamped: kCGImagePropertyAPNGUnclampedDelayTime, loops: kCGImagePropertyAPNGLoopCount),
+        TimingKeys(type: .webP, dictionary: kCGImagePropertyWebPDictionary, delay: kCGImagePropertyWebPDelayTime,
+                   unclamped: kCGImagePropertyWebPUnclampedDelayTime, loops: kCGImagePropertyWebPLoopCount),
+    ] }
+
+    /// Every frame of `source`, with no metadata but its timing, loop count
+    /// and orientation. False, writing nothing, when `type` holds one image
+    /// only (JPEG): the caller then saves the first.
+    private static func writeFrames(from source: CGImageSource, to url: URL, type: UTType, toSRGB: Bool) throws -> Bool {
+        try SaveError.checkWritable(url)
+        let count = CGImageSourceGetCount(source)
+        guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, count, nil) else {
+            return false
+        }
+        // The timing is read from whichever format it came in (a WebP is saved as APNG).
+        let output = timingKeys.first { type.conforms(to: $0.type) }
+        func value(_ key: KeyPath<TimingKeys, CFString>, in properties: [CFString: Any]?) -> Any? {
+            timingKeys.lazy.compactMap { (properties?[$0.dictionary] as? [CFString: Any])?[$0[keyPath: key]] }.first
+        }
+        let file = CGImageSourceCopyProperties(source, nil) as? [CFString: Any]
+        if let output, let loops = value(\.loops, in: file) {
+            CGImageDestinationSetProperties(destination, [output.dictionary: [output.loops: loops]] as CFDictionary)
+        }
+        for index in 0..<count {
+            guard var frame = CGImageSourceCreateImageAtIndex(source, index, nil) else { throw SaveError.diagnose(url) }
+            if toSRGB { frame = sRGB(frame) ?? frame }
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+            var kept: [CFString: Any] = [:]
+            if let output {
+                var timing: [CFString: Any] = [:]
+                timing[output.delay] = value(\.delay, in: properties)
+                timing[output.unclamped] = value(\.unclamped, in: properties)
+                if !timing.isEmpty { kept[output.dictionary] = timing }
+            }
+            // The frames aren't turned upright, so a page keeps its orientation tag.
+            if let orientation = properties?[kCGImagePropertyOrientation] as? Int, orientation != 1 {
+                kept[kCGImagePropertyOrientation] = orientation
+            }
+            CGImageDestinationAddImage(destination, frame, kept as CFDictionary)
+        }
+        guard CGImageDestinationFinalize(destination) else {
+            try? FileManager.default.removeItem(at: url)
+            throw SaveError.diagnose(url)
+        }
+        return true
     }
 
     /// Whether the file at `url` has anything for `strip` to remove.
@@ -328,6 +390,10 @@ enum MetadataStripper {
                     found.append("XMP \(prefix):\(name)")
                 }
             }
+        }
+        // What ImageIO doesn't show: C2PA, PNG text chunks, comments.
+        if let data = try? Data(contentsOf: url, options: .alwaysMapped) {
+            found += MetadataContainers.leftovers(in: data)
         }
         var unique: [String] = []
         for item in found where !unique.contains(item) { unique.append(item) }
