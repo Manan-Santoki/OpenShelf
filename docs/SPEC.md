@@ -64,6 +64,24 @@ this spec; it does not contain or derive from any other app's code or assets.
   to fit above the wheel. Starting a drag closes it. If no shelf selection is
   available and Finder is not in front or has no selection, a toast says
   "Select files in Finder first".
+- Search, in a keyboard wheel only (⌃⌥Space, or a wheel held open after a
+  drop on More or Back): those have the keyboard. A wheel shown during a drag
+  never receives keys, so no permission is involved. A plain letter or digit
+  opens a search bar in place of the label and filters wedges from every page
+  of every available wheel kind, each labelled with its wheel ("DOCX ·
+  Convert"). Matching is a fuzzy subsequence score (word starts, runs,
+  prefixes; case and accents folded); a format also matches its file
+  extension, "jpeg" and "markdown". Ties go to wedges run this launch, then
+  wheel order. Matches page like any wheel; arrows, Return, clicks and ⌘number
+  work on them. ⌘F selects the query so typing replaces it. Backspace to empty
+  or Esc restores the wheel's wedges, page and highlight; a second Esc closes.
+  While searching, modifier taps don't switch wheels; Tab ends the search and
+  switches. After the opening hint, the label says "Type to search · ⌘F".
+- Wedge names wrap at spaces onto two lines and shrink only if they still
+  don't fit, to no less than 75% of their size; the second line has 8 pt less
+  room. The label and search bar above the wheel are cut to fit the panel,
+  always keeping the wedge's name whole: the wheel's name is cut in the
+  middle, the search path from its end, then the query from its start.
 
 ### 2.1 Wheels
 
