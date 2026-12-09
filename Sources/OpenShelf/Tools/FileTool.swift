@@ -14,6 +14,8 @@ enum FileTool: CaseIterable, Hashable {
     case redact
     case readQR
     case ocr
+    /// GIFs only: how many times they play.
+    case gifLoop
     // PDFs (and images, for Combine).
     case combinePDF
     case organizePages
@@ -45,6 +47,7 @@ enum FileTool: CaseIterable, Hashable {
         case .redact: "Redact"
         case .ocr: "OCR"
         case .readQR: "Read QR"
+        case .gifLoop: "Loop"
         case .combinePDF: "Combine"
         case .organizePages: "Pages"
         case .splitPDF: "Split"
@@ -76,6 +79,7 @@ enum FileTool: CaseIterable, Hashable {
         case .redact: "eye.slash"
         case .ocr: "text.viewfinder"
         case .readQR: "qrcode.viewfinder"
+        case .gifLoop: "repeat"
         case .combinePDF: "doc.on.doc"
         case .organizePages: "square.grid.2x2"
         case .splitPDF: "scissors"
@@ -143,7 +147,8 @@ enum FileTool: CaseIterable, Hashable {
         let combine: [FileTool] = urls.count > 1 && kinds.isSubset(of: [.image, .pdf]) ? [.combinePDF] : []
 
         if kinds == [.image] {
-            return [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr] + combine
+            let gifs: [FileTool] = GIFLoop.areGIFs(urls) ? [.gifLoop] : []
+            return [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr] + combine + gifs
         }
         if kinds == [.pdf] {
             return combine + [.organizePages, .splitPDF, .compressPDF, .pdfMetadata, .ocr]

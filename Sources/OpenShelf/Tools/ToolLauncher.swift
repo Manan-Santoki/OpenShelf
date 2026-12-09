@@ -41,6 +41,9 @@ enum ToolLauncher {
                 [try await MediaTools.mute(sources[0], progress: progress)]
             }
 
+        case .gifLoop:
+            EditorWindowController.present(size: GIFLoopEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { GIFLoopEditor(urls: urls, actions: $0) }
+
         case .ocr:
             EditorWindowController.present(size: OCREditor.windowSize, near: location, sourceShelfID: sourceShelfID) { OCREditor(urls: urls, actions: $0) }
 
