@@ -16,7 +16,7 @@ struct WheelOrderingTests {
     }
 
     private func tools(_ urls: [URL], _ tools: ExternalTools? = nil) -> [FileTool] {
-        WheelOrdering.tools(FileTool.available(for: urls, tools: tools ?? noTools))
+        WheelOrdering.tools(FileTool.available(for: urls, tools: tools ?? noTools), for: urls)
     }
 
     private func formats(_ urls: [URL], _ tools: ExternalTools) -> [OutputFormat] {
@@ -56,6 +56,29 @@ struct WheelOrderingTests {
         let ffmpeg = ExternalTools(ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), cwebp: nil, ffprobe: URL(fileURLWithPath: "/usr/bin/true"))
         #expect(firstPage(tools(urls("a.mov"), ffmpeg)) == [.trim, .compressVideo, .fitSize, .cropVideo, .rotateVideo, .splitMedia])
         #expect(tools(urls("a.mp3"), ffmpeg) == [.trim, .speed, .splitMedia, .volume, .mono, .audioTags, .fitSize])
+    }
+
+    /// With ffmpeg, a video's wheel holds two pages: the everyday edits,
+    /// then Speed, Mute, Still, Volume and Metadata. Several videos add
+    /// Merge and fill both pages exactly.
+    @Test func ffmpegToolsFollowOnTheVideoWheelsSecondPage() {
+        let ffmpeg = ExternalTools(ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), cwebp: nil, ffprobe: URL(fileURLWithPath: "/usr/bin/true"))
+        let one = tools(urls("a.mov"), ffmpeg)
+        #expect(WheelPaging.pageCount(forItemCount: one.count) == 2)
+        #expect(Array(one.dropFirst(WheelPaging.itemsPerPage)) == [.speed, .mute, .stillFrame, .volume, .mediaMetadata])
+        let several = tools(urls("a.mov", "b.mp4"), ffmpeg)
+        #expect(several.count == 2 * WheelPaging.itemsPerPage)
+        #expect(Array(several.dropFirst(WheelPaging.itemsPerPage)) == [.splitMedia, .speed, .mute, .stillFrame, .volume, .mediaMetadata])
+    }
+
+    /// One audio file's seven tools fit on one page; several add Merge and
+    /// page, with Volume and Tags on the first page and Fit Size last.
+    @Test func audioToolsWithFFmpeg() {
+        let ffmpeg = ExternalTools(ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), cwebp: nil, ffprobe: URL(fileURLWithPath: "/usr/bin/true"))
+        let one = tools(urls("a.mp3"), ffmpeg)
+        #expect(one.count == WheelPaging.slotCount && WheelPaging.pageCount(forItemCount: one.count) == 1)
+        let several = tools(urls("a.mp3", "b.wav"), ffmpeg)
+        #expect(several == [.mergeMedia, .trim, .volume, .audioTags, .splitMedia, .speed, .mono, .fitSize])
     }
 
     @Test func toolWheelsThatFitOnOnePageKeepTheirOrder() {
