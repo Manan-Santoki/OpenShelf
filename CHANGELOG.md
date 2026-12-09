@@ -100,6 +100,9 @@ from David NeSmith's fork.
 ### Good to know
 
 - **AirDrop moved into Share.** Drop on Share, then choose AirDrop.
+- **Coming from 1.9.0 or earlier?** Those builds weren't signed with a
+  Developer ID, so macOS asks once more for the permissions OpenShelf uses,
+  such as controlling Finder; click OK. From 1.10.0 on, updates keep them.
 - Results of files dragged from Photos, Mail or Safari go to the Desktop.
 - Remove Metadata may now make a copy of a file it used to call already
   clean, when the file held data it couldn't see before.
