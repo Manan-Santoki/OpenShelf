@@ -101,7 +101,8 @@ PDF, crop with the Tools wheel, split a PDF, trim a video, put files on a
 shelf, open a wheel without dragging, and choose a conversion's settings.
 Skip any step or the whole tour; pick it up again from the menu bar (**Take
 the Tour…**) or Settings → General, where **Start Over** begins afresh. Your
-own files are never touched, and the practice folder can be removed at the end.
+own files are never touched. When you close the tour the practice files are
+cleared away; if you made something from them, it asks first.
 
 Everything starts with a drag. Press on a file in Finder, on the Desktop, or in
 any app that lets you drag files, and **keep holding** while you tap a key.

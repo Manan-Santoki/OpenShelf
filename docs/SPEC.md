@@ -397,7 +397,14 @@ drag needed, Choose the settings), then You're set.
   landscape, Markdown notes with a table, a three-page PDF, a four-second
   H.264 clip and a plain-text letter. Results are saved beside them, as
   anywhere else, and listed under the step ("Made so far"). The last page
-  moves the folder to the Trash on request.
+  moves the folder to the Trash on request. Closing the tour (finished or
+  skipped) deletes the folder when it holds only the practice files; when it
+  holds results too, a sheet asks "Keep the practice files?" with Move to
+  Trash as the default and Keep on Esc. Launch clears a folder of only
+  practice files left behind by quitting with the tour open. The tour makes
+  any missing practice files when it opens, and done steps are remembered
+  apart from the folder, so picking up where you left off and Start Over
+  both still work.
 - **Each step** names the file, shows the wheel's keys as set in Settings
   (as keycaps), and the wedge to drop on. The practice file is a real file
   drag source, so the wheels open exactly as they do from Finder.
