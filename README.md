@@ -438,8 +438,11 @@ tab you used last:
   take the tour again or start it over (also in the menu as **Take the
   Tour…**). With the icon hidden, open OpenShelf again from Finder or
   Spotlight to get back to Settings
-- **Wheels:** the keys that open each wheel while dragging, and the shortcut
-  for Finder or shelf selections
+- **Wheels:** the keys that open each wheel while dragging, the shortcut
+  for Finder or shelf selections, and which formats the Convert wheel shows
+  for each kind of file (untick AVIF for images, say). ZIP always stays, a
+  wheel always keeps at least one conversion, and Shortcuts and watched
+  folders still convert to hidden formats
 - **Shelves:** remove files from a shelf after dragging them out, restore
   shelves at launch, hide docked shelves at the screen edge, add conversion
   results back to the shelf, and [watched folders](#watched-folders)
