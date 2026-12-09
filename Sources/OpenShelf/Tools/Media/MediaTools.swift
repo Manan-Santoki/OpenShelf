@@ -332,31 +332,25 @@ enum MediaTools {
         let partial = partialURL(for: destination)
         session.outputURL = partial
         session.outputFileType = fileType
-        // The session is thread-safe for these calls but isn't marked Sendable.
-        let box = MediaExportBox(session: session)
+        // Starts once, and never after a cancel (see `ExportSessionRun`).
+        let run = ExportSessionRun(session)
 
         let reporter = Task {
             while !Task.isCancelled {
-                progress(Double(box.session.progress))
+                progress(run.progress)
                 try? await Task.sleep(for: .milliseconds(150))
             }
         }
         defer { reporter.cancel() }
 
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                box.session.exportAsynchronously { continuation.resume() }
-            }
-        } onCancel: {
-            box.session.cancelExport()
-        }
+        await run.run()
         if Task.isCancelled {
             discardPartial(partial)
             throw CancellationError()
         }
-        guard box.session.status == .completed else {
+        guard session.status == .completed else {
             discardPartial(partial)
-            throw box.session.error ?? MediaToolError.failed("Export failed.")
+            throw session.error ?? MediaToolError.failed("Export failed.")
         }
         try moveIntoPlace(partial, destination: destination)
         progress(1)
@@ -429,9 +423,4 @@ enum MediaTools {
             height: max(2, (rect.height / 2).rounded(.down) * 2)
         )
     }
-}
-
-/// Lets an export session cross into progress and cancellation closures.
-struct MediaExportBox: @unchecked Sendable {
-    let session: AVAssetExportSession
 }

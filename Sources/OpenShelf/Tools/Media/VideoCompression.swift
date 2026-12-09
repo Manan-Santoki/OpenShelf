@@ -534,6 +534,10 @@ extension MediaTools {
             reader.add(readerOutput)
             writer.add(writerInput)
         }
+        // Don't start reading and writing only to cancel them straight away.
+        // (Past this point a cancel just stops the pumps; the writer is
+        // cancelled below, once it has started, never before.)
+        try Task.checkCancellation()
         guard reader.startReading() else { throw reader.error ?? MediaToolError.cannotExport(failure.detail) }
         guard writer.startWriting() else {
             reader.cancelReading()
