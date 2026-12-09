@@ -23,7 +23,7 @@ and `Co-authored-by: David NeSmith <git@ajdn.org>` in the commit message.
 | Source commit | Change | Adaptation here |
 | --- | --- | --- |
 | [556ed2b](https://github.com/djnesmith/OpenShelf/commit/556ed2b2b9cb16ce66c6ea65fe4788b645bab570) | Drain subprocess stdout/stderr before checking exit status; flush the last unterminated output line. | Retain upstream ProcessFailure API; add output stress tests and close pipe writers on launch failure. |
-| [207bc44](https://github.com/djnesmith/OpenShelf/commit/207bc4402d50e4ac3f1043576550f981600d9227) | Render and write PDF image pages individually. | Retain 1.4.0 image quality settings; OCR document ownership and per-page rendering are now also applied; PDF Images awaits that feature. |
+| [207bc44](https://github.com/djnesmith/OpenShelf/commit/207bc4402d50e4ac3f1043576550f981600d9227) | Render and write PDF image pages individually. | Retain 1.4.0 image quality settings; OCR document ownership and per-page rendering are now also applied; PDF Images (f6ab6eb) renders and writes a page at a time too. |
 | [309934c](https://github.com/djnesmith/OpenShelf/commit/309934c8badcf9195669ddfcab7073b56839abb6) | Reject XLSX output exceeding Excel’s row limit before building the table. | Apply CSV/TSV and writer checks; extend counting for CR/CRLF, BOM-marked UTF-16, quote rules and chunk boundaries; suggest CSV because Parquet is absent here. |
 | [b7f0f32](https://github.com/djnesmith/OpenShelf/commit/b7f0f32311119fd16de0dbb65f228639c691ac9f) | Decode temporary ffmpeg PNGs before deleting them. | Test by saving the returned frame after the temporary file has gone. |
 | [ab60495](https://github.com/djnesmith/OpenShelf/commit/ab604956ad1ff0d5665ab013ed1edc5191a01680) | Stop ffmpeg progress callbacks after the job finishes. | Retain original gate and regression test. |
@@ -60,6 +60,7 @@ selection, multiple shelf references, and Shift-selection after moving an anchor
   unrelated Command shortcuts and plain number keys pass through.
   (Since wheel search, a plain number starts a search instead.)
 - **Wheel search and labels** — David NeSmith’s later fork commits, see below.
+- **PDF pages as images** — David NeSmith’s **f6ab6eb**, see below.
 
 ## "Recommended next" media and image features applied
 
@@ -96,6 +97,31 @@ a cropped HEVC stays HEVC).
   the timing interference that makes those tests opt-in; it passed on rerun.
 - Not checked here: the editors' look and behaviour in the running app.
 
+## PDF pages as images applied
+
+Ported on 2026-12-09 onto `main` at 4e77de8, on the branch
+`port/fork-pdf-pages-images`, as one adapted commit with **David NeSmith**
+as its Git author, naming its source commit.
+
+| Source commit | Feature | Adaptation here |
+| --- | --- | --- |
+| [f6ab6eb](https://github.com/djnesmith/OpenShelf/commit/f6ab6eb738e3faa3d166188f77b46253870a4e9f) | Tools wheel → Images: chosen pages of a PDF ("1-3, 7", empty for all) as PNG or JPEG at 72, 150, 300 or 600 dpi, saved as "Name Page N.png". | `PDFConversion.renderPage` made non-private as in the fork, and Split's `PDFTools.ranges` parses the pages (no second parser). A batch editor like Split: offered for several PDFs too, with a filmstrip and Same for all (one page list read against the longest PDF and cut to each); locked PDFs and PDFs with none of the pages are left out and counted. JPEG uses Settings → Output's JPEG quality (`pageQuality`, else 92%, as the Convert wheel's PDF → JPG) instead of a fixed 0.92, and is named `.jpg`. Default 300 dpi, the Convert wheel's resolution. Pages drawn and written one at a time inside an autorelease pool, and a page over 150 million pixels (A1 and larger at 600 dpi) is drawn smaller in proportion; the drawn resolution is recorded in the image. A summary shows the first chosen page's size in pixels; the progress bar and cancel-on-close come from the shared batch export. Tests adapt the fork's two and add more (below). |
+
+### Local validation of the PDF pages batch
+
+- `swift test` with Xcode: **806 tests in 154 suites**, 20 conditional skips.
+  `PDFPageImagesTests` (12) adapt the fork's two tests and cover page
+  selection (empty for all, Split's messages, one list cut to each PDF),
+  dpi → pixel size (Letter at 72–600 dpi, A4 rounding, the memory cap on
+  A0 at 600 dpi, turned pages), naming (`Name Page N.png`, `.jpg`, no
+  overwrites), recorded resolution, progress, locked PDFs and the JPEG
+  quality setting. With the Mac shared by other jobs (load average about
+  40 on 8 cores), whole-suite runs had `MediaFallbackEndToEndTests`'
+  cancellation tests miss their timing windows, the interference noted for
+  the media batch above; the rest of the suite passed (790 in 153 suites)
+  and that suite passed on its own (16), twice.
+- Not checked here: the editor's look and behaviour in the running app.
+
 ## Commit-by-commit disposition
 
 “Candidate” means potentially useful, not approved for inclusion or verified locally.
@@ -119,7 +145,7 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [9314e81](https://github.com/djnesmith/OpenShelf/commit/9314e81593284a43bfcf9c8b6c87081e3a86ed3b) | David NeSmith | Transcribe audio and video on this Mac | Candidate: on-device transcription; depends on recognizer availability, permissions and language support. |
 | [83e530c](https://github.com/djnesmith/OpenShelf/commit/83e530c962a579f5ff03e26363d738c2b918318d) | David NeSmith | Fit video and audio under a size | Applied: Fit Size, with the written size checked and one lower retry. |
 | [ebe700d](https://github.com/djnesmith/OpenShelf/commit/ebe700d9429565cf3c9bc7f5882ad276a7679bb6) | David NeSmith | Compress audio at a chosen bitrate | Candidate: additive feature; requires its own integration and regression testing. |
-| [f6ab6eb](https://github.com/djnesmith/OpenShelf/commit/f6ab6eb738e3faa3d166188f77b46253870a4e9f) | David NeSmith | Save chosen PDF pages as images at a chosen resolution | Candidate: additive feature; requires its own integration and regression testing. |
+| [f6ab6eb](https://github.com/djnesmith/OpenShelf/commit/f6ab6eb738e3faa3d166188f77b46253870a4e9f) | David NeSmith | Save chosen PDF pages as images at a chosen resolution | Applied: Tools wheel → Images, as a batch editor; JPEG at Settings → Output's quality. |
 | [b9382f1](https://github.com/djnesmith/OpenShelf/commit/b9382f1a174d7231fbfdb65144e9520d49fe6288) | David NeSmith | Crop to the subject Vision finds | Applied: Crop to Subject, per image in a batch; says when there is no clear subject. |
 | [cc96f17](https://github.com/djnesmith/OpenShelf/commit/cc96f1751e2d8211e56f8ad78ee09942b9eb9482) | David NeSmith | Change a video's frame rate | Candidate: additive feature; requires its own integration and regression testing. |
 | [e684f12](https://github.com/djnesmith/OpenShelf/commit/e684f12857ccd37dbcf75da8208a486fd9f88c0e) | David NeSmith | Set how many times a GIF plays | Candidate: additive feature; requires its own integration and regression testing. |

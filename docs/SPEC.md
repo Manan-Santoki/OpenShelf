@@ -262,14 +262,15 @@ alone and counted in the closing toast ("2 cropped · 1 not cropped").
 
 - **Same for all** applies one edit to every file; turning it on copies the
   shown file's settings to the rest, off lets each keep its own. On by default
-  for Crop, Edit, Add BG, video Crop, Rotate and PDF Split; off by default for
+  for Crop, Edit, Add BG, video Crop, Rotate, PDF Split and PDF Images; off by default for
   Trim and Split (clips differ in length). Crops are kept as fractions of each
   file's size, so "the top half" stays the top half on files of any size.
 - **Annotate, Redact, Remove BG and PDF Pages** have no switch: marks, cutouts
   and page edits belong to one file, and each keeps its own undo history.
 - With Same for all, Trim cuts the same seconds from the start and end of each
   file, Split uses the same times or parts where they fall inside a file, and
-  PDF Split reads ranges against the longest PDF and cuts them to each one.
+  PDF Split and PDF Images read ranges against the longest PDF and cut them to
+  each one.
 
 **OCR (images and PDFs, including mixed selections):** choose Searchable PDF
 or Text. Vision recognition stays on this Mac and uses supported preferred system
@@ -319,8 +320,23 @@ Remove BG · Redact · Read QR · OCR (+ Combine for several files)
 - **Read QR** (one click): decodes QR and other 2D codes and copies the text.
 
 **PDFs:** Combine (PDFs and images, one click) · Pages (reorder, rotate,
-delete) · Split (every page, every N pages, or ranges) · Compress (light,
-balanced, strong) · Metadata (edit or remove).
+delete) · Split (every page, every N pages, or ranges) · Images · Compress
+(light, balanced, strong) · Metadata (edit or remove).
+
+- **Images** ("Save Pages as Images"): a Pages field ("1-3, 7"; empty for
+  every page), read with Split's range parser, each page once and in order;
+  PNG or JPEG; 72, 150, 300 (default) or 600 dpi. A summary gives the image
+  count and the first chosen page's size in pixels (points × dpi ÷ 72,
+  rounded). Each page is saved beside the PDF as "Name Page 3.png" (JPEGs
+  ".jpg", at Settings → Output's JPEG quality, else the PDF-page usual of
+  92%), with its resolution recorded. Pages are drawn and written one at a
+  time (`PDFConversion.renderPage`, shared with the Convert wheel), and a page
+  over 150 million pixels at the chosen resolution (A1 and larger at 600 dpi)
+  is drawn smaller in proportion to stay within about 600 MB. Several PDFs: a
+  filmstrip, one page list for all (Same for all, on by default) or one each;
+  password-protected PDFs and PDFs with none of the pages are left out and
+  counted. The Convert wheel's PDF → PNG/JPG still saves every page at 300
+  dpi. From David NeSmith's fork (f6ab6eb).
 
 **Video:** Trim · Speed (0.25×–4×, optional pitch keeping) · Crop · Rotate
 (left, right, 180° without re-encoding; flip re-encodes) · Split · Compress

@@ -34,7 +34,7 @@ the file on a wedge and it's done, saved right next to the original.
   bitrate yours to choose
 - **⇧⌥ Tools wheel:** for images — Crop, Resize, Remove Background, Add
   Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR; for PDFs —
-  Combine, Pages, Split, Compress, Metadata, OCR; for video and audio — Trim,
+  Combine, Pages, Split, Images, Compress, Metadata, OCR; for video and audio — Trim,
   Speed, Crop, Rotate, Split, Merge, Compress, Fit Size, Mute, Still Frame
 - **⌃ Actions wheel:** Shelf · Add to Shelf · AirDrop · Copy · Move · Copy Path · Terminal
 - **Shelves:** stacked preview, expandable grid/list, multi-select, drag out to
@@ -317,7 +317,7 @@ WAV, ZIP, …) convert right away.
 |---|---|
 | Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
 | Several images or PDFs | **Combine** into one PDF |
-| PDF | **Pages** (reorder, rotate, delete) · **Split** · **Compress** · **Metadata** · **OCR** |
+| PDF | **Pages** (reorder, rotate, delete) · **Split** · **Images** (chosen pages as PNG or JPEG, 72–600 dpi) · **Compress** · **Metadata** · **OCR** |
 | Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** |
 | Audio | **Trim** · **Speed** · **Split** · **Fit Size**† |
 | Several videos, or several audio files | **Merge** into one file |
@@ -333,6 +333,12 @@ Results are saved beside each original as `Name OCR.pdf` or `Name OCR.txt`.
 around what the picture is of, found by Vision, in the chosen aspect ratio.
 With several images sharing one crop, each is cropped around its own subject.
 When there's no clear subject, the crop stays as it was and the editor says so.
+
+**Images (PDF):** type the pages to save (`1-3, 7`, or leave it empty for
+all), choose PNG or JPEG and 72, 150, 300 or 600 dpi; each page is saved
+beside the PDF as `Report Page 1.png`. JPEGs use the JPEG quality in
+Settings → Output. The Convert wheel's PDF → PNG/JPG still saves every page
+at 300 dpi.
 
 **Still Frame:** pick a moment with the slider (or type a time) and save that
 frame as a full-size PNG or JPEG beside the video, like `Clip Frame 12.5s.png`.

@@ -18,11 +18,11 @@ struct FileToolTests {
     }
 
     @Test func singlePDFGetsPageTools() {
-        #expect(FileTool.available(for: urls("a.pdf")) == [.organizePages, .splitPDF, .compressPDF, .pdfMetadata, .ocr])
+        #expect(FileTool.available(for: urls("a.pdf")) == [.organizePages, .splitPDF, .pdfImages, .compressPDF, .pdfMetadata, .ocr])
     }
 
     @Test func severalPDFsGetCombineAndThePageTools() {
-        #expect(FileTool.available(for: urls("a.pdf", "b.pdf")) == [.combinePDF, .organizePages, .splitPDF, .compressPDF, .pdfMetadata, .ocr])
+        #expect(FileTool.available(for: urls("a.pdf", "b.pdf")) == [.combinePDF, .organizePages, .splitPDF, .pdfImages, .compressPDF, .pdfMetadata, .ocr])
     }
 
     @Test func imagesAndPDFsTogetherOfferCombineAndOCR() {

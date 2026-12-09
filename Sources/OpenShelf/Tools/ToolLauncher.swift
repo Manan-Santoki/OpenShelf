@@ -51,6 +51,8 @@ enum ToolLauncher {
             EditorWindowController.present(size: PDFPagesEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { PDFPagesEditor(urls: urls, actions: $0) }
         case .splitPDF:
             EditorWindowController.present(size: PDFSplitEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { PDFSplitEditor(urls: urls, actions: $0) }
+        case .pdfImages:
+            EditorWindowController.present(size: PDFImagesEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { PDFImagesEditor(urls: urls, actions: $0) }
         case .compressPDF:
             EditorWindowController.present(size: PDFCompressEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { PDFCompressEditor(urls: urls, actions: $0) }
         case .pdfMetadata:

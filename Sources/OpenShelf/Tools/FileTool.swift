@@ -18,6 +18,7 @@ enum FileTool: CaseIterable, Hashable {
     case combinePDF
     case organizePages
     case splitPDF
+    case pdfImages
     case compressPDF
     case pdfMetadata
     // Video and audio.
@@ -48,6 +49,7 @@ enum FileTool: CaseIterable, Hashable {
         case .combinePDF: "Combine"
         case .organizePages: "Pages"
         case .splitPDF: "Split"
+        case .pdfImages: "Images"
         case .compressPDF: "Compress"
         case .pdfMetadata: "Metadata"
         case .trim: "Trim"
@@ -79,6 +81,7 @@ enum FileTool: CaseIterable, Hashable {
         case .combinePDF: "doc.on.doc"
         case .organizePages: "square.grid.2x2"
         case .splitPDF: "scissors"
+        case .pdfImages: "photo.on.rectangle.angled"
         case .trim: "timeline.selection"
         case .speed: "gauge.with.dots.needle.67percent"
         case .mute: "speaker.slash"
@@ -146,7 +149,7 @@ enum FileTool: CaseIterable, Hashable {
             return [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr] + combine
         }
         if kinds == [.pdf] {
-            return combine + [.organizePages, .splitPDF, .compressPDF, .pdfMetadata, .ocr]
+            return combine + [.organizePages, .splitPDF, .pdfImages, .compressPDF, .pdfMetadata, .ocr]
         }
         if kinds.isSubset(of: [.video, .audio]), !urls.allSatisfy({ isEditable($0, tools: tools) }) {
             return []
