@@ -61,10 +61,68 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
 
+    /// Clears away practice files left from an earlier tour, unless the tour
+    /// is open. Only a folder holding nothing but the practice files goes:
+    /// the tour makes them again when it opens, and remembers which steps are
+    /// done on its own, so picking up where you left off still works.
+    static func tidyUpPracticeFiles() {
+        guard current == nil else { return }
+        PracticeFiles.tidyUp()
+    }
+
+    /// Asks about the practice folder before the tour closes, when it holds
+    /// something the person made. Their answer closes the window.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard sender.attachedSheet == nil else { return false }
+        let made = PracticeFiles.results(in: model.folder)
+        guard !made.isEmpty else { return true }
+
+        let alert = NSAlert()
+        alert.messageText = "Keep the practice files?"
+        let things = made.count == 1 ? "the file you made" : "the \(made.count) files you made"
+        alert.informativeText = "Move to Trash also takes \(things) from them. "
+            + "The tour makes new practice files whenever you take it again."
+        alert.addButton(withTitle: "Move to Trash")
+        alert.addButton(withTitle: "Keep").keyEquivalent = "\u{1b}"
+        let folder = model.folder
+        alert.beginSheetModal(for: sender) { response in
+            sender.close()
+            if response == .alertFirstButtonReturn {
+                Self.trashPracticeFiles(in: folder)
+            }
+        }
+        return false
+    }
+
     func windowWillClose(_ notification: Notification) {
         TourProgress.shared.isActive = false
         model.stop()
         Self.current = nil
+        // Practice files nobody made anything from go without asking; a
+        // folder with the person's results in it was asked about above.
+        PracticeFiles.tidyUp(model.folder)
+    }
+
+    /// Moves the practice folder to the Trash, saying so if it can't.
+    /// Returns whether it went.
+    @discardableResult
+    static func trashPracticeFiles(in folder: URL) -> Bool {
+        do {
+            try PracticeFiles.remove(folder)
+            return true
+        } catch {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "The practice files couldn’t be moved to the Trash"
+            alert.informativeText = "\(error.localizedDescription) They’re still in the Practice folder."
+            alert.addButton(withTitle: "OK")
+            alert.addButton(withTitle: "Show in Finder")
+            NSApp.activate()
+            if alert.runModal() == .alertSecondButtonReturn {
+                NSWorkspace.shared.activateFileViewerSelecting([folder])
+            }
+            return false
+        }
     }
 }
 
@@ -127,7 +185,7 @@ final class TourModel {
     }
 
     func removePracticeFiles() {
-        try? PracticeFiles.remove(folder)
+        guard TourWindowController.trashPracticeFiles(in: folder) else { return }
         isReady = false
         results = []
     }

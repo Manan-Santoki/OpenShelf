@@ -78,10 +78,49 @@ enum PracticeFiles {
             .sorted { modified($0) > modified($1) }
     }
 
-    /// Deletes the folder and everything made in it.
-    static func remove(_ folder: URL = folder) throws {
-        guard FileManager.default.fileExists(atPath: folder.path) else { return }
-        try FileManager.default.trashItem(at: folder, resultingItemURL: nil)
+    /// Moves the folder, and everything made in it, to the Trash. Safe to call
+    /// when it's already gone. Only ever a folder named Practice: anything
+    /// else, a link to a folder included, is left alone.
+    static func remove(
+        _ folder: URL = folder,
+        trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+    ) throws {
+        guard isPracticeFolder(folder) else { return }
+        try trash(folder)
+    }
+
+    /// Deletes the practice files, and the folder with them, when they're all
+    /// it holds: the tour makes them again whenever it opens, so nothing is
+    /// lost. A folder with anything else in it, something the person made or
+    /// put there, is left as it is. Returns whether the folder is gone.
+    @discardableResult
+    static func tidyUp(_ folder: URL = folder) -> Bool {
+        let fileManager = FileManager.default
+        guard isPracticeFolder(folder) else { return !fileManager.fileExists(atPath: folder.path) }
+        let originals = Set(PracticeFile.allCases.map(\.fileName))
+        let litter: Set<String> = [".DS_Store"]
+        func isPlainFile(_ name: String) -> Bool {
+            let path = folder.appendingPathComponent(name).path
+            return (try? fileManager.attributesOfItem(atPath: path))?[.type] as? FileAttributeType == .typeRegular
+        }
+        // Plain files only: a folder given a practice file's name is someone's.
+        guard let names = try? fileManager.contentsOfDirectory(atPath: folder.path),
+              names.allSatisfy({ (originals.contains($0) || litter.contains($0)) && isPlainFile($0) })
+        else { return false }
+        for name in names {
+            try? fileManager.removeItem(at: folder.appendingPathComponent(name))
+        }
+        // rmdir removes only an empty folder, so a file made a moment ago stays.
+        return rmdir(folder.path) == 0
+    }
+
+    /// Whether `folder` is a practice folder as made here: a real folder, not
+    /// a link, named Practice.
+    static func isPracticeFolder(_ folder: URL) -> Bool {
+        guard folder.lastPathComponent == "Practice",
+              let attributes = try? FileManager.default.attributesOfItem(atPath: folder.path)
+        else { return false }
+        return attributes[.type] as? FileAttributeType == .typeDirectory
     }
 
     private static func modified(_ url: URL) -> Date {

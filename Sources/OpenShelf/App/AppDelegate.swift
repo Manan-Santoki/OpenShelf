@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             shelves.restoreSavedShelves()
         }
         WatchedFolders.shared.start()
+        TourWindowController.tidyUpPracticeFiles()
         TourWindowController.presentIfNeeded()
     }
 
