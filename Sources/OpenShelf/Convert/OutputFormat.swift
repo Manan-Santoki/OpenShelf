@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 enum OutputFormat: String, CaseIterable, Hashable, Sendable {
     // Images
     case png, jpg, webp, heic, tiff, avif, bmp, gif
+    /// Icons: macOS's and Windows', made from a picture.
+    case icns, ico
     // Documents
     case pdf, docx, txt, rtf, html, md, epub, pptx, odt
     // Spreadsheets
@@ -138,7 +140,7 @@ enum ConversionCatalog {
 
         switch FileKind(url: url) {
         case .image:
-            formats = [.png, .jpg, .heic, .tiff, .avif, .bmp, .pdf, .docx]
+            formats = [.png, .jpg, .heic, .tiff, .avif, .bmp, .pdf, .docx, .icns, .ico]
             if tools.canEncodeWebP { formats.insert(.webp, at: 2) }
         case .pdf:
             formats = [.docx, .jpg, .png, .txt, .md, .epub, .pptx, .xlsx]

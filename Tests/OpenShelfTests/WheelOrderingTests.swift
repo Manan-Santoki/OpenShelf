@@ -67,12 +67,12 @@ struct WheelOrderingTests {
     // MARK: Convert
 
     @Test func imageFormatsLeaveOutTheSourceFormat() {
-        #expect(formats(urls("a.png"), allTools) == [.jpg, .heic, .webp, .pdf, .avif, .tiff, .bmp, .docx, .zip])
-        #expect(formats(urls("a.heic"), allTools) == [.png, .jpg, .webp, .pdf, .avif, .tiff, .bmp, .docx, .zip])
+        #expect(formats(urls("a.png"), allTools) == [.jpg, .heic, .webp, .pdf, .avif, .tiff, .bmp, .docx, .icns, .ico, .zip])
+        #expect(formats(urls("a.heic"), allTools) == [.png, .jpg, .webp, .pdf, .avif, .tiff, .bmp, .docx, .icns, .ico, .zip])
     }
 
     @Test func imageFormatsWithoutAWebPEncoder() {
-        #expect(formats(urls("a.gif"), noTools) == [.png, .jpg, .heic, .pdf, .avif, .tiff, .bmp, .docx, .zip])
+        #expect(formats(urls("a.gif"), noTools) == [.png, .jpg, .heic, .pdf, .avif, .tiff, .bmp, .docx, .icns, .ico, .zip])
     }
 
     @Test func pdfFormats() {

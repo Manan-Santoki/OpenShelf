@@ -93,7 +93,8 @@ enum WheelSearch {
     /// its common other names.
     static func keywords(for command: WheelCommand) -> [String] {
         switch command {
-        case .convert(let format): [format.fileExtension, format == .jpg ? "jpeg" : nil, format == .md ? "markdown" : nil].compactMap { $0 }
+        case .convert(let format):
+            [format.fileExtension, format == .jpg ? "jpeg" : nil, format == .md ? "markdown" : nil, format == .icns || format == .ico ? "icon" : nil].compactMap { $0 }
         case .action, .tool: []
         }
     }

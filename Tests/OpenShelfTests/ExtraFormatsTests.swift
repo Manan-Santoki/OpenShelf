@@ -18,8 +18,8 @@ struct MissingToolCatalogTests {
     }
 
     @Test func images() {
-        #expect(formats("a.jpg", none) == [.png, .heic, .tiff, .avif, .bmp, .pdf, .docx, .zip])
-        #expect(formats("a.jpg", all) == [.png, .webp, .heic, .tiff, .avif, .bmp, .pdf, .docx, .zip])
+        #expect(formats("a.jpg", none) == [.png, .heic, .tiff, .avif, .bmp, .pdf, .docx, .icns, .ico, .zip])
+        #expect(formats("a.jpg", all) == [.png, .webp, .heic, .tiff, .avif, .bmp, .pdf, .docx, .icns, .ico, .zip])
     }
 
     @Test func videoGetsGIFWithoutFFmpeg() {
