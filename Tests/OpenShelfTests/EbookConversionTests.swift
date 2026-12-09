@@ -49,7 +49,7 @@ struct EbookConversionTests {
 
     @Test func withoutCalibreKindleBooksAreJustFiles() {
         for name in ["b.mobi", "c.azw3"] {
-            #expect(ConversionCatalog.formats(for: URL(fileURLWithPath: "/tmp/\(name)"), tools: Self.none) == [.zip, .tar, .tgz])
+            #expect(ConversionCatalog.formats(for: URL(fileURLWithPath: "/tmp/\(name)"), tools: Self.none) == ConversionCatalog.archiveFormats)
         }
         #expect(!ConversionCatalog.formats(for: URL(fileURLWithPath: "/tmp/a.pdf"), tools: Self.none).contains(.mobi))
     }

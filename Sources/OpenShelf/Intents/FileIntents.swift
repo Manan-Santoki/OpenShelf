@@ -20,6 +20,8 @@ enum IntentFormat: String, AppEnum, CaseIterable {
     case srt, vtt
     case mobi, azw3
     case zip, tar, tgz, extract
+    case txz
+    case sevenZip = "7z"
     case pages, numbers, key
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Format" }
@@ -34,7 +36,7 @@ enum IntentFormat: String, AppEnum, CaseIterable {
             .mkv: "MKV", .webm: "WEBM", .avi: "AVI", .wmv: "WMV",
             .srt: "SRT", .vtt: "VTT",
             .mobi: "MOBI", .azw3: "AZW3",
-            .zip: "ZIP", .tar: "TAR", .tgz: "TAR.GZ", .extract: "UNZIP",
+            .zip: "ZIP", .tar: "TAR", .tgz: "TAR.GZ", .extract: "UNZIP", .txz: "TAR.XZ", .sevenZip: "7Z",
             .pages: "PAGES", .numbers: "NUMBERS", .key: "KEY",
         ]
     }
@@ -96,7 +98,7 @@ enum IntentTextOutput: String, AppEnum, CaseIterable {
 struct ConvertFilesIntent: AppIntent {
     static var title: LocalizedStringResource { "Convert Files" }
     static var description: IntentDescription {
-        IntentDescription("Converts files to another format on this Mac, saving each one next to the original. Files already in that format are passed on unchanged; ZIP, TAR and TAR.GZ put all the files in one archive.")
+        IntentDescription("Converts files to another format on this Mac, saving each one next to the original. Files already in that format are passed on unchanged; ZIP, TAR, TAR.GZ, TAR.XZ and 7Z put all the files in one archive.")
     }
     static var openAppWhenRun: Bool { false }
 
@@ -121,11 +123,8 @@ struct ConvertFilesIntent: AppIntent {
     }
 
     private static func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings) async throws -> [URL] {
-        switch format {
-        case .zip: return [try await ArchiveConversion.zip(urls)]
-        case .tar: return [try await ArchiveConversion.tar(urls, gzip: false)]
-        case .tgz: return [try await ArchiveConversion.tar(urls, gzip: true)]
-        default: break
+        if ConversionCatalog.archiveFormats.contains(format) {
+            return [try await ArchiveConversion.pack(urls, as: format)]
         }
         let tools = ExternalTools.current
         return try await IntentFiles.each(urls) { url in

@@ -1,6 +1,6 @@
 import Foundation
 
-/// ZIP and tar creation and archive extraction with the tools that ship with macOS.
+/// ZIP, tar and 7-Zip creation, and archive extraction, with the tools that ship with macOS.
 enum ArchiveConversion {
     private static let ditto = URL(fileURLWithPath: "/usr/bin/ditto")
     private static let zipTool = URL(fileURLWithPath: "/usr/bin/zip")
@@ -87,12 +87,29 @@ enum ArchiveConversion {
         return groups
     }
 
-    /// A tar archive (gzip-compressed when `gzip` is true) of one file or folder
-    /// ("<name>.tar.gz"), or of several ("Archive.tar.gz" next to the first).
-    static func tar(_ sources: [URL], gzip: Bool) async throws -> URL {
+    /// How bsdtar writes each archive format it makes; nil for the others.
+    /// macOS's bsdtar (libarchive) writes xz and 7-Zip itself. zstd isn't
+    /// offered: for it bsdtar runs a separate `zstd` program, which macOS
+    /// doesn't have.
+    static func bsdtarFlags(for format: OutputFormat) -> [String]? {
+        switch format {
+        case .tar: ["-cf"]
+        case .tgz: ["-czf"]
+        case .txz: ["-cJf"]
+        case .sevenZip: ["--format", "7zip", "-cf"]
+        default: nil
+        }
+    }
+
+    /// One file or folder as "<name>.<ext>", or several as "Archive.<ext>"
+    /// next to the first, in any format bsdtar writes here: TAR, TAR.GZ,
+    /// TAR.XZ or 7Z.
+    static func archive(_ sources: [URL], as format: OutputFormat) async throws -> URL {
         guard let first = sources.first else { throw ConversionError.failed("Nothing to archive.") }
+        guard let flags = bsdtarFlags(for: format), let pathExtension = format.fileExtension else {
+            throw ConversionError.unsupported("archives as \(format.title)")
+        }
         let directory = first.deletingLastPathComponent()
-        let pathExtension = gzip ? "tar.gz" : "tar"
         let baseName = sources.count == 1 ? first.lastPathComponent : "Archive"
         let destination = OutputNaming.uniqueURL(in: directory, baseName: baseName, pathExtension: pathExtension)
         // Paths relative to the first file's folder keep the structure; files from
@@ -104,13 +121,18 @@ enum ArchiveConversion {
         do {
             try await ProcessRunner.run(
                 tar,
-                [gzip ? "-czf" : "-cf", destination.path, "--no-mac-metadata"] + excludes + ["-C", directory.path] + names
+                flags + [destination.path, "--no-mac-metadata"] + excludes + ["-C", directory.path] + names
             )
         } catch {
             try? FileManager.default.removeItem(at: destination)
             throw FailureMessage.describe(error, source: first)
         }
         return destination
+    }
+
+    /// Packs `sources` as `format`, one of `ConversionCatalog.archiveFormats`.
+    static func pack(_ sources: [URL], as format: OutputFormat) async throws -> URL {
+        format == .zip ? try await zip(sources) : try await archive(sources, as: format)
     }
 
     // MARK: Extracting

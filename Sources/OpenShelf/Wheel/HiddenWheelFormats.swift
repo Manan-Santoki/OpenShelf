@@ -4,7 +4,7 @@ import Foundation
 /// Settings → Wheels, so a wheel only offers what someone uses.
 ///
 /// Only the wheel changes: Shortcuts and Watched Folders still convert to a
-/// hidden format. ZIP (and UNZIP, TAR and TAR.GZ) can't be hidden, and a
+/// hidden format. ZIP (and UNZIP and the other archives) can't be hidden, and a
 /// wheel never loses its last conversion to hiding: when every one it would
 /// show is hidden, it shows them all.
 struct HiddenWheelFormats: Equatable, Sendable {
@@ -29,7 +29,7 @@ struct HiddenWheelFormats: Equatable, Sendable {
     }
 
     /// Formats that always stay, whatever is stored.
-    static let alwaysShown: Set<OutputFormat> = [.zip, .tar, .tgz, .extract]
+    static let alwaysShown = Set(ConversionCatalog.archiveFormats + [.extract])
 
     private(set) var formats: [FileKind: Set<OutputFormat>] = [:]
 

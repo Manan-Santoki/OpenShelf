@@ -18,6 +18,8 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
     case mobi, azw3
     // Archives
     case zip, tar, tgz, extract
+    case txz
+    case sevenZip = "7z"
     // Apple's own, saved by Pages, Numbers and Keynote
     case pages, numbers, key
 
@@ -25,6 +27,7 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .extract: "UNZIP"
         case .tgz: "TAR.GZ"
+        case .txz: "TAR.XZ"
         default: rawValue.uppercased()
         }
     }
@@ -34,6 +37,7 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .extract: nil
         case .tgz: "tar.gz"
+        case .txz: "tar.xz"
         default: rawValue
         }
     }
@@ -51,6 +55,7 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
         case .md: return ["md", "markdown"].contains(ext)
         case .ogg: return ["ogg", "oga"].contains(ext)
         case .tgz: return ext == "tgz"
+        case .txz: return ext == "txz"
         default: return ext == rawValue
         }
     }
@@ -95,6 +100,11 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
 enum ConversionCatalog {
     /// The most wedges a wheel shows; the last one is always ZIP.
     static let maxWedges = 12
+
+    /// What folders and other files can be packed into, all written by
+    /// macOS's own zip and bsdtar: nothing to install. Several files go into
+    /// one archive.
+    static let archiveFormats: [OutputFormat] = [.zip, .tar, .tgz, .txz, .sevenZip]
 
     /// Formats every file in `urls` can be converted to; `WheelOrdering` orders long lists for the wheel.
     static func formats(for urls: [URL], tools: ExternalTools) -> [OutputFormat] {
@@ -170,11 +180,11 @@ enum ConversionCatalog {
         case .ebook:
             // Without a tool that reads books, a book is just a file, as before.
             formats = EbookConversion.formats(forBook: url, tools: tools)
-            guard !formats.isEmpty else { return [.zip, .tar, .tgz] }
+            guard !formats.isEmpty else { return archiveFormats }
         case .archive:
             return [.extract]
         case .folder, .other:
-            return [.zip, .tar, .tgz]
+            return archiveFormats
         }
         // Pages, Numbers and Keynote save what they open as their own documents.
         if let iWork = IWorkFormat.importing(extension: ext), tools.iWorkApps.contains(iWork) {

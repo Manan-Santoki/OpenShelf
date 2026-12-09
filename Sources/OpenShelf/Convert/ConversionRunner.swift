@@ -28,21 +28,18 @@ final class ConversionRunner {
     func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
         let tools = ExternalTools.current
         let settings = settings ?? Preferences.shared.output
-        let isArchive = [.zip, .tar, .tgz].contains(format)
-        let title = switch format {
-        case .zip, .tar, .tgz: "Compressing to \(format.title)"
-        case .extract: "Extracting"
-        default: "Converting to \(format.title)"
+        let isArchive = ConversionCatalog.archiveFormats.contains(format)
+        let title = if isArchive {
+            "Compressing to \(format.title)"
+        } else if format == .extract {
+            "Extracting"
+        } else {
+            "Converting to \(format.title)"
         }
         // Several files go into one archive; everything else converts per file.
         let jobs: [[URL]] = isArchive ? [urls] : urls.map { [$0] }
         run(title: title, jobs: jobs, savedSubtitle: format == .extract ? nil : "as \(format.title)", near: location, sourceShelfID: sourceShelfID) { sources, progress in
-            switch format {
-            case .zip: return [try await ArchiveConversion.zip(sources)]
-            case .tar: return [try await ArchiveConversion.tar(sources, gzip: false)]
-            case .tgz: return [try await ArchiveConversion.tar(sources, gzip: true)]
-            default: break
-            }
+            if isArchive { return [try await ArchiveConversion.pack(sources, as: format)] }
             return try await Converter.convert(sources[0], to: format, tools: tools, settings: settings, progress: progress)
         }
     }
