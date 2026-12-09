@@ -1,7 +1,7 @@
 import AppKit
 
 /// Runs a Tools-wheel entry: opens its editor, or runs it straight away for
-/// one-click tools (Combine, Mute, Read QR).
+/// one-click tools (Combine, Mute, Metadata on media, Read QR).
 @MainActor
 enum ToolLauncher {
     /// - Parameter sourceShelfID: The shelf `urls` were dragged or selected
@@ -39,6 +39,11 @@ enum ToolLauncher {
         case .mute:
             runner.run(title: "Removing audio", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, progress in
                 [try await MediaTools.mute(sources[0], progress: progress)]
+            }
+
+        case .mediaMetadata:
+            runner.run(title: "Removing metadata", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, progress in
+                [try await MediaTools.stripMetadata(sources[0], progress: progress)]
             }
 
         case .ocr:
