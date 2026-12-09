@@ -228,7 +228,16 @@ the originals with an OCR suffix. No extra tools or permissions are required.
 Remove BG · Redact · Read QR · OCR (+ Combine for several files)
 
 - **Crop:** dimmed outside area, 8 handles, aspect presets (Free, 1:1, 16:9,
-  9:16, 4:3, 3:4), live W × H fields in px. Reset / Apply.
+  9:16, 4:3, 3:4), live W × H fields in px. Reset / Apply. **Crop to Subject**
+  (viewfinder button beside the size fields): the subject is every object
+  Vision's objectness saliency finds, together, or, without any, a focused
+  attention-saliency region (one covering half the picture or more isn't a
+  subject); the crop holds it with a tenth of room around it, as tight as the
+  chosen ratio allows, or the largest of that ratio when the ratio can't hold
+  it. With Same for all on, each image is cropped around its own subject and
+  Same for all turns off. Without a clear subject the crop is unchanged and a
+  status line says so (naming how many images, in a batch). Vision runs off
+  the main thread.
 - **Add BG:** gradient and solid swatches, custom image and colour; Padding,
   Corners and Shadow sliders in px; ratio Auto, 1:1, 16:9, 4:5. Saves PNG.
 - **Annotate:** draw, arrow, box, highlight, text, numbered callouts; colours
@@ -256,7 +265,42 @@ balanced, strong) · Metadata (edit or remove).
 
 **Video:** Trim · Speed (0.25×–4×, optional pitch keeping) · Crop · Rotate
 (left, right, 180° without re-encoding; flip re-encodes) · Split · Compress
-(resolution and quality) · Mute (one click). **Audio:** Trim · Speed · Split.
+(resolution and quality) · Fit Size† · Mute (one click) · Still Frame.
+**Audio:** Trim · Speed · Split · Fit Size†. † Needs ffmpeg and ffprobe.
+With ffmpeg, MKV, WebM and AVI get the video tools too (without it they still
+say "Convert to MP4 first"; WMV, FLV and the like always do).
+
+- **Keep format:** edits (Trim, Split, Speed, Crop, Rotate, Mute) save in the
+  source's container and codecs (`KeepFormat`). Audio: MP3 with libmp3lame at
+  the source's bitrate (VBR at matching quality when the average isn't an MP3
+  constant rate), AAC or ALAC in M4A, WAV/AIFF at their own PCM depth, FLAC,
+  CAF, Ogg (Vorbis, Opus or FLAC), Opus, WMA, at the source's sample rate;
+  formats AVFoundation can't write go through ffmpeg, and lossy sound kept in
+  its own format is cut by stream copy, re-encoded only as a fallback. Video:
+  MP4, M4V, MOV kept (3GP becomes MOV); AVFoundation picks its preset from the
+  source codec (HEVC and ProRes 422/4444 stay themselves, others H.264); ProRes
+  HQ, LT, Proxy and 4444 XQ go through ffmpeg to keep the profile; ffmpeg
+  re-encodes H.264, HEVC, ProRes (MOV) and MPEG-4 in their own codec and pixel
+  format, VP9/VP8/AV1 in MKV and WebM; sound is copied when the container holds
+  its codec. MKV, WebM and AVI are edited only through ffmpeg (AVI has no
+  rotation tag, so a turn re-encodes). When a format can't be kept (no ffmpeg,
+  or a codec OpenShelf doesn't write), the saved toast says so in one line
+  ("Saved as M4A: MP3 needs ffmpeg", "Saved as H.264: can't write VP9").
+  Convert, Compress, Fit Size and Merge choose their format on purpose.
+- **Still Frame:** a preview, a slider and a time field pick the moment
+  (a second in by default); PNG or JPEG at full size beside the video ("Name
+  Frame 12.5s.png"), exact to the frame (AVAssetImageGenerator with zero
+  tolerance; ffmpeg for files AVFoundation can't read). Several videos: a
+  filmstrip, each with its own moment, or one time for all, kept inside each
+  video (past the end takes the last frame).
+- **Fit Size:** 10, 25 or 50 MB presets or any whole number of MB (1 MB =
+  1,000,000 bytes). Bitrate = size × 8 × 0.95 ÷ length. Video: two-pass
+  libx264 in MP4 with 128/96/64 kbps AAC (none for a silent video), scaled to
+  at most 1080/720/480/360p as the video bitrate drops below 4/2/1/0.5 Mbit/s;
+  audio: AAC in M4A up to 320 kbps. The written copy is measured; one over the
+  size is made once more aiming lower, and is never saved over it. Files
+  already under the size are left alone ("1 fitted · 1 already under 25 MB");
+  too long to fit says the smallest size that works. Saved as "Name 25MB.mp4".
 
 - **Split:** into 2–20 equal parts, every N seconds or minutes, or at chosen
   times ("0:30, 1:15"); shows the parts before exporting; each part is
