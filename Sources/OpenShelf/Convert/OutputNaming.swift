@@ -2,6 +2,8 @@ import Foundation
 
 /// Picks where a converted or edited file is saved: next to the original, never
 /// overwriting anything ("Photo.jpg", "Photo Cropped.jpg", "Photo Cropped 2.jpg").
+/// Folders that mustn't be written to (a Photos library, files received from
+/// another app) are swapped for the Desktop; see `SaveLocation`.
 enum OutputNaming {
     /// File names are limited to 255 bytes of UTF-8; keep well under that so a
     /// counter, and the temporary names ImageIO writes first, still fit.
@@ -45,6 +47,7 @@ enum OutputNaming {
     }
 
     static func uniqueURL(in directory: URL, baseName: String, pathExtension: String?, fileManager: FileManager = .default) -> URL {
+        let directory = SaveLocation.folder(forResultsIn: directory, fileManager: fileManager)
         let extensionPart = pathExtension.map { ".\($0)" } ?? ""
         let baseName = truncated(
             visibleName(baseName),

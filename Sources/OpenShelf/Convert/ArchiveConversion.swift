@@ -123,7 +123,9 @@ enum ArchiveConversion {
         if baseName.lowercased().hasSuffix(".tar") {
             baseName = String(baseName.dropLast(4))
         }
-        let directory = source.deletingLastPathComponent()
+        // Unpacked beside the archive, unless that's somewhere OpenShelf
+        // mustn't write (see `SaveLocation`).
+        let directory = SaveLocation.folder(forResultsIn: source.deletingLastPathComponent())
 
         // A lone .gz (not a tarball) is a single compressed file, not an archive.
         if name.hasSuffix(".gz") && !name.hasSuffix(".tar.gz") {

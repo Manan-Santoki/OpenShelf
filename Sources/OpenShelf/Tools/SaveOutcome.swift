@@ -15,6 +15,9 @@ struct SaveOutcome: Equatable {
     var unchangedLabel = "unchanged"
     /// Shown under a plain "Saved 3 files", e.g. "as PNG".
     var detail: String?
+    /// The folder the files were saved to when it isn't the originals' own,
+    /// e.g. "Desktop" for photos dragged from Photos: "Saved", "to Desktop".
+    var folderName: String?
     /// Why an edit couldn't keep its file's format, e.g. "Saved as M4A: MP3
     /// needs ffmpeg" (see `KeepFormat.note`). Shown whenever anything was
     /// saved, in place of the file name or `detail`.
@@ -35,6 +38,7 @@ struct SaveOutcome: Equatable {
             let reason = unchangedLabel.prefix(1).uppercased() + unchangedLabel.dropFirst()
             return unchanged == 1 ? reason : "All \(unchanged) \(unchangedLabel)"
         }
+        if let folderName, unchanged == 0 { return "to \(folderName)" }
         if let formatNote { return formatNote }
         if saved.count == 1 { return saved[0].lastPathComponent }
         return unchanged > 0 ? nil : detail

@@ -16,7 +16,10 @@ enum ToolLauncher {
             openImageEditor(tool, with: urls, near: location, sourceShelfID: sourceShelfID)
 
         case .readQR:
+            // Files received from another app stay until they've been read.
+            PromisedFiles.shared.hold(urls)
             Task {
+                defer { PromisedFiles.shared.release(urls) }
                 do {
                     let codes = try await QRReader.read(urls)
                     guard !codes.isEmpty else {
@@ -42,35 +45,35 @@ enum ToolLauncher {
             }
 
         case .ocr:
-            EditorWindowController.present(size: OCREditor.windowSize, near: location, sourceShelfID: sourceShelfID) { OCREditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: OCREditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { OCREditor(urls: urls, actions: $0) }
 
         case .organizePages:
-            EditorWindowController.present(size: PDFPagesEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { PDFPagesEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: PDFPagesEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { PDFPagesEditor(urls: urls, actions: $0) }
         case .splitPDF:
-            EditorWindowController.present(size: PDFSplitEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { PDFSplitEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: PDFSplitEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { PDFSplitEditor(urls: urls, actions: $0) }
         case .compressPDF:
-            EditorWindowController.present(size: PDFCompressEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { PDFCompressEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: PDFCompressEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { PDFCompressEditor(urls: urls, actions: $0) }
         case .pdfMetadata:
-            EditorWindowController.present(size: PDFMetadataEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { PDFMetadataEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: PDFMetadataEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { PDFMetadataEditor(urls: urls, actions: $0) }
 
         case .trim:
-            EditorWindowController.present(size: MediaTrimEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { MediaTrimEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: MediaTrimEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { MediaTrimEditor(urls: urls, actions: $0) }
         case .speed:
-            EditorWindowController.present(size: MediaSpeedEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { MediaSpeedEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: MediaSpeedEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { MediaSpeedEditor(urls: urls, actions: $0) }
         case .cropVideo:
-            EditorWindowController.present(size: VideoCropEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { VideoCropEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: VideoCropEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { VideoCropEditor(urls: urls, actions: $0) }
         case .compressVideo:
-            EditorWindowController.present(size: VideoCompressEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { VideoCompressEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: VideoCompressEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { VideoCompressEditor(urls: urls, actions: $0) }
         case .mergeMedia:
-            EditorWindowController.present(size: MediaMergeEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { MediaMergeEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: MediaMergeEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { MediaMergeEditor(urls: urls, actions: $0) }
         case .splitMedia:
-            EditorWindowController.present(size: MediaSplitEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { MediaSplitEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: MediaSplitEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { MediaSplitEditor(urls: urls, actions: $0) }
         case .rotateVideo:
-            EditorWindowController.present(size: VideoRotateEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { VideoRotateEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: VideoRotateEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { VideoRotateEditor(urls: urls, actions: $0) }
         case .fitSize:
-            EditorWindowController.present(size: FitSizeEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { FitSizeEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: FitSizeEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { FitSizeEditor(urls: urls, actions: $0) }
         case .stillFrame:
-            EditorWindowController.present(size: StillFrameEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID) { StillFrameEditor(urls: urls, actions: $0) }
+            EditorWindowController.present(size: StillFrameEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { StillFrameEditor(urls: urls, actions: $0) }
         }
     }
 
@@ -86,23 +89,23 @@ enum ToolLauncher {
 
         switch tool {
         case .crop:
-            EditorWindowController.present(size: CropEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID) { CropEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: CropEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { CropEditor(images: images, actions: $0) }
         case .addBackground:
-            EditorWindowController.present(size: AddBackgroundEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID) { AddBackgroundEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: AddBackgroundEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { AddBackgroundEditor(images: images, actions: $0) }
         case .annotate:
-            EditorWindowController.present(size: AnnotateEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID) { AnnotateEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: AnnotateEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { AnnotateEditor(images: images, actions: $0) }
         case .redact:
-            EditorWindowController.present(size: RedactEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID) { RedactEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: RedactEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { RedactEditor(images: images, actions: $0) }
         case .edit:
-            EditorWindowController.present(size: AdjustEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID) { AdjustEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: AdjustEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { AdjustEditor(images: images, actions: $0) }
         case .compress:
-            EditorWindowController.present(size: CompressEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { CompressEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: CompressEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { CompressEditor(images: images, actions: $0) }
         case .metadata:
-            EditorWindowController.present(size: MetadataEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { MetadataEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: MetadataEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { MetadataEditor(images: images, actions: $0) }
         case .resize:
-            EditorWindowController.present(size: ResizeEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { ResizeEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: ResizeEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { ResizeEditor(images: images, actions: $0) }
         case .removeBackground:
-            EditorWindowController.present(size: RemoveBackgroundEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID) { RemoveBackgroundEditor(images: images, actions: $0) }
+            EditorWindowController.present(size: RemoveBackgroundEditor.windowSize(for: images.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { RemoveBackgroundEditor(images: images, actions: $0) }
         default:
             break
         }

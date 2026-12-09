@@ -59,10 +59,14 @@ final class ConversionRunner {
     ) {
         guard !jobs.isEmpty else { return }
         let previous = current
+        // Files received from another app stay until the batch is done with them.
+        let sources = jobs.flatMap { $0 }
+        PromisedFiles.shared.hold(sources)
         current = Task { [weak self] in
             // Batches queue behind each other so their toasts don't collide.
             await previous?.value
             await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, near: location, sourceShelfID: sourceShelfID, operation: operation)
+            PromisedFiles.shared.release(sources)
         }
     }
 
@@ -129,9 +133,11 @@ final class ConversionRunner {
             let title = failures.count == 1 ? "Something went wrong" : "\(failures.count) files failed"
             toasts.show(Toast(systemImage: "exclamationmark.triangle", title: title, subtitle: failure), for: .seconds(4))
         } else {
-            // Worded like the editors' confirmations. Edits say why when they couldn't keep the format.
+            // Worded like the editors' confirmations. Edits say why when they couldn't keep the format;
+            // "to Desktop" when there was nowhere to save next to the originals.
             let note = keepsFormat ? zip(jobs.map { $0[0] }, saved).lazy.compactMap { KeepFormat.note(source: $0, output: $1) }.first : nil
-            toasts.show(SaveOutcome(saved: saved, detail: savedSubtitle, formatNote: note).toast)
+            let folderName = SaveLocation.redirectedFolderName(sources: jobs.flatMap { $0 }, saved: saved)
+            toasts.show(SaveOutcome(saved: saved, detail: savedSubtitle, folderName: folderName, formatNote: note).toast)
         }
     }
 }

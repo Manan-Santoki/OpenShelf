@@ -25,7 +25,7 @@ struct ConvertOptionsView: View {
     static func present(_ urls: [URL], to format: OutputFormat, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) -> Bool {
         let options = OutputOptions(format: format, urls: urls)
         guard !urls.isEmpty, !options.isEmpty else { return false }
-        EditorWindowController.present(size: windowSize(for: options), near: location) { actions in
+        EditorWindowController.present(size: windowSize(for: options), near: location, sources: urls) { actions in
             ConvertOptionsView(urls: urls, format: format, options: options, location: location, sourceShelfID: sourceShelfID, actions: actions)
         }
         return true

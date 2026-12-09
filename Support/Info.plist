@@ -28,6 +28,8 @@
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photos you drag out of Photos are handed to OpenShelf by Photos itself. If macOS asks anyway, OpenShelf only reads the photos you drag and never changes your library.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>OpenShelf asks Finder which files are selected, so the keyboard shortcut can open a wheel for them, and asks Pages, Numbers or Keynote to save a copy of a file when you convert to their format. It never changes your files.</string>
 	<key>NSHumanReadableCopyright</key>

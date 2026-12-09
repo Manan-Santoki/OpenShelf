@@ -171,6 +171,8 @@ final class WheelController {
     func dismiss(after delay: Duration = .milliseconds(200)) {
         endKeyboardMode()
         cancelDwell()
+        // Files promised to a drop on More or Back that nothing ran on.
+        PromisedFiles.shared.wheelDidClose()
         guard panel.isVisible else { return }
         dismissTask?.cancel()
         dismissTask = Task { [weak self] in
@@ -650,7 +652,8 @@ final class WheelController {
         guard !urls.isEmpty, urls != summarizedURLs else { return }
         summarizedURLs = urls
         let count = urls.count == 1 ? "1 item" : "\(urls.count) items"
-        guard let bytes = FileActions.totalFileSize(of: urls) else {
+        // Promised files have no size until they arrive.
+        guard !PromisedFiles.arePlaceholders(urls), let bytes = FileActions.totalFileSize(of: urls) else {
             model.dragSummary = count
             return
         }
@@ -788,7 +791,7 @@ final class WheelDropView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        registerForDraggedTypes([.fileURL])
+        registerForDraggedTypes([.fileURL] + PromisedFiles.promiseTypes)
     }
 
     required init?(coder: NSCoder) {
@@ -815,14 +818,24 @@ final class WheelDropView: NSView {
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         if isAbsorbingDrop {
-            // The wedge already ran from the keyboard; swallow the drop.
+            // The wedge already ran from the keyboard; swallow the drop, but
+            // take any files it promises, which that wedge is waiting for.
+            receivePromisedFiles(fileURLs(in: sender), from: sender)
             onAbsorbedDrop?()
             return true
         }
         let urls = fileURLs(in: sender)
         guard let wedge = wedge(for: sender), !urls.isEmpty else { return false }
+        receivePromisedFiles(urls, from: sender)
         onDrop?(wedge, urls)
         return true
+    }
+
+    /// The drop is the only time the source app writes promised files, so
+    /// receiving starts here, before the wedge runs (see `PromisedFiles`).
+    private func receivePromisedFiles(_ urls: [URL], from info: any NSDraggingInfo) {
+        guard PromisedFiles.arePlaceholders(urls) else { return }
+        PromisedFiles.shared.receive(from: info.draggingPasteboard)
     }
 
     /// The wedge under a drag, if it takes files.
@@ -866,12 +879,9 @@ final class WheelDropView: NSView {
         onClick?(wedge(atWindowPoint: event.locationInWindow))
     }
 
+    /// The dragged files' URLs, or placeholders for promised files.
     private func fileURLs(in info: any NSDraggingInfo) -> [URL] {
-        let objects = info.draggingPasteboard.readObjects(
-            forClasses: [NSURL.self],
-            options: [.urlReadingFileURLsOnly: true]
-        )
-        return objects as? [URL] ?? []
+        PromisedFiles.draggedFiles(on: info.draggingPasteboard)
     }
 }
 

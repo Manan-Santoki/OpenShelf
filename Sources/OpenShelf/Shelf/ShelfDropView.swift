@@ -7,13 +7,16 @@ import SwiftUI
 /// the shelf the moment the mouse comes up. (SwiftUI's `dropDestination` loads
 /// them through item providers instead, which took one to three seconds.)
 /// Thumbnails then fill in asynchronously.
+///
+/// Files that Photos, Mail or Safari only promise are received at the drop
+/// and kept (see `PromisedFiles`), then added once they've arrived.
 final class ShelfDropView: NSView {
     private let shelf: Shelf
 
     init(shelf: Shelf) {
         self.shelf = shelf
         super.init(frame: .zero)
-        registerForDraggedTypes([.fileURL])
+        registerForDraggedTypes([.fileURL] + PromisedFiles.promiseTypes)
     }
 
     @available(*, unavailable)
@@ -43,15 +46,20 @@ final class ShelfDropView: NSView {
         shelf.isDropTargeted = false
         let urls = fileURLs(in: sender)
         guard !urls.isEmpty else { return false }
-        withAnimation(.snappy) { shelf.add(urls) }
+        guard PromisedFiles.arePlaceholders(urls) else {
+            withAnimation(.snappy) { shelf.add(urls) }
+            return true
+        }
+        PromisedFiles.shared.receive(from: sender.draggingPasteboard)
+        PromisedFiles.shared.deliver(urls, near: NSEvent.mouseLocation) { [shelf] received in
+            let kept = PromisedFiles.shared.keep(received)
+            withAnimation(.snappy) { shelf.add(kept) }
+        }
         return true
     }
 
+    /// The dragged files' URLs, or placeholders for promised files.
     private func fileURLs(in info: any NSDraggingInfo) -> [URL] {
-        let objects = info.draggingPasteboard.readObjects(
-            forClasses: [NSURL.self],
-            options: [.urlReadingFileURLsOnly: true]
-        )
-        return objects as? [URL] ?? []
+        PromisedFiles.draggedFiles(on: info.draggingPasteboard)
     }
 }

@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         dragMonitor.onDragEnded = { [weak self] in
             self?.wheel.dragDidEnd()
+            PromisedFiles.shared.dragDidEnd()
         }
         dragMonitor.onStep = { [weak self] direction in
             self?.wheel.step(direction)
@@ -62,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Preferences.shared.restoresShelves {
             shelves.restoreSavedShelves()
         }
+        PromisedFiles.shared.start(shelved: shelves.openShelves.flatMap { $0.items.map(\.url) })
         WatchedFolders.shared.start()
         TourWindowController.tidyUpPracticeFiles()
         TourWindowController.presentIfNeeded()
@@ -193,6 +195,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// - Parameter sourceShelfID: The shelf `urls` were dragged or selected
     ///   from, if any; a conversion or tool's results are added back to it.
     private func perform(_ command: WheelCommand, on urls: [URL], modifiers: NSEvent.ModifierFlags, sourceShelfID: Shelf.ID?) {
+        guard PromisedFiles.arePlaceholders(urls) else {
+            run(command, on: urls, modifiers: modifiers, sourceShelfID: sourceShelfID)
+            return
+        }
+        // Files promised by Photos, Mail or Safari: wait for them to arrive.
+        PromisedFiles.shared.deliver(urls, near: NSEvent.mouseLocation) { [weak self] received in
+            var received = received
+            if case .action = command {
+                // A shelf, the clipboard or AirDrop needs them after the
+                // received files are cleaned away.
+                received = PromisedFiles.shared.keep(received)
+            }
+            self?.run(command, on: received, modifiers: modifiers, sourceShelfID: sourceShelfID)
+        }
+    }
+
+    private func run(_ command: WheelCommand, on urls: [URL], modifiers: NSEvent.ModifierFlags, sourceShelfID: Shelf.ID?) {
         TourProgress.shared.record(.ran(command, urls, option: modifiers.contains(.option)))
         switch command {
         case .action(let action):
