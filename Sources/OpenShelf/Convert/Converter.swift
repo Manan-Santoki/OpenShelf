@@ -78,7 +78,7 @@ enum Converter {
             }
             return [try await MediaConversion.convert(source, to: format, tools: tools, settings: settings, progress: progress)]
         case .subtitle:
-            return [try SubtitleConversion.convert(source, to: format)]
+            return [try await SubtitleConversion.convert(source, to: format, tools: tools)]
         case .ebook:
             return [try await PandocConversion.convert(source, to: format, tools: tools)]
         case .archive, .folder, .other:

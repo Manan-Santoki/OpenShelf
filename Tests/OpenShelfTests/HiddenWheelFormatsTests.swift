@@ -28,7 +28,7 @@ struct HiddenWheelFormatsTests {
             .presentation: ["pptx", "ppt", "odp", "key"],
             .video: ["mp4", "mov", "mkv", "webm", "avi"],
             .audio: ["mp3", "wav", "m4a", "ogg", "flac", "opus"],
-            .subtitle: ["srt", "vtt"],
+            .subtitle: ["srt", "vtt", "ass", "ssa"],
             .ebook: ["epub", "mobi", "azw3"],
         ]
         #expect(Set(samples.keys) == Set(HiddenWheelFormats.kinds))
@@ -66,10 +66,10 @@ struct HiddenWheelFormatsTests {
             hidden.setHidden(true, format, for: .subtitle)
         }
         // The last one can't be hidden.
-        #expect(hidden.count == 2)
+        #expect(hidden.count == HiddenWheelFormats.choices(for: .subtitle).count - 1)
         let last = HiddenWheelFormats.choices(for: .subtitle).first { !hidden.isHidden($0, for: .subtitle) }
-        #expect(last == .vtt)
-        #expect(!hidden.canHide(.vtt, for: .subtitle) && hidden.canHide(.vtt, for: .image) == false)
+        #expect(last == HiddenWheelFormats.choices(for: .subtitle).last)
+        #expect(!hidden.canHide(last!, for: .subtitle) && hidden.canHide(.vtt, for: .image) == false)
 
         // What a file is offered depends on what's installed: when everything
         // it would show is hidden, it shows them all rather than only ZIP.
@@ -107,7 +107,7 @@ struct HiddenWheelFormatsTests {
         expected.setHidden(true, .avif, for: .image)
         #expect(odd == expected)
         // A kind with everything hidden would leave its wheel bare: ignored.
-        #expect(HiddenWheelFormats.decode(#"{"subtitle":["txt","srt","vtt"]}"#) == HiddenWheelFormats())
+        #expect(HiddenWheelFormats.decode(#"{"subtitle":["txt","srt","vtt","ass","ttml"]}"#) == HiddenWheelFormats())
     }
 
     @MainActor

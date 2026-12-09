@@ -13,7 +13,7 @@ enum OutputFormat: String, CaseIterable, Hashable, Sendable {
     case mp4, mov, m4a, mp3, wav, aiff, flac, ogg, opus, wma
     case mkv, webm, avi, wmv
     // Subtitles
-    case srt, vtt
+    case srt, vtt, ass, ttml
     // Kindle books, made by calibre
     case mobi, azw3
     // Archives
@@ -176,7 +176,8 @@ enum ConversionCatalog {
                 formats.removeAll { $0.isAudioOnly || Transcription.handles($0) }
             }
         case .subtitle:
-            formats = [.txt, .srt, .vtt]
+            formats = SubtitleConversion.formats(for: url, tools: tools)
+            guard !formats.isEmpty else { return [.zip] }
         case .ebook:
             // Without a tool that reads books, a book is just a file, as before.
             formats = EbookConversion.formats(forBook: url, tools: tools)

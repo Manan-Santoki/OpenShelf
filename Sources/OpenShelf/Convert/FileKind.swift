@@ -54,7 +54,7 @@ enum FileKind: Hashable {
     /// only exist with the apps installed), and media containers that macOS
     /// doesn't play itself.
     static let kindsByExtension: [String: FileKind] = {
-        var kinds: [String: FileKind] = ["srt": .subtitle, "vtt": .subtitle, "rtfd": .document, "pages": .document, "epub": .ebook]
+        var kinds: [String: FileKind] = ["srt": .subtitle, "vtt": .subtitle, "ass": .subtitle, "ssa": .subtitle, "rtfd": .document, "pages": .document, "epub": .ebook]
         for ext in ["csv", "tsv", "xlsx", "xls", "ods", "numbers"] { kinds[ext] = .spreadsheet }
         // Archives macOS's tar unpacks, whatever types this Mac declares.
         for ext in ["7z", "txz"] { kinds[ext] = .archive }

@@ -23,7 +23,7 @@ struct HiddenWheelFormats: Equatable, Sendable {
         case .document: [.pdf, .docx, .txt, .md, .epub, .html, .rtf, .odt, .pages, .jpg, .png]
         case .spreadsheet: [.xlsx, .csv, .tsv, .pdf, .ods, .numbers, .jpg, .png]
         case .presentation: [.pdf, .jpg, .png, .pptx, .key]
-        case .subtitle: [.txt, .srt, .vtt]
+        case .subtitle: [.txt, .srt, .vtt, .ass, .ttml]
         default: []
         }
     }

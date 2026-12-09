@@ -17,7 +17,7 @@ enum IntentFormat: String, AppEnum, CaseIterable {
     case xlsx, csv, tsv, ods
     case mp4, mov, m4a, mp3, wav, aiff, flac, ogg, opus, wma
     case mkv, webm, avi, wmv
-    case srt, vtt
+    case srt, vtt, ass, ttml
     case mobi, azw3
     case zip, tar, tgz, extract
     case txz
@@ -34,7 +34,7 @@ enum IntentFormat: String, AppEnum, CaseIterable {
             .mp4: "MP4", .mov: "MOV", .m4a: "M4A", .mp3: "MP3", .wav: "WAV", .aiff: "AIFF", .flac: "FLAC",
             .ogg: "OGG", .opus: "OPUS", .wma: "WMA",
             .mkv: "MKV", .webm: "WEBM", .avi: "AVI", .wmv: "WMV",
-            .srt: "SRT", .vtt: "VTT",
+            .srt: "SRT", .vtt: "VTT", .ass: "ASS", .ttml: "TTML",
             .mobi: "MOBI", .azw3: "AZW3",
             .zip: "ZIP", .tar: "TAR", .tgz: "TAR.GZ", .extract: "UNZIP", .txz: "TAR.XZ", .sevenZip: "7Z",
             .pages: "PAGES", .numbers: "NUMBERS", .key: "KEY",
