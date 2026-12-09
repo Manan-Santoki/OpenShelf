@@ -169,6 +169,62 @@ Fork commits from after this review’s fork base, ported on 2026-12-09 with
 | [b7e3a42](https://github.com/djnesmith/OpenShelf/commit/b7e3a42d53112a66428ed6fdca967c76504b8173) | Long wedge names wrap to two lines instead of running off. | Source unchanged; tests measure the file wheels’ names only. On main only “Add to Shelf” wraps; other names keep their size. |
 | [a101065](https://github.com/djnesmith/OpenShelf/commit/a1010656e7dd9a797a5f6bf1c8159fd401185d99) | The label and search bar above the wheel always fit the panel. | Source unchanged; tests use made-up long wheel names in place of the fork’s copied-text wheel names. |
 
+## Metadata › Clean privacy fix applied
+
+Ported on 2026-12-09 onto `main` at 4e77de8 (after 1.10.0), on the branch
+`port/fork-metadata-clean-fix`. On 1.10.0, Remove Metadata could leave
+identifying data in its copies: with "Keep orientation and colour profile"
+(the default) a lossless PNG copy kept `caBX` (C2PA Content Credentials) and
+`tEXt`/`iTXt`/`zTXt` chunks, and a lossless TIFF copy kept ImageDescription
+and Artist, while the leftover check (ImageIO properties only) called them
+clean; and a re-encode kept only the first frame of an animated GIF or APNG,
+or of a multi-page TIFF. Both commits are `git cherry-pick`s, so
+**David NeSmith <git@ajdn.org>** remains the author. The fork's “Tools › Clean”
+tool (72a6993) is fork-only and not part of this.
+
+| Commit | Change | Adaptation here |
+| --- | --- | --- |
+| [5238589](https://github.com/djnesmith/OpenShelf/commit/523858995ec217034af4a4e954f1f51fa330c0a2) | `MetadataContainers` walks PNG chunks, JPEG segments, GIF blocks and TIFF tags; anything found sends the copy to the re-encode, and anything left after that stops it. | Unchanged. |
+| [4ae34f1](https://github.com/djnesmith/OpenShelf/commit/4ae34f10c02044bd5c5e0ca705309976d7268b04) | Every frame kept with its delay and loop count; a JPEG segment length of 0 or 1 no longer crashes the walker; WebP chunks, a C2PA (JUMBF) box in HEIC/AVIF, EXIF thumbnails and lone extended XMP are found; the file is read memory-mapped. | Source unchanged; the FORK-FEATURES.md entry is left out (recorded here instead). |
+
+A local follow-up commit (Co-authored-by David) adjusts 4ae34f1's frame copy:
+an animated WebP, saved as APNG because ImageIO can't write WebP, keeps its
+delays and loop count; a multi-page TIFF's pages keep their orientation tag
+(the frames aren't turned upright, so turned pages came out sideways); and a
+format that holds one image only (JPEG) saves the first image instead of
+failing. Tests for each fail without it.
+
+### Local validation of the Metadata › Clean fix
+
+- New and ported tests in `MetadataContainerTests` use files made in the
+  test: a PNG with `caBX`, `tEXt`, `iTXt` and `zTXt` (cleaned with the profile,
+  orientation and pixels kept); a TIFF with ImageDescription and Artist; a
+  3-frame GIF, APNG and animated WebP and a 2-page TIFF keeping their frame
+  counts and timing; turned TIFF pages; JPEG segment lengths of 0 and 1;
+  WebP C2PA/XMP chunks, a JUMBF box in HEIC, an EXIF thumbnail and lone
+  extended XMP.
+- False-positive check, not committed: Clean (both settings) ran on 36 real
+  camera and phone files: iPhone HEIC and HDR JPEG (with gain map), Nokia
+  HEIF and HDR HEIF, Nokia and Jolla JPEGs, Canon, Nikon, Pentax, Panasonic,
+  Samsung, Fujifilm, Konica Minolta and Reconyx JPEGs (EXIF thumbnails, MPF,
+  IPTC, GPS, maker notes), the eight-orientation set, and WebP, PNG and TIFF
+  made from them with `cwebp -metadata all` and `sips` (samples from
+  github.com/ianare/exif-samples). Every copy was saved, and ImageIO and the
+  byte check found nothing in any of them; no “couldn't remove”.
+- Behaviour change to expect: files ImageIO alone called clean can now get a
+  copy, e.g. a PNG whose only extra is a text chunk, or a WebP whose EXIF
+  holds just the orientation (saved as PNG, as before for WebP).
+- `swift test` with Xcode: **807 tests in 154 suites**. With the Mac shared
+  by other test runs (load average 30–70), `MediaFallbackEndToEndTests`
+  failed in full runs: its fixture setup deletes every
+  `openshelf-fallback-fixtures-*` folder in the temporary folder, so
+  concurrent runs delete each other's fixtures, and its cancel tests have a
+  3-second window. With a private `TMPDIR`, the other 791 tests passed in one
+  run and that suite's 16 in the next; an earlier full run of the two
+  cherry-picks passed all 805 then present.
+- Not checked, as in the fork: data after a PNG's IEND or inside a JPEG's
+  image data, and BigTIFF. Not checked here: the tool in the running app.
+
 ## Local validation of the fixes batch
 
 - `make app` succeeded; `codesign --verify --deep --strict` validated the resulting

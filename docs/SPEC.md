@@ -280,7 +280,12 @@ Remove BG · Redact · Read QR · OCR (+ Combine for several files)
 - **Compress:** quality or target size, JPEG/HEIC, max dimension; estimated
   result size; several images at once.
 - **Metadata:** grouped EXIF/GPS/camera details with a location warning; remove
-  all metadata into a clean copy; several images at once.
+  all metadata into a clean copy; several images at once. The copy is checked
+  through ImageIO and by reading the file's own bytes (PNG chunks, JPEG
+  segments, GIF blocks, TIFF tags, WebP chunks, and a C2PA box in HEIC/AVIF),
+  so Content Credentials, text chunks or an EXIF thumbnail can't survive;
+  anything that can't be removed stops the copy with a message. Animations
+  and multi-page TIFFs keep every frame, their timing and loop count.
 - **Resize:** by percent, longest side (presets 1080, 1920, 3840 px) or exact
   W × H with proportions locked or free; never enlarges unless "Allow
   enlarging" is on; Lanczos scaling; same format, metadata kept with the new
