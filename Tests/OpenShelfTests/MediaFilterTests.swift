@@ -264,4 +264,39 @@ struct MediaFilterTests {
         #expect(try await probe(clip).video?.codec == "h264")
         #expect(abs(try loudness(clip) - -16) < 1.5)
     }
+
+    // MARK: Mono
+
+    @Test func monoIsOfferedOnAudioOnly() {
+        #expect(FileTool.available(for: [URL(fileURLWithPath: "/tmp/a.mp3")], tools: tools).contains(.mono))
+        #expect(!FileTool.available(for: [URL(fileURLWithPath: "/tmp/a.mp3")], tools: ExternalTools(ffmpeg: nil, cwebp: nil)).contains(.mono))
+        #expect(!FileTool.available(for: [URL(fileURLWithPath: "/tmp/a.mov")], tools: tools).contains(.mono))
+    }
+
+    @Test(.enabled(if: hasFFmpeg)) func mixesDownToOneChannelInTheSameFormat() async throws {
+        let folder = try workspace()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tone = folder.appendingPathComponent("tone.m4a")
+        #expect(try await probe(tone).audio.first?.channels == 2)
+        let output = try await MediaTools.mono(tone, tools: tools) { _ in }
+        #expect(output.lastPathComponent == "tone Mono.m4a")
+        #expect(try await probe(output).audio.first?.channels == 1)
+
+        let song = try await MediaTools.mono(folder.appendingPathComponent("song.mp3"), tools: tools) { _ in }
+        #expect(song.lastPathComponent == "song Mono.mp3")
+        let sound = try #require(try await probe(song).audio.first)
+        #expect(sound.codec == "mp3" && sound.channels == 1)
+        #expect(try coverCount(song) == 1)
+        #expect(try tags(song).contains("Old Song"))
+
+        let flac = folder.appendingPathComponent("tone.flac")
+        try Self.run(Self.ffmpeg, ["-i", tone.path, "-c:a", "flac", flac.path])
+        let monoFLAC = try await MediaTools.mono(flac, tools: tools) { _ in }
+        #expect(monoFLAC.lastPathComponent == "tone Mono.flac")
+        let lossless = try #require(try await probe(monoFLAC).audio.first)
+        #expect(lossless.codec == "flac" && lossless.channels == 1)
+
+        // Already one channel: nothing to do.
+        await #expect(throws: MediaToolError.self) { try await MediaTools.mono(output, tools: tools) { _ in } }
+    }
 }

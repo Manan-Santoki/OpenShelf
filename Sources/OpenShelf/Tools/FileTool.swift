@@ -35,6 +35,8 @@ enum FileTool: CaseIterable, Hashable {
     case mediaMetadata
     /// Louder or quieter (ffmpeg).
     case volume
+    /// An audio file mixed down to one channel (ffmpeg).
+    case mono
 
     var title: String {
         switch self {
@@ -66,6 +68,7 @@ enum FileTool: CaseIterable, Hashable {
         case .fitSize: "Fit Size"
         case .mediaMetadata: "Metadata"
         case .volume: "Volume"
+        case .mono: "Mono"
         }
     }
 
@@ -94,6 +97,7 @@ enum FileTool: CaseIterable, Hashable {
         case .stillFrame: "photo"
         case .fitSize: "externaldrive.badge.checkmark"
         case .volume: "speaker.wave.3"
+        case .mono: "speaker.wave.1"
         }
     }
 
@@ -143,7 +147,7 @@ enum FileTool: CaseIterable, Hashable {
     }
 
     /// Tools that apply to every file in `urls`; `WheelOrdering` orders long lists for the wheel.
-    /// - Parameter tools: Fit Size, Metadata and Volume are only offered with ffmpeg and ffprobe.
+    /// - Parameter tools: Fit Size, Metadata, Volume and Mono are only offered with ffmpeg and ffprobe.
     static func available(for urls: [URL], tools: ExternalTools = .current) -> [FileTool] {
         guard !urls.isEmpty else { return [] }
         let kinds = Set(urls.map { FileKind(url: $0) })
@@ -160,12 +164,13 @@ enum FileTool: CaseIterable, Hashable {
         }
         let merge: [FileTool] = urls.count > 1 ? [.mergeMedia] : []
         // Tools only ffmpeg does.
-        let ffmpegOnly: [FileTool] = tools.ffmpeg != nil && tools.ffprobe != nil ? [.volume, .mediaMetadata, .fitSize] : []
+        let hasFFmpeg = tools.ffmpeg != nil && tools.ffprobe != nil
         if kinds == [.video] {
-            return merge + [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute, .stillFrame] + ffmpegOnly
+            return merge + [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute, .stillFrame]
+                + (hasFFmpeg ? [.volume, .mediaMetadata, .fitSize] : [])
         }
         if kinds == [.audio] {
-            return merge + [.trim, .speed, .splitMedia] + ffmpegOnly
+            return merge + [.trim, .speed, .splitMedia] + (hasFFmpeg ? [.volume, .mono, .mediaMetadata, .fitSize] : [])
         }
         return kinds.isSubset(of: [.image, .pdf]) ? combine + [.ocr] : combine
     }

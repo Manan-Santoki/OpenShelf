@@ -55,7 +55,7 @@ struct WheelOrderingTests {
     @Test func fitSizeFollowsCompressWithFFmpeg() {
         let ffmpeg = ExternalTools(ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), cwebp: nil, ffprobe: URL(fileURLWithPath: "/usr/bin/true"))
         #expect(firstPage(tools(urls("a.mov"), ffmpeg)) == [.trim, .compressVideo, .fitSize, .cropVideo, .rotateVideo, .splitMedia])
-        #expect(tools(urls("a.mp3"), ffmpeg) == [.trim, .speed, .splitMedia, .volume, .mediaMetadata, .fitSize])
+        #expect(tools(urls("a.mp3"), ffmpeg) == [.trim, .speed, .splitMedia, .volume, .mono, .mediaMetadata, .fitSize])
     }
 
     @Test func toolWheelsThatFitOnOnePageKeepTheirOrder() {

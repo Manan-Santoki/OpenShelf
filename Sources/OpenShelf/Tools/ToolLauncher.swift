@@ -46,6 +46,11 @@ enum ToolLauncher {
                 [try await MediaTools.stripMetadata(sources[0], progress: progress)]
             }
 
+        case .mono:
+            runner.run(title: "Mixing to mono", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, progress in
+                [try await MediaTools.mono(sources[0], progress: progress)]
+            }
+
         case .ocr:
             EditorWindowController.present(size: OCREditor.windowSize, near: location, sourceShelfID: sourceShelfID) { OCREditor(urls: urls, actions: $0) }
 

@@ -41,6 +41,28 @@ extension MediaTools {
         try await filterSound(url, suffix: "Normalized", tools: tools, progress: progress, filter: FFmpegEdits.loudnessFilter)
     }
 
+    // MARK: Mono
+
+    /// The first sound track of an audio file mixed down to one channel, in
+    /// the file's own format.
+    static func mono(_ url: URL, tools: ExternalTools = .current, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        let ffmpeg = try requireFFmpeg(tools)
+        let probed = try await ProbedMedia.load(url, ffprobe: tools.ffprobe)
+        guard let track = probed.audio.first else { throw MediaToolError.noAudio(url) }
+        guard track.channels > 1 else { throw MediaToolError.failed("“\(url.lastPathComponent)” is already mono.") }
+        let encoders = FFmpegEncoders.available(in: ffmpeg)
+        var plan = KeepFormat.audio(for: url, track: track, encoders: encoders)
+        if plan.extra.contains("-ac") {
+            // ffmpeg's own Vorbis encoder writes stereo only, so that sound becomes M4A.
+            plan = KeepFormat.audio(for: url.deletingPathExtension().appendingPathExtension("m4a"), track: track, encoders: encoders)
+        }
+        let destination = OutputNaming.destination(for: url, suffix: "Mono", pathExtension: plan.pathExtension)
+        try SaveError.checkWritable(destination)
+        let arguments: [String] = ["-i", url.path, "-map", "0:a:0"] + plan.arguments(index: 0) + ["-ac", "1"]
+        try await FFmpegJob.export(ffmpeg, attempts: [arguments + FFmpegEdits.keepCover, arguments], to: destination, duration: probed.duration, progress: progress)
+        return destination
+    }
+
     /// Every sound track of `url` through the ffmpeg audio filter `filter`
     /// gives for it, re-encoded in the file's own format (see `soundPlan`).
     /// A video's picture is copied as it is; an audio file keeps its cover
