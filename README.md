@@ -33,13 +33,10 @@ the file on a wedge and it's done, saved right next to the original.
   MKV, WebM, GIF, ICNS, ASS, ZIP, TAR.GZ, 7Z, …), with the codec, quality, size and
   bitrate yours to choose
 - **⇧⌥ Tools wheel:** for images — Crop, Resize, Remove Background, Add
-  Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR; for PDFs —
-  Combine, Pages, Split, Images, Compress, Metadata, OCR; for video and audio — Trim,
   Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR, and Loop
-  for GIFs; for PDFs —
-  Combine, Pages, Split, Compress, Metadata, OCR; for video and audio — Trim,
-  Speed, Crop, Rotate, Split, Merge, Compress, Fit Size, Mute, Still Frame,
-  Volume, Metadata, Mono, Tags
+  for GIFs; for PDFs — Combine, Pages, Split, Images, Compress, Metadata, OCR;
+  for video and audio — Trim, Speed, Crop, Rotate, Split, Merge, Compress, Fit
+  Size, Mute, Still Frame, Volume, Metadata, Mono, Tags
 - **⌃ Actions wheel:** Shelf · Add to Shelf · AirDrop · Copy · Move · Copy Path · Terminal
 - **Shelves:** stacked preview, expandable grid/list, multi-select, drag out to
   any app, Quick Look (Space), dock to the left/right screen edge, multiple shelves
@@ -327,9 +324,6 @@ WAV, ZIP, …) convert right away.
 | GIF | The image tools, then **Loop** |
 | Several images or PDFs | **Combine** into one PDF |
 | PDF | **Pages** (reorder, rotate, delete) · **Split** · **Images** (chosen pages as PNG or JPEG, 72–600 dpi) · **Compress** · **Metadata** · **OCR** |
-| Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** |
-| Audio | **Trim** · **Speed** · **Split** · **Fit Size**† |
-| PDF | **Pages** (reorder, rotate, delete) · **Split** · **Compress** · **Metadata** · **OCR** |
 | Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** · **Volume**† (louder, quieter, or evened out) · **Metadata**† (remove) |
 | Audio | **Trim** · **Speed** · **Split** · **Volume**† (louder, quieter, or evened out) · **Mono**† · **Tags**† (with cover art) · **Fit Size**† |
 | Several videos, or several audio files | **Merge** into one file |
@@ -351,6 +345,7 @@ all), choose PNG or JPEG and 72, 150, 300 or 600 dpi; each page is saved
 beside the PDF as `Report Page 1.png`. JPEGs use the JPEG quality in
 Settings → Output. The Convert wheel's PDF → PNG/JPG still saves every page
 at 300 dpi.
+
 **Loop:** choose how many times a GIF plays (forever, once, 2, 3 or 5
 times) and Save; a copy with every frame and its timing is saved as
 `Anim Loop Forever.gif` or `Anim Plays 3×.gif`. GIFs that already play that
