@@ -90,8 +90,9 @@ struct EditOutputFormatTests {
         }
     }
 
-    /// Today an MP3 trimmed or sped up comes back as AAC in M4A.
-    @Test(.enabled(if: hasFFmpeg)) func mp3EditsSaveM4A() async throws {
+    /// An MP3 trimmed or sped up stays an MP3 with ffmpeg (see `KeepFormat`);
+    /// without it, it comes back as AAC in M4A.
+    @Test(.enabled(if: hasFFmpeg)) func mp3EditsKeepMP3WithFFmpeg() async throws {
         let files = try Self.make(["tone.mp3": Self.tone + ["-c:a", "libmp3lame", "-b:a", "192k"]])
         let mp3 = try #require(files["tone.mp3"])
         let outputs: [URL] = [
@@ -99,9 +100,12 @@ struct EditOutputFormatTests {
             try await MediaTools.changeSpeed(mp3, rate: 2, keepsPitch: true, tools: tools) { _ in },
         ]
         for output in outputs {
-            #expect(output.pathExtension == "m4a", "\(output.lastPathComponent)")
-            #expect(try await probe(output).audio.first?.codec == "aac", "\(output.lastPathComponent)")
+            #expect(output.pathExtension == "mp3", "\(output.lastPathComponent)")
+            #expect(try await probe(output).audio.first?.codec == "mp3", "\(output.lastPathComponent)")
         }
+        let withoutFFmpeg = try await MediaTools.changeSpeed(mp3, rate: 2, keepsPitch: true, tools: ExternalTools()) { _ in }
+        #expect(withoutFFmpeg.pathExtension == "m4a")
+        #expect(try await probe(withoutFFmpeg).audio.first?.codec == "aac")
     }
 
     /// Today a crop re-encodes HEVC as H.264.

@@ -37,7 +37,7 @@ enum ToolLauncher {
             }
 
         case .mute:
-            runner.run(title: "Removing audio", jobs: urls.map { [$0] }, near: location, sourceShelfID: sourceShelfID) { sources, progress in
+            runner.run(title: "Removing audio", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, progress in
                 [try await MediaTools.mute(sources[0], progress: progress)]
             }
 

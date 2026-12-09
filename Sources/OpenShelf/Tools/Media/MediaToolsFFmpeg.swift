@@ -34,21 +34,30 @@ extension MediaTools {
         let start: Double = max(range.start.seconds, 0)
         let length: Double = range.duration.seconds
         let pathExtension: String
-        let streams: [String]
+        var attempts: [[String]] = []
         if let video = probed.video {
             pathExtension = videoContainer(for: url).pathExtension
             // A cut rarely falls on a keyframe, so the picture is re-encoded to
             // start exactly there; AAC sound is copied.
-            streams = ["-map", "0:V", "-map", "0:a?"] + FFmpegEdits.videoEncoding(for: video) + FFmpegEdits.audioCopyOrAAC(probed.audio)
+            attempts.append(["-map", "0:V", "-map", "0:a?"] + FFmpegEdits.videoEncoding(for: video) + FFmpegEdits.audioCopyOrAAC(probed.audio))
         } else {
             guard !probed.audio.isEmpty else { throw MediaToolError.noTracks(url) }
-            pathExtension = audioPassthroughContainer(for: url)?.pathExtension ?? "m4a"
-            streams = ["-map", "0:a", "-vn"] + FFmpegEdits.audioCodecs(forContainer: pathExtension, tracks: probed.audio)
+            let sound = soundPlan(url, probed: probed, ffmpeg: ffmpeg)
+            pathExtension = sound.container
+            // Lossy sound kept in its own format is cut without re-encoding,
+            // to the nearest packet (a few hundredths of a second), so it loses
+            // nothing more; re-encoding is the fallback, and the way into
+            // another format. Lossless sound re-encodes without loss anyway,
+            // and FLAC copied keeps its old length in its header.
+            if pathExtension == url.pathExtension.lowercased(), probed.audio.allSatisfy({ KeepFormat.isLossy($0.codec) }) {
+                attempts.append(["-map", "0:a", "-vn", "-c:a", "copy"])
+            }
+            attempts.append(["-map", "0:a", "-vn"] + probed.audio.enumerated().flatMap { sound.encode($0.offset, $0.element) })
         }
         let destination = OutputNaming.destination(for: url, suffix: suffix, pathExtension: pathExtension)
         try SaveError.checkWritable(destination)
-        let arguments: [String] = FFmpegEdits.input(url, from: start, length: length) + streams
-        try await FFmpegJob.export(ffmpeg, arguments, to: destination, duration: length, progress: progress)
+        let input = FFmpegEdits.input(url, from: start, length: length)
+        try await FFmpegJob.export(ffmpeg, attempts: attempts.map { input + $0 }, to: destination, duration: length, progress: progress)
         return destination
     }
 
@@ -62,10 +71,10 @@ extension MediaTools {
     ) async throws -> URL {
         let probed = try await ProbedMedia.load(url, ffprobe: tools.ffprobe)
         guard probed.video != nil || !probed.audio.isEmpty else { throw MediaToolError.noTracks(url) }
-        let pathExtension: String = probed.video != nil ? videoContainer(for: url).pathExtension : "m4a"
-        let destination = OutputNaming.destination(for: url, suffix: speedSuffix(rate), pathExtension: pathExtension)
+        let sound = soundPlan(url, probed: probed, ffmpeg: ffmpeg)
+        let destination = OutputNaming.destination(for: url, suffix: speedSuffix(rate), pathExtension: sound.container)
         try SaveError.checkWritable(destination)
-        let arguments: [String] = ["-i", url.path] + FFmpegEdits.speed(probed, rate: rate, keepsPitch: keepsPitch)
+        let arguments: [String] = ["-i", url.path] + FFmpegEdits.speed(probed, rate: rate, keepsPitch: keepsPitch, audio: sound.encode)
         try await FFmpegJob.export(ffmpeg, arguments, to: destination, duration: probed.duration / rate, progress: progress)
         return destination
     }
@@ -137,6 +146,17 @@ extension MediaTools {
         try await FFmpegJob.export(ffmpeg, arguments, to: destination, duration: duration, progress: progress)
         return destination
     }
+
+    /// Where re-encoded sound goes and how each track is written: an audio
+    /// file keeps its own format (see `KeepFormat`); a video keeps its container.
+    static func soundPlan(_ url: URL, probed: ProbedMedia, ffmpeg: URL) -> (container: String, encode: @Sendable (Int, ProbedMedia.Audio) -> [String]) {
+        if probed.video != nil {
+            let container = videoContainer(for: url).pathExtension
+            return (container, { index, track in FFmpegEdits.filteredAudio(container, track: track, index: index) })
+        }
+        let plan = KeepFormat.audio(for: url, track: probed.audio.first, encoders: FFmpegEncoders.available(in: ffmpeg))
+        return (plan.pathExtension, { index, _ in plan.arguments(index: index) })
+    }
 }
 
 // MARK: - Arguments
@@ -194,15 +214,9 @@ enum FFmpegEdits {
         ["-c:a:\(index)", "aac", "-b:a:\(index)", AudioBitRate.argument(for: .aac, source: track.source)]
     }
 
-    /// Sound for an audio-only file written as `pathExtension`, as a
-    /// passthrough export would: PCM stays PCM, M4A is AAC.
-    static func audioCodecs(forContainer pathExtension: String, tracks: [ProbedMedia.Audio]) -> [String] {
-        switch pathExtension {
-        case "wav": return ["-c:a", "pcm_s16le"]
-        case "aif", "aiff": return ["-c:a", "pcm_s16be"]
-        case "caf": return ["-c:a", "copy"]
-        default: return audioCopyOrAAC(tracks)
-        }
+    /// The codec for sound re-encoded into a video's `container`.
+    static func filteredAudio(_ container: String, track: ProbedMedia.Audio, index: Int) -> [String] {
+        aac(track, index: index)
     }
 
     // MARK: Speed
@@ -211,7 +225,7 @@ enum FFmpegEdits {
     /// both. Every frame is kept, shown for less (or more) time, as in the
     /// AVFoundation version; every sound track keeps its pitch or follows
     /// the speed, like a record.
-    static func speed(_ probed: ProbedMedia, rate: Double, keepsPitch: Bool) -> [String] {
+    static func speed(_ probed: ProbedMedia, rate: Double, keepsPitch: Bool, audio: (Int, ProbedMedia.Audio) -> [String] = { aac($1, index: $0) }) -> [String] {
         var graph: [String] = []
         var arguments: [String] = []
         if let video = probed.video {
@@ -224,7 +238,7 @@ enum FFmpegEdits {
         for (index, track) in probed.audio.enumerated() {
             let filter: String = keepsPitch ? atempoChain(rate) : varispeed(rate, sampleRate: track.sampleRate ?? 48_000)
             graph.append("[0:a:\(index)]\(filter)[a\(index)]")
-            arguments += ["-map", "[a\(index)]"] + aac(track, index: index)
+            arguments += ["-map", "[a\(index)]"] + audio(index, track)
         }
         return ["-filter_complex", graph.joined(separator: ";")] + arguments
     }
