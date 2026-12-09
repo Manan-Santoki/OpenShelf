@@ -29,9 +29,15 @@ struct OutputSettings: Codable, Equatable, Sendable {
             }
         }
 
-        /// In menu order, best first.
+        /// In menu order: the presets best first, then the two set by hand.
         enum Quality: String, Codable, CaseIterable, Identifiable, Sendable {
-            case automatic, best, balanced, smaller, custom
+            case automatic, best, balanced, smaller
+            /// A constant rate factor (`Video.crf`) for x264 or x265, which
+            /// only ffmpeg has: see `Video.needsFFmpeg(for:)`.
+            case crf
+            case custom
+
+            static let presets: [Quality] = [.automatic, .best, .balanced, .smaller]
 
             var id: Self { self }
 
@@ -41,16 +47,18 @@ struct OutputSettings: Codable, Equatable, Sendable {
                 case .best: "Best"
                 case .balanced: "Balanced"
                 case .smaller: "Smaller"
-                case .custom: "Custom"
+                case .crf: "Constant quality (CRF)"
+                case .custom: "Custom bitrate"
                 }
             }
 
             /// Share of the bitrate Compress's High quality gets (see
             /// `VideoCompressionPlan.videoBitRate`), when MP4 and MOV are
-            /// re-encoded natively; nil for a custom bitrate.
+            /// re-encoded natively; nil for a custom bitrate. CRF never takes
+            /// the native path, so it has Automatic's.
             var videoFactor: Double? {
                 switch self {
-                case .automatic: 1.5
+                case .automatic, .crf: 1.5
                 case .best: 2
                 case .balanced: 1
                 case .smaller: 0.5
@@ -63,7 +71,7 @@ struct OutputSettings: Codable, Equatable, Sendable {
             /// the others stay under it, as Compress does.
             var sourceShare: Double {
                 switch self {
-                case .automatic, .best, .custom: 1
+                case .automatic, .best, .custom, .crf: 1
                 case .balanced, .smaller: VideoCompressionPlan.sourceShare
                 }
             }
@@ -100,12 +108,19 @@ struct OutputSettings: Codable, Equatable, Sendable {
         }
 
         static let customMbpsRange: ClosedRange<Double> = 0.1...200
+        /// The constant rate factors offered: lower keeps more detail in a
+        /// bigger file. x264 and x265 take 0–51, but past these ends there's
+        /// little more to see, or little left.
+        static let crfRange: ClosedRange<Int> = 15...35
 
         var codec = Codec.automatic
         var quality = Quality.automatic
         /// Megabits per second for `.custom`.
         var customMbps: Double = 8
         var maxSize = MaxSize.original
+        /// The constant rate factor for `.crf`, given to x264 or x265 as it
+        /// is. 23 is x264's own default.
+        var crf = 23
 
         var isAutomatic: Bool {
             codec == .automatic && quality == .automatic && maxSize == .original
@@ -114,6 +129,19 @@ struct OutputSettings: Codable, Equatable, Sendable {
         /// `customMbps` in bits per second.
         var customBitRate: Int {
             Int((customMbps * 1_000_000).rounded())
+        }
+
+        /// Whether converting to `format` with these settings needs ffmpeg
+        /// even where macOS could do it: AVFoundation has no constant
+        /// quality, so MP4 and MOV with CRF are encoded by ffmpeg. (MKV,
+        /// WebM, AVI and WMV always are.)
+        func needsFFmpeg(for format: OutputFormat) -> Bool {
+            quality == .crf && (format == .mp4 || format == .mov)
+        }
+
+        /// `crf` within `crfRange`.
+        static func clampedCRF(_ crf: Int) -> Int {
+            min(max(crf, crfRange.lowerBound), crfRange.upperBound)
         }
 
         /// `mbps` within `customMbpsRange`; the default for something that isn't a number.
@@ -274,6 +302,7 @@ extension OutputSettings.Video {
         quality = container.value(.quality, or: quality)
         customMbps = Self.clampedMbps(container.value(.customMbps, or: customMbps))
         maxSize = container.value(.maxSize, or: maxSize)
+        crf = Self.clampedCRF(container.value(.crf, or: crf))
     }
 }
 
@@ -384,6 +413,7 @@ extension OutputSettings {
         if options.video {
             result.video.quality = other.video.quality
             result.video.customMbps = other.video.customMbps
+            result.video.crf = other.video.crf
             result.video.maxSize = other.video.maxSize
         }
         if options.audioBitRate { result.audio = other.audio }

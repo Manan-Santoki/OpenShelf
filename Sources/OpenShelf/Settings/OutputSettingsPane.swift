@@ -4,15 +4,16 @@ import SwiftUI
 /// GIFs. Holding ⌥ on a format chooses them for one conversion instead.
 struct OutputSettingsPane: View {
     @Bindable private var preferences = Preferences.shared
+    private var installer = ToolInstaller.shared
 
     var body: some View {
         Form {
             Section {
-                VideoOutputControls(video: $preferences.output.video, showsCodec: true)
+                VideoOutputControls(video: $preferences.output.video, showsCodec: true, hasFFmpeg: installer.tools.ffmpeg != nil)
             } header: {
                 Text("Video")
             } footer: {
-                footnote("Automatic converts as OpenShelf always has. The codec is for MP4, MOV and MKV; HDR videos stay HEVC to keep their colours.")
+                footnote("Automatic converts as OpenShelf always has. The codec is for MP4, MOV and MKV; HDR videos stay HEVC to keep their colours. Constant quality needs ffmpeg and applies to MP4, MOV and MKV.")
             }
 
             Section {
@@ -60,10 +61,16 @@ struct OutputSettingsPane: View {
 
 // Shared by Settings → Output and the ⌥ options window (`ConvertOptionsView`).
 
-/// Codec, quality (with a custom bitrate) and largest size.
+/// Codec, quality (with a constant rate factor or a custom bitrate) and
+/// largest size.
 struct VideoOutputControls: View {
     @Binding var video: OutputSettings.Video
     var showsCodec: Bool
+    /// Constant quality is only offered with ffmpeg, which does the encoding.
+    var hasFFmpeg: Bool
+    /// Whether to say under the CRF row that ffmpeg is missing. The ⌥ window
+    /// says it in its estimate line instead.
+    var explainsMissingFFmpeg = true
 
     var body: some View {
         if showsCodec {
@@ -73,9 +80,26 @@ struct VideoOutputControls: View {
             .help(OutputHelp.codec)
         }
         Picker("Quality", selection: $video.quality) {
-            ForEach(OutputSettings.Video.Quality.allCases) { Text($0.title).tag($0) }
+            ForEach(OutputSettings.Video.Quality.presets) { Text($0.title).tag($0) }
+            Divider()
+            Text(hasFFmpeg ? OutputSettings.Video.Quality.crf.title : OutputHelp.crfNeedsFFmpegItem)
+                .tag(OutputSettings.Video.Quality.crf)
+                .disabled(!hasFFmpeg)
+            Text(OutputSettings.Video.Quality.custom.title).tag(OutputSettings.Video.Quality.custom)
         }
         .help(OutputHelp.videoQuality)
+        if video.quality == .crf {
+            LabeledContent {
+                CRFField(crf: $video.crf)
+            } label: {
+                Text("CRF")
+                if !hasFFmpeg, explainsMissingFFmpeg {
+                    Text(OutputHelp.crfNeedsFFmpeg)
+                        .foregroundStyle(.red)
+                }
+            }
+            .help(OutputHelp.crf)
+        }
         if video.quality == .custom {
             LabeledContent("Bitrate") {
                 MbpsField(mbps: $video.customMbps)
@@ -104,6 +128,28 @@ struct MbpsField: View {
                 .accessibilityLabel("Bitrate in megabits per second")
             Text("Mb/s")
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// A constant rate factor, typed or stepped, kept within `crfRange`.
+struct CRFField: View {
+    @Binding var crf: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text("lower is better")
+                .foregroundStyle(.secondary)
+            TextField("CRF", value: Binding(
+                get: { crf },
+                set: { crf = OutputSettings.Video.clampedCRF($0) }
+            ), format: .number)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 40)
+                .accessibilityLabel("Constant rate factor")
+            Stepper("CRF", value: $crf, in: OutputSettings.Video.crfRange)
+                .labelsHidden()
         }
     }
 }
@@ -161,6 +207,15 @@ enum OutputHelp {
     /// `Quality.sourceShare` is 1 for Automatic: a native re-encode is capped
     /// at the source's own rate.
     static let videoQuality = "Automatic keeps about the original’s quality. When other settings have macOS re-encode an MP4 or MOV, it never spends more than the original did on the same picture."
+
+    /// `Video.needsFFmpeg(for:)`, `FFmpegArguments.videoEncoding` and `hevc`
+    /// (the CRF as it is), `vp9Rate` and `quantizer` (Automatic's).
+    static let crf = "Spends what each scene needs instead of a fixed bitrate. Lower keeps more detail in a bigger file; 18–28 is usual, and HEVC looks about the same as H.264 at 5 more. Encoded by ffmpeg’s x264 or x265, so MP4 and MOV aren’t made by macOS. WebM, AVI and WMV keep their Automatic quality."
+
+    /// The Quality menu's CRF item without ffmpeg, which can't be chosen.
+    static let crfNeedsFFmpegItem = "Constant quality (CRF): needs ffmpeg"
+    /// Under the CRF row when it's chosen but ffmpeg has gone.
+    static let crfNeedsFFmpeg = "Needs ffmpeg: install it in Extra Formats"
 
     /// `MaxSize.original` has no bounds; the others fit without enlarging.
     static let largestSize = "Original keeps each video’s size. The others shrink bigger videos to fit, either way round, and never enlarge one."

@@ -271,9 +271,14 @@ Out of the box, every conversion picks its own encoding. To choose instead,
 open **Settings → Output**:
 
 - **Video** (MP4, MOV, MKV, WebM, AVI, WMV): the codec (H.264 or HEVC, for
-  MP4, MOV and MKV), the quality (Best, Balanced, Smaller, or a custom bitrate
-  in Mb/s) and the largest size (4K, 1080p, 720p or 480p; videos are never
-  enlarged and keep their shape). HDR videos stay HEVC to keep their colours.
+  MP4, MOV and MKV), the quality (Best, Balanced, Smaller, a constant quality
+  (CRF 15–35), or a custom bitrate in Mb/s) and the largest size (4K, 1080p,
+  720p or 480p; videos are never enlarged and keep their shape). HDR videos
+  stay HEVC to keep their colours. Constant quality spends what each scene
+  needs rather than a fixed bitrate, often making much smaller files (for
+  example CRF 22 with HEVC). It needs ffmpeg, which then encodes MP4 and MOV
+  too (x264 or x265, as macOS's own encoders have no CRF); it applies to MP4,
+  MOV and MKV, while WebM, AVI and WMV keep their Automatic quality.
 - **Audio:** a fixed bitrate, 96–320 kb/s, for MP3, M4A, OGG, Opus and WMA and
   for the sound in converted videos. Automatic follows the original's quality.
 - **Images:** the quality of JPEG, HEIC, AVIF and WebP, and whether the

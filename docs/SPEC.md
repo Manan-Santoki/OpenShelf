@@ -173,7 +173,7 @@ AVIF at 0.9 with metadata (WebP 88, PDF pages 0.92), GIFs 720 px wide at 12 fps.
 | Setting | Native (AVFoundation) | ffmpeg |
 |---|---|---|
 | Video codec: Automatic / H.264 / HEVC (MP4, MOV, MKV) | Any video or fixed audio setting re-encodes MP4/MOV like Compress (AVAssetReader/Writer, `VideoCompressionPlan`); Automatic is H.264. HDR always stays 10-bit HEVC | libx264; HEVC with libx265, else `hevc_videotoolbox` (falling back to the next encoder if it fails), else libx264; `-tag:v hvc1` in MP4/MOV. HDR keeps HEVC once any video setting is chosen |
-| Quality: Automatic / Best / Balanced / Smaller / Custom Mb/s | 1.5×, 2×, 1× and 0.5× Compress's High bitrate; Automatic and Best capped at the source's own rate, Balanced and Smaller at 80% of it; Custom is used as is | x264 CRF 20/18/23/28 (x265 +5; VideoToolbox q 65/75/55/40); VP9 CRF 32/28/33/38; MPEG-4/WMV2 q 4/2/5/8; Custom is `-b:v` (with `-maxrate` 1.5× and `-bufsize` 2× for H.264/HEVC) |
+| Quality: Automatic / Best / Balanced / Smaller / Constant quality (CRF) / Custom bitrate Mb/s | 1.5×, 2×, 1× and 0.5× Compress's High bitrate; Automatic and Best capped at the source's own rate, Balanced and Smaller at 80% of it; Custom is used as is. CRF never runs natively: MP4/MOV with it go through ffmpeg, and without ffmpeg fail with "Constant quality (CRF) needs ffmpeg: install it in Extra Formats." | x264 CRF 20/18/23/28 (x265 +5; VideoToolbox q 65/75/55/40); VP9 CRF 32/28/33/38; MPEG-4/WMV2 q 4/2/5/8; Custom is `-b:v` (with `-maxrate` 1.5× and `-bufsize` 2× for H.264/HEVC). Constant quality (15–35, default 23) is `-crf N` as chosen for x264 and x265 (HDR still 10-bit x265); VideoToolbox, used only when ffmpeg lacks x265, gets the nearest `-q:v` (65 − 3 × (N − 25), 1–100); VP9, MPEG-4 and WMV2 keep Automatic's values |
 | Largest size: Original / 4K / 1080p / 720p / 480p | Fitted inside 3840×2160, 1920×1080, 1280×720 or 854×480 either way round, never enlarged, even sides | The same as a `scale` filter |
 | Audio bitrate: Automatic / 96–320 kb/s | AAC at that rate for every sound track (mono at most 256 kb/s); M4A is written with AVAssetWriter instead of the preset | `-b:a` for MP3, AAC, Opus, Vorbis and WMA (mono Opus at most 256, mono Vorbis 192) |
 | Image quality: Automatic / 40–100% | JPEG, HEIC, AVIF; PDF pages as JPEG | cwebp `-q`, ffmpeg `-quality` for WebP |
@@ -189,7 +189,10 @@ rows; the codec only for MP4/MOV/MKV), M4A, MP3, OGG, Opus, WMA (audio), JPEG,
 HEIC, AVIF (quality and metadata; JPEG from PDF pages, quality only), WebP
 (quality) and GIF from video (width, frame rate). It's prefilled from Settings
 → Output; video shows an estimated size (summed over the files, "Estimating…"
-while they're read). Convert uses the choices once; "Use as default" also
+while they're read; with constant quality "Size varies with constant
+quality", or that it needs ffmpeg). Settings → Output and the ⌥ window
+offer constant quality only with ffmpeg installed (the menu item reads
+"Constant quality (CRF): needs ffmpeg" and is disabled otherwise). Convert uses the choices once; "Use as default" also
 saves the rows shown, leaving the rest of Settings → Output as it was. Other
 formats convert at once.
 
@@ -375,7 +378,7 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
   restore shelves when OpenShelf opens (default on); hide docked shelves to the
   screen edge (default on); add conversion and tool results back to the shelf
   (default on); watched folders (§3.1, none by default).
-- Output: video codec, quality (or a custom bitrate) and largest size; audio
+- Output: video codec, quality (or a constant quality CRF, or a custom bitrate) and largest size; audio
   bitrate; image quality and metadata; GIF width and frame rate (§2.3.1), all
   Automatic by default, with Reset to Automatic. Each picker's tooltip (also
   in the ⌥ window) says what Automatic does (`OutputHelp`). Stored as one JSON value;

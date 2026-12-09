@@ -31,8 +31,9 @@ struct ConvertOptionsView: View {
         return true
     }
 
-    /// Room for the rows `options` show (and the custom bitrate's, so
-    /// choosing Custom never crowds the window), the estimate and the checkbox.
+    /// Room for the rows `options` show (and the custom bitrate's or CRF's,
+    /// so choosing either never crowds the window), the estimate and the
+    /// checkbox.
     static func windowSize(for options: OutputOptions) -> CGSize {
         var rows: Int = 0
         if options.videoCodec { rows += 1 }
@@ -66,7 +67,7 @@ struct ConvertOptionsView: View {
                 Form {
                     let options = model.options
                     if options.video {
-                        VideoOutputControls(video: $model.settings.video, showsCodec: options.videoCodec)
+                        VideoOutputControls(video: $model.settings.video, showsCodec: options.videoCodec, hasFFmpeg: model.hasFFmpeg, explainsMissingFFmpeg: false)
                     }
                     if options.audioBitRate {
                         AudioBitRatePicker(kbps: $model.settings.audio.kbps, title: options.video ? "Audio" : "Bitrate")
@@ -85,7 +86,7 @@ struct ConvertOptionsView: View {
                 .frame(maxWidth: .infinity)
 
                 if let estimate = model.estimateText {
-                    Label(estimate, systemImage: "internaldrive")
+                    Label(estimate, systemImage: model.needsFFmpeg ? "exclamationmark.triangle" : "internaldrive")
                         .font(.system(size: 12).monospacedDigit())
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
@@ -110,16 +111,27 @@ final class ConvertOptionsModel {
     let sourceShelfID: Shelf.ID?
     var settings: OutputSettings
     var usesAsDefault = false
+    /// Whether ffmpeg is installed, for constant quality (CRF).
+    let hasFFmpeg: Bool
     /// The videos, read once for the size estimate.
     private(set) var sources: [VideoSourceInfo]?
     private(set) var cannotEstimate = false
 
-    init(urls: [URL], format: OutputFormat, options: OutputOptions, sourceShelfID: Shelf.ID? = nil, settings: OutputSettings = Preferences.shared.output) {
+    init(
+        urls: [URL], format: OutputFormat, options: OutputOptions, sourceShelfID: Shelf.ID? = nil,
+        settings: OutputSettings = Preferences.shared.output, hasFFmpeg: Bool = ExternalTools.current.ffmpeg != nil
+    ) {
         self.urls = urls
         self.format = format
         self.options = options
         self.sourceShelfID = sourceShelfID
         self.settings = settings
+        self.hasFFmpeg = hasFFmpeg
+    }
+
+    /// Constant quality is chosen but there's no ffmpeg to encode with.
+    var needsFFmpeg: Bool {
+        options.video && settings.video.quality == .crf && !hasFFmpeg
     }
 
     var subject: String {
@@ -135,9 +147,16 @@ final class ConvertOptionsModel {
     }
 
     /// "About 24 MB", "Estimating…" while the videos are read, or nil when
-    /// there's no estimate to give.
+    /// there's no estimate to give. Constant quality has no size to predict,
+    /// so it says so instead, or that it needs ffmpeg.
     var estimateText: String? {
-        guard options.video, !cannotEstimate else { return nil }
+        guard options.video else { return nil }
+        if settings.video.quality == .crf {
+            if !hasFFmpeg { return OutputHelp.crfNeedsFFmpeg }
+            // VP9, MPEG-4 and WMV have no x264-style CRF (see `FFmpegArguments`).
+            return options.videoCodec ? "Size varies with constant quality" : "Automatic quality: CRF is for MP4, MOV and MKV"
+        }
+        guard !cannotEstimate else { return nil }
         guard sources != nil else { return "Estimating…" }
         guard let estimate else { return nil }
         let size = MediaSize.format(estimate)

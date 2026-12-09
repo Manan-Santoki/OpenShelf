@@ -431,7 +431,7 @@ struct OutputSettingsPlanTests {
 
 /// Converts real files with chosen settings and checks what comes out.
 struct OutputSettingsEndToEndTests {
-    private func makeDirectory() throws -> URL {
+    func makeDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("openshelf-output-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
@@ -440,7 +440,7 @@ struct OutputSettingsEndToEndTests {
     /// Two seconds of 1080p H.264 at a high bitrate: moving bands with a
     /// little grain, which an encoder can fit into what it's given (pure
     /// noise can't be, at any setting).
-    private func makeClip(in directory: URL) async throws -> URL {
+    func makeClip(in directory: URL) async throws -> URL {
         let url = directory.appendingPathComponent("Clip.mov")
         let size = CGSize(width: 1920, height: 1080)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
