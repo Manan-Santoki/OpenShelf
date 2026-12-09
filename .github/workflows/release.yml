@@ -20,7 +20,10 @@ jobs:
   release:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      # v5, not v7 like CI: v6+ moves the saved token to a separate file that
+      # git reads through includeIf, and the appcast push below runs from a
+      # worktree. v5 runs on Node 24 and keeps v4's credential handling.
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
