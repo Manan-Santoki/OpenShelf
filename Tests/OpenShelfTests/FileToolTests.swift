@@ -38,7 +38,7 @@ struct FileToolTests {
     @Test func fitSizeNeedsFFmpegAndFFprobe() {
         let both = ExternalTools(ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), cwebp: nil, ffprobe: URL(fileURLWithPath: "/usr/bin/true"))
         #expect(FileTool.available(for: urls("a.mov"), tools: both).last == .fitSize)
-        #expect(FileTool.available(for: urls("a.mp3", "b.m4a"), tools: both) == [.mergeMedia, .trim, .speed, .splitMedia, .fitSize])
+        #expect(FileTool.available(for: urls("a.mp3", "b.m4a"), tools: both) == [.mergeMedia, .trim, .speed, .splitMedia, .volume, .mono, .audioTags, .fitSize])
         #expect(!FileTool.available(for: urls("a.mov"), tools: ffmpeg).contains(.fitSize))
         #expect(!FileTool.available(for: urls("a.jpg"), tools: both).contains(.fitSize))
     }

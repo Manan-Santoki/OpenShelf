@@ -182,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 for: urls
             ).map(WheelItem.convert)
         case .tools:
-            WheelOrdering.tools(FileTool.available(for: urls)).map(WheelItem.tool)
+            WheelOrdering.tools(FileTool.available(for: urls), for: urls).map(WheelItem.tool)
         case .actions:
             FileAction.allCases
                 .filter { $0 != .addToShelf || shelves.hasShelves }

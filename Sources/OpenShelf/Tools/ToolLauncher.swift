@@ -1,7 +1,7 @@
 import AppKit
 
 /// Runs a Tools-wheel entry: opens its editor, or runs it straight away for
-/// one-click tools (Combine, Mute, Read QR).
+/// one-click tools (Combine, Mute, Metadata on media, Read QR).
 @MainActor
 enum ToolLauncher {
     /// - Parameter sourceShelfID: The shelf `urls` were dragged or selected
@@ -46,6 +46,15 @@ enum ToolLauncher {
 
         case .gifLoop:
             EditorWindowController.present(size: GIFLoopEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { GIFLoopEditor(urls: urls, actions: $0) }
+        case .mediaMetadata:
+            runner.run(title: "Removing metadata", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, progress in
+                [try await MediaTools.stripMetadata(sources[0], progress: progress)]
+            }
+
+        case .mono:
+            runner.run(title: "Mixing to mono", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, progress in
+                [try await MediaTools.mono(sources[0], progress: progress)]
+            }
 
         case .ocr:
             EditorWindowController.present(size: OCREditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { OCREditor(urls: urls, actions: $0) }
@@ -65,6 +74,10 @@ enum ToolLauncher {
             EditorWindowController.present(size: MediaTrimEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { MediaTrimEditor(urls: urls, actions: $0) }
         case .speed:
             EditorWindowController.present(size: MediaSpeedEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { MediaSpeedEditor(urls: urls, actions: $0) }
+        case .volume:
+            EditorWindowController.present(size: MediaVolumeEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { MediaVolumeEditor(urls: urls, actions: $0) }
+        case .audioTags:
+            EditorWindowController.present(size: AudioTagsEditor.windowSize, near: location, sourceShelfID: sourceShelfID, sources: urls) { AudioTagsEditor(urls: urls, actions: $0) }
         case .cropVideo:
             EditorWindowController.present(size: VideoCropEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { VideoCropEditor(urls: urls, actions: $0) }
         case .compressVideo:

@@ -4,6 +4,7 @@ import Foundation
 enum MediaToolError: LocalizedError {
     case noVideo(URL)
     case noTracks(URL)
+    case noAudio(URL)
     case cannotExport(String)
     case failed(String)
     /// Compressing didn't make the videos smaller, so nothing was saved.
@@ -13,6 +14,7 @@ enum MediaToolError: LocalizedError {
         switch self {
         case .noVideo(let url): "“\(url.lastPathComponent)” has no video track."
         case .noTracks(let url): "“\(url.lastPathComponent)” has no audio or video."
+        case .noAudio(let url): "“\(url.lastPathComponent)” has no sound."
         case .cannotExport(let detail): "This file can’t be exported \(detail)."
         case .failed(let detail): detail
         case .notSmaller(let count):

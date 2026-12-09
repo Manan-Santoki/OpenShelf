@@ -16,7 +16,13 @@ enum WheelOrdering {
     /// Video tools; Merge only appears for several files.
     static let videoTools: [FileTool] = [
         .mergeMedia, .trim, .compressVideo, .fitSize, .cropVideo, .rotateVideo, .splitMedia,
-        .speed, .mute, .stillFrame,
+        .speed, .mute, .stillFrame, .volume, .mediaMetadata,
+    ]
+
+    /// Audio tools, when several files with Merge need a second page: the
+    /// everyday edits first, Fit Size last.
+    static let audioTools: [FileTool] = [
+        .mergeMedia, .trim, .volume, .audioTags, .splitMedia, .speed, .mono, .fitSize,
     ]
 
     /// Conversions by the kind of file being converted. ZIP stays last.
@@ -28,10 +34,12 @@ enum WheelOrdering {
         .audio: [.mp3, .m4a, .wav, .txt, .srt, .flac, .aiff, .ogg, .opus, .wma, .vtt, .zip],
     ]
 
-    /// `tools` (from `FileTool.available`) in wheel order.
-    static func tools(_ tools: [FileTool]) -> [FileTool] {
+    /// `tools` (from `FileTool.available`) for `urls`, in wheel order. Audio
+    /// files have an order of their own.
+    static func tools(_ tools: [FileTool], for urls: [URL] = []) -> [FileTool] {
         guard isPaged(tools.count) else { return tools }
-        return ordered(tools, by: imageTools + videoTools)
+        let isAudio = !urls.isEmpty && urls.allSatisfy { FileKind(url: $0) == .audio }
+        return ordered(tools, by: isAudio ? audioTools : imageTools + videoTools)
     }
 
     /// `formats` (from `ConversionCatalog`) for `urls`, in wheel order. Only
