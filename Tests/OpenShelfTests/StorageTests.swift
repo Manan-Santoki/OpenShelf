@@ -82,18 +82,19 @@ struct StorageTests {
 
     // MARK: Paths
 
-    /// Storage lists the same places the rest of OpenShelf writes to.
+    /// Storage lists the same places the rest of OpenShelf writes to. Paths, not
+    /// URLs: a folder that exists gets a trailing slash, one that doesn't won't.
     @Test func theStandardPathsAreTheOnesTheAppWrites() {
         let locations = StorageLocations.standard
         let library = fileManager.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-        #expect(locations.support.standardizedFileURL == library.appendingPathComponent("Application Support/OpenShelf").standardizedFileURL)
-        #expect(locations.install.tools.standardizedFileURL == ManagedTools.directory.standardizedFileURL)
-        #expect(locations.install.applications.standardizedFileURL == InstallLocations.standard.applications.standardizedFileURL)
-        #expect(locations.models.standardizedFileURL == ManagedTools.modelsDirectory.standardizedFileURL)
-        #expect(locations.practice.standardizedFileURL == PracticeFiles.folder.standardizedFileURL)
-        #expect(locations.fromShortcuts.standardizedFileURL == IntentFiles.keptFolder.standardizedFileURL)
-        #expect(locations.shelves.standardizedFileURL == ShelfStore.defaultURL.standardizedFileURL)
-        #expect(locations.watchedFolders.standardizedFileURL == WatchedFolderStore.defaultURL.standardizedFileURL)
+        #expect(locations.support.standardizedFileURL.path == library.appendingPathComponent("Application Support/OpenShelf").standardizedFileURL.path)
+        #expect(locations.install.tools.standardizedFileURL.path == ManagedTools.directory.standardizedFileURL.path)
+        #expect(locations.install.applications.standardizedFileURL.path == InstallLocations.standard.applications.standardizedFileURL.path)
+        #expect(locations.models.standardizedFileURL.path == ManagedTools.modelsDirectory.standardizedFileURL.path)
+        #expect(locations.practice.standardizedFileURL.path == PracticeFiles.folder.standardizedFileURL.path)
+        #expect(locations.fromShortcuts.standardizedFileURL.path == IntentFiles.keptFolder.standardizedFileURL.path)
+        #expect(locations.shelves.standardizedFileURL.path == ShelfStore.defaultURL.standardizedFileURL.path)
+        #expect(locations.watchedFolders.standardizedFileURL.path == WatchedFolderStore.defaultURL.standardizedFileURL.path)
         #expect(locations.caches.path.hasSuffix("/Library/Caches/app.openshelf.OpenShelf"))
         #expect(locations.preferences.path.hasSuffix("/Library/Preferences/app.openshelf.OpenShelf.plist"))
     }
