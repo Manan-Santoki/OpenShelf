@@ -14,19 +14,30 @@ this spec; it does not contain or derive from any other app's code or assets.
 - Works system-wide (Finder, Desktop, browsers, any app that drags file URLs
   or file promises) without Accessibility or Input Monitoring permissions.
 - A drag is recognised when the primary mouse button is down and the system drag
-  pasteboard has changed since the button went down and contains file URLs or
-  file promises (`NSFilePromiseReceiver`'s types, which Photos, Mail
-  attachments and Safari images use). File URLs win when there are both.
+  pasteboard has changed since the button went down and carries at least one
+  file: file URLs, or file promises (`NSFilePromiseReceiver`'s types, which
+  Photos, Mail attachments and Safari images use) that decode to a file other
+  than a link or plain text. File URLs win when there are both, except that a
+  URL into another app's private storage (a `.photoslibrary` package,
+  `~/Library/Containers`, `~/Library/Group Containers`, `~/Library/Mail`) that
+  comes with a promise is ignored for the promise: Photos' URL points at a
+  reduced-size copy inside the library. Finder drags carry no promise and are
+  used as they always were.
 - Promised files don't exist until they're dropped, so the wheel is built from
   their promised types. At the drop (on a wedge, or the mouse-up the wheel
   catches after Return) they're received into their own folder under
   `~/Library/Application Support/OpenShelf/Promised`, with a cancellable toast
   if that takes a moment (an iCloud original), and the wedge then runs on
-  them. With no "next to the original", conversion and tool results go to the
-  Desktop ("Saved · to Desktop"); the received files are deleted once no
-  batch or editor is using them, and at launch. Files given to the Actions
-  wheel or dropped on a shelf are kept instead, in `From Other Apps` beside
-  it. Files that fail to arrive get a toast saying so.
+  them. If only some arrive, a toast says how many before the rest run; if
+  none do, it says so in words ("Photos didn't hand over the photo"). Files
+  given to the Actions wheel or dropped on a shelf are moved to
+  `From Other Apps` beside it; at launch, folders there older than a day that
+  no shelf holds are deleted. Everything else received is deleted once the
+  batch, editor or tool given those files lets go of them, and at launch.
+- Results are never written inside another app's private storage (as above)
+  or the folders files are received into: they go to the Desktop instead
+  (Downloads if the Desktop can't be written to), and the toast says so
+  ("Saved", "to Desktop").
 - While a file drag is in progress, pressing a configured modifier combination
   opens the matching wheel at the pointer. A *tap* is enough: the wheel stays
   open until the drag ends (drop anywhere, or Esc).
