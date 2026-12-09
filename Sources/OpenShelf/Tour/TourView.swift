@@ -232,7 +232,7 @@ private struct WelcomePage: View {
             VStack(spacing: 10) {
                 GestureRow(kind: .convert, title: "Convert", detail: "Turn it into JPG, PNG, PDF, DOCX, MP3, ZIP…")
                 GestureRow(kind: .tools, title: "Tools", detail: "Crop, annotate, compress, trim, split PDFs…")
-                GestureRow(kind: .actions, title: "Actions", detail: "Put it on a shelf, AirDrop, copy, move…")
+                GestureRow(kind: .actions, title: "Actions", detail: "Put it on a shelf, share it, copy, move…")
             }
             HStack(spacing: 8) {
                 if model.isReady {

@@ -17,7 +17,8 @@ enum WheelKind: CaseIterable, Hashable {
 enum FileAction: CaseIterable {
     case newShelf
     case addToShelf
-    case airDrop
+    /// The system share picker: Messages, Mail, AirDrop, Notes and the rest.
+    case share
     case copy
     case move
     case copyPath
@@ -27,7 +28,7 @@ enum FileAction: CaseIterable {
         switch self {
         case .newShelf: "Shelf"
         case .addToShelf: "Add to Shelf"
-        case .airDrop: "AirDrop"
+        case .share: "Share"
         case .copy: "Copy"
         case .move: "Move"
         case .copyPath: "Copy Path"
@@ -39,12 +40,19 @@ enum FileAction: CaseIterable {
         switch self {
         case .newShelf: "tray.and.arrow.down"
         case .addToShelf: "tray.full"
-        case .airDrop: "airplayaudio"
+        case .share: "square.and.arrow.up"
         case .copy: "doc.on.doc"
         case .move: "folder"
         case .copyPath: "link"
         case .terminal: "terminal"
         }
+    }
+
+    /// The Actions wheel's wedges, clockwise from 12 o'clock. Add to Shelf
+    /// only appears while a shelf exists. The list stays within one page
+    /// (`WheelPaging.slotCount`) so no action hides behind More mid-drag.
+    static func wheelActions(hasShelves: Bool) -> [FileAction] {
+        allCases.filter { $0 != .addToShelf || hasShelves }
     }
 }
 

@@ -184,9 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .tools:
             WheelOrdering.tools(FileTool.available(for: urls), for: urls).map(WheelItem.tool)
         case .actions:
-            FileAction.allCases
-                .filter { $0 != .addToShelf || shelves.hasShelves }
-                .map(WheelItem.action)
+            FileAction.wheelActions(hasShelves: shelves.hasShelves).map(WheelItem.action)
         }
     }
 
@@ -233,8 +231,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .addToShelf:
             shelves.addToRecentShelf(urls)
             toasts.show(Toast(systemImage: "tray.full", title: "Added to shelf", subtitle: count))
-        case .airDrop:
-            FileActions.airDrop(urls)
+        case .share:
+            SharePicker.shared.show(urls)
         case .copy:
             FileActions.copyFiles(urls)
             toasts.show(Toast(systemImage: "doc.on.doc", title: "Copied \(count)", subtitle: "Paste in Finder to make a copy"))

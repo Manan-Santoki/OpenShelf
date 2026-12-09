@@ -30,14 +30,6 @@ enum FileActions {
         pasteboard.setString(text, forType: .string)
     }
 
-    static func airDrop(_ urls: [URL]) {
-        guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: urls) else {
-            NSSound.beep()
-            return
-        }
-        service.perform(withItems: urls)
-    }
-
     static func openInTerminal(_ urls: [URL]) {
         guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else { return }
         let folders = Set(urls.map { url in
