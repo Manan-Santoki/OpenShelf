@@ -10,6 +10,7 @@ final class ShelfManager {
     private var controllers: [ShelfWindowController] = []
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private let storeURL: URL
+    @ObservationIgnored private var isSaving = true
     /// The shelf each watched folder's new files go on, while it's open.
     @ObservationIgnored private var watchedFolderShelves: [WatchedFolder.ID: Shelf.ID] = [:]
 
@@ -176,7 +177,16 @@ final class ShelfManager {
     func saveNow() {
         saveTask?.cancel()
         saveTask = nil
+        guard isSaving else { return }
         try? ShelfStore.save(controllers.compactMap(\.snapshot), to: storeURL)
+    }
+
+    /// Stops writing shelves to disk, for quitting after Settings → Storage →
+    /// Remove All, so the saved shelves it removed don't come back.
+    func stopSaving() {
+        saveTask?.cancel()
+        saveTask = nil
+        isSaving = false
     }
 
     /// Coalesces bursts of changes (resizing, moving, adding files) into one write.

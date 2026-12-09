@@ -31,6 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             folder.action.run(on: urls, sourceShelfID: shelf.id)
         }
         IntentShelves.manager = shelves
+        StorageModel.shared.beforeQuitting = { [weak self] in
+            self?.shelves.stopSaving()
+        }
         wheel.itemsProvider = { [weak self] kind, urls in
             self?.items(for: kind, urls: urls) ?? []
         }

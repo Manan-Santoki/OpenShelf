@@ -554,11 +554,13 @@ mentions both.
 
 ## 5. Settings
 
-Toolbar tabs, like System apps; the window keeps its width, takes each tab's
+Toolbar tabs, like System apps, in this order: General · Wheels · Shelves ·
+Output · Extra Formats · Updates · About. The window keeps its width (520 pt,
+room for the seven labels), takes each tab's
 height (scrolling when the screen is shorter) and opens on the tab used last.
 
 - General: open at login; show in menu bar (default on, §4); take the tour,
-  or start it over (§6).
+  or start it over (§6); Storage (§5.1).
 - Wheels: trigger keys per wheel (any combination of ⌃ ⌥ ⇧ ⌘, at least one),
   the shortcut for Finder's selection, and the formats on the Convert wheel
   for each kind of file (all shown by default; §2.3).
@@ -578,6 +580,34 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
   Homebrew is installed. A failed checksum or signature never falls through
   to another source.
 - Updates: automatic checks and installs.
+- About: app icon, name and version; links to the website, the source on
+  GitHub and the MIT license (`AboutPanel.website`, `AboutPanel.source`). The
+  menu's About OpenShelf still opens the standard About panel.
+
+### 5.1 Storage
+
+A section of General listing what OpenShelf keeps on disk, each row with its
+size (measured off the main thread when General appears or Settings comes
+forward), Show in Finder, and a button. Every path is fixed in
+`StorageLocations`, the same places the app writes to; nothing comes from a
+file or the user, and a link where one of its folders should be is left alone.
+
+| Row | Path | Button |
+|---|---|---|
+| ffmpeg and ffprobe, Pandoc, LibreOffice | OpenShelf's own copies, per `Tools/Installed.json` and only inside `Tools` or `~/Applications` | Remove… (through `ToolInstaller`, as Extra Formats) |
+| Each speech model | non-hidden items directly in `Models` | Remove… |
+| Practice files | `Practice` | Remove… |
+| Files from Shortcuts | `From Shortcuts` | Remove… |
+| Caches | `~/Library/Caches/app.openshelf.OpenShelf` | Clear… (the URL cache's open `Cache.db*` and `fsCachedData` are emptied through `URLCache` instead) |
+| Settings and saved shelves | the preferences plist, `shelves.json`, `watched-folders.json`, `~/Library/HTTPStorages/app.openshelf.OpenShelf` (and `.binarycookies`), `~/Library/WebKit/app.openshelf.OpenShelf` | none: in use while OpenShelf runs |
+
+Folders above are in `~/Library/Application Support/OpenShelf`. A row shows
+only when there's something there. Every button confirms first and moves to
+the Trash. Remove All… (with the total) moves OpenShelf's LibreOffice, the
+Application Support folder, the caches and the web data to the Trash, resets
+the preferences domain, unregisters the login item, stops saving shelves and
+quits, since a running OpenShelf would write its shelves and settings back.
+Together these are the cask's `zap` list (a test keeps them in step).
 
 ## 6. Guided tour
 

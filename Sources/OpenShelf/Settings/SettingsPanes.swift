@@ -2,7 +2,8 @@ import Carbon.HIToolbox
 import ServiceManagement
 import SwiftUI
 
-/// Settings → General: opening at login, the menu bar icon, and the guided tour.
+/// Settings → General: opening at login, the menu bar icon, the guided tour,
+/// and what OpenShelf keeps on disk.
 struct GeneralSettingsPane: View {
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @Bindable private var preferences = Preferences.shared
@@ -32,6 +33,7 @@ struct GeneralSettingsPane: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            StorageSection(storage: .shared)
         }
         .settingsPane()
     }
@@ -309,6 +311,57 @@ struct UpdatesSettingsPane: View {
     }
 }
 
+/// Settings → About: the app's icon, name and version, where to find out
+/// more, and its license. The menu's About OpenShelf shows the same.
+struct AboutSettingsPane: View {
+    static let license = AboutPanel.source.appendingPathComponent("blob/main/LICENSE")
+
+    /// "Version 1.10.0", with the build when it differs; nil outside the app bundle.
+    private var version: String? {
+        let info = Bundle.main.infoDictionary
+        guard let short = info?["CFBundleShortVersionString"] as? String, !short.isEmpty else { return nil }
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        return build.isEmpty || build == short ? "Version \(short)" : "Version \(short) (\(build))"
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(spacing: 6) {
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable()
+                        .frame(width: 96, height: 96)
+                        .accessibilityHidden(true)
+                    Text("OpenShelf")
+                        .font(.title2.weight(.semibold))
+                    if let version {
+                        Text(version)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            }
+            Section {
+                LabeledContent("Website") {
+                    Link("openshelf.space", destination: AboutPanel.website)
+                }
+                LabeledContent("Source code") {
+                    Link("GitHub", destination: AboutPanel.source)
+                }
+                LabeledContent("License") {
+                    Link("MIT License", destination: Self.license)
+                }
+            } footer: {
+                Text("OpenShelf is free and open source. Report a problem or suggest an idea on GitHub.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .settingsPane()
+    }
+}
 
 /// Toggle buttons for each modifier key. At least one key always stays selected.
 private struct TriggerPicker: View {

@@ -322,18 +322,18 @@ enum ToolInstallation {
 
     // MARK: Removing
 
-    /// Removes what OpenShelf installed for `entry`: command-line tools are
-    /// deleted, an app goes to the Trash. Paths outside OpenShelf's own
-    /// install folders are left alone.
-    static func remove(_ entry: InstalledTools.Entry, from locations: InstallLocations) throws {
+    /// Moves what OpenShelf installed for `entry` to the Trash. Paths
+    /// outside OpenShelf's own install folders are left alone.
+    /// - Parameter trash: Tests pass one that deletes, to keep the Trash clean.
+    static func remove(
+        _ entry: InstalledTools.Entry,
+        from locations: InstallLocations,
+        trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+    ) throws {
         for path in entry.paths {
             let url = URL(fileURLWithPath: path)
             guard locations.contains(url), FileManager.default.fileExists(atPath: url.path) else { continue }
-            if url.pathExtension == "app" {
-                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
-            } else {
-                try FileManager.default.removeItem(at: url)
-            }
+            try trash(url)
         }
     }
 
