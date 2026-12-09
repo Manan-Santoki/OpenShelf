@@ -39,7 +39,8 @@ struct WheelSearchTests {
         ("tar.gz", "TAR.GZ"),
         ("cp", "Copy Path"),
         ("rbg", "Remove BG"),
-        ("air", "AirDrop"),
+        ("air", "Share"),
+        ("mail", "Share"),
         ("PNG", "PNG"),
     ])
     func bestMatchComesFirst(query: String, expected: String) {

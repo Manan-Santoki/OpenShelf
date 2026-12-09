@@ -90,11 +90,13 @@ enum WheelSearch {
     }
 
     /// Other words people type for a wedge: a format's file extension and
-    /// its common other names.
+    /// its common other names, and what the Share menu offers.
     static func keywords(for command: WheelCommand) -> [String] {
         switch command {
         case .convert(let format):
             [format.fileExtension, format == .jpg ? "jpeg" : nil, format == .md ? "markdown" : nil, format == .icns || format == .ico ? "icon" : nil].compactMap { $0 }
+        // Share opens the menu that holds these, so typing one finds it.
+        case .action(.share): ["AirDrop", "Messages", "Mail"]
         case .action, .tool: []
         }
     }
