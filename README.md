@@ -35,7 +35,8 @@ the file on a wedge and it's done, saved right next to the original.
 - **⇧⌥ Tools wheel:** for images — Crop, Resize, Remove Background, Add
   Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR; for PDFs —
   Combine, Pages, Split, Compress, Metadata, OCR; for video and audio — Trim,
-  Speed, Crop, Rotate, Split, Merge, Compress, Fit Size, Mute, Still Frame
+  Speed, Crop, Rotate, Split, Merge, Compress, Fit Size, Mute, Still Frame,
+  Volume, Metadata, Mono, Tags
 - **⌃ Actions wheel:** Shelf · Add to Shelf · AirDrop · Copy · Move · Copy Path · Terminal
 - **Shelves:** stacked preview, expandable grid/list, multi-select, drag out to
   any app, Quick Look (Space), dock to the left/right screen edge, multiple shelves
@@ -207,7 +208,8 @@ Homebrew** runs `brew install` for you. Copies from Homebrew (`brew install ffmp
 `brew install --cask libreoffice`) are used too and take precedence. Without
 them those wedges are hidden, and dragging a file only they can open (an MKV,
 a PowerPoint deck) says which one it needs. With ffmpeg, MKV, WebM and AVI
-also get the Tools wheel, and Fit Size appears for video and audio. GIFs from video are made without
+also get the Tools wheel, Fit Size, Volume and Metadata appear for video, and
+Fit Size, Volume, Mono and Tags for audio. GIFs from video are made without
 ffmpeg, though it makes slightly cleaner ones when installed.
 
 #### Markdown and Word documents
@@ -315,8 +317,8 @@ WAV, ZIP, …) convert right away.
 | Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
 | Several images or PDFs | **Combine** into one PDF |
 | PDF | **Pages** (reorder, rotate, delete) · **Split** · **Compress** · **Metadata** · **OCR** |
-| Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** |
-| Audio | **Trim** · **Speed** · **Split** · **Fit Size**† |
+| Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** · **Volume**† (louder, quieter, or evened out) · **Metadata**† (remove) |
+| Audio | **Trim** · **Speed** · **Split** · **Volume**† (louder, quieter, or evened out) · **Mono**† · **Tags**† (with cover art) · **Fit Size**† |
 | Several videos, or several audio files | **Merge** into one file |
 
 † Needs ffmpeg. With ffmpeg, MKV, WebM and AVI get the same video tools.
@@ -339,6 +341,26 @@ for email and chat limits: video becomes H.264 MP4, smaller in picture as the
 size shrinks, and audio becomes AAC M4A. Files already under the size are
 left alone, and one too long to fit says the smallest size that works.
 
+**Volume:** make video and audio up to 20 dB louder or quieter, with a
+limiter so loud parts don't distort, or **Even Out** their loudness to
+−16 LUFS, the level podcasts and streaming use. Saved as `Song Louder.mp3`,
+`Song Quieter.mp3` or `Song Normalized.mp3`; a video's picture is copied.
+
+**Metadata** (video): a copy without its title, dates, location, chapters,
+cover or encoder tag, like `Clip Clean.mp4`; picture and sound are copied,
+not re-encoded.
+
+**Mono:** an audio file mixed down to one channel, like `Song Mono.mp3`.
+
+**Tags:** edit an audio file's title, artist, album, album artist, track,
+disc, year, genre, comment and cover art (MP3, M4A and FLAC hold a cover).
+With several files, a field they disagree on shows **Mixed** and is left
+alone unless you type over it. **Remove All** clears every tag and the cover.
+A copy is saved beside each file (`Song Tagged.mp3`, or `Song Clean.mp3`
+after Remove All); turn on **Change the original files** to change them
+instead, each replaced only once its changed copy is complete. The sound is
+copied, never re-encoded.
+
 Edits keep their file's format: a trimmed MP3 stays an MP3 and a cropped HEVC
 video stays HEVC in its own container (with ffmpeg for formats macOS can't
 write). When a format can't be kept, the saved message says what it became
@@ -347,7 +369,8 @@ and why.
 Most tools open a small editor. Make your changes and press the button at the
 bottom right (or Return); a copy is saved next to the original with a suffix,
 like `Photo Cropped.jpg`, so you can drag the result straight back into another
-wheel. **Read QR**, **Combine** and **Mute** run immediately without an editor.
+wheel. **Read QR**, **Combine**, **Mute**, **Mono** and video **Metadata** run
+immediately without an editor.
 
 Every editor works on several files at once. Drop five photos on **Crop**, set
 the crop once, and **Same for all** applies it to every one (the top half stays

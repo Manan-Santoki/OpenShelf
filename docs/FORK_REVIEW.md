@@ -96,6 +96,54 @@ a cropped HEVC stays HEVC).
   the timing interference that makes those tests opt-in; it passed on rerun.
 - Not checked here: the editors' look and behaviour in the running app.
 
+## ffmpeg media tools applied
+
+Ported on 2026-12-09 onto `main` at 4e77de8, on the branch
+`port/fork-media-tools`. All five port; none cherry-picks cleanly, because
+upstream lacks the fork's Reverse, Grayscale, Frame Rate and Export tools
+that share their files, and its edits now keep their file's format. Each
+port keeps **David NeSmith** as its Git author and names its source commit.
+The audio order of the Tools wheel is a local commit.
+
+| Source commit | Feature | Adaptation here |
+| --- | --- | --- |
+| [8e3ee6c](https://github.com/djnesmith/OpenShelf/commit/8e3ee6c7f78b08687be9e3fd8b0169bb35f5fa60) | Metadata: a copy of a video without tags, chapters, cover, data tracks or encoder tag, by stream copy. | Only the `stripMetadata` part of `MediaFilters.swift`; named with `MetadataSuffix` ("Name Clean.mp4"); HEVC keeps its hvc1 tag. A wedge on video only: audio files get it as Tags → Remove All. |
+| [18c4a86](https://github.com/djnesmith/OpenShelf/commit/18c4a869b535cf4572755f31756b8f110cf3e0e6) | Volume: ±20 dB with a limiter at −1 dBFS. | Sound re-encoded through `soundPlan`, so an MP3 stays an MP3 at its bitrate (the fork made M4A of all but WAV, AIFF and FLAC) and an audio file keeps its tags and cover. The editor uses the shared batch export, so the toast names a format change; a file without sound says so. |
+| [927e854](https://github.com/djnesmith/OpenShelf/commit/927e8542fa9d4b477d0391bcd9a0f6e77c9fb056) | Loudness: one-pass loudnorm to −16 LUFS. | A mode of the Volume editor (Louder or Quieter / Even Out) instead of a wedge of its own, so a video's wheel stays at two pages and one audio file's at one; keeps the format like Volume. |
+| [56220fa](https://github.com/djnesmith/OpenShelf/commit/56220fa04cf4ffed229487e74e4e7174ebe5e4cd) | Mono: an audio file mixed to one channel. | Written through `KeepFormat` (MP3, Ogg, Opus and CAF keep their format; tags and cover kept); only Vorbis from ffmpeg's stereo-only encoder becomes M4A, and the toast says so. A mono file says it already is. |
+| [01bfaa5](https://github.com/djnesmith/OpenShelf/commit/01bfaa5f2f939a82586f78639d02d4642949cfdf) | Tags: audio tags and cover art for one or several files, "Mixed" where they differ. | A copy by default ("Name Tagged"); the in-place option writes in a temporary folder on the same volume and swaps the file in with `FileManager.replaceItemAt`, so a failure leaves the original untouched. Remove All strips everything as Metadata does. Ogg and Opus tags are read from and written to the sound stream. Cover controls only for MP3, M4A and FLAC, showing a single file's cover. The fork's Compress wheel ranking and its ROADMAP and FORK-FEATURES edits are left out. |
+
+**Wheel layout.** With ffmpeg and ffprobe, one video has 11 tools on two
+pages: Trim, Compress, Fit Size, Crop, Rotate, Split; then Speed, Mute,
+Still, Volume, Metadata. Several videos add Merge and fill both pages (12).
+One audio file has seven tools (Trim, Speed, Split, Volume, Mono, Tags, Fit
+Size) and its wheel doesn't page; several add Merge and page, with Merge,
+Trim, Volume, Tags, Split and Speed first and Mono and Fit Size after More
+(`WheelOrdering.audioTools`). The fork's separate Loudness and audio Metadata
+wedges would have paged one audio file's wheel and given several videos a
+third page holding one wedge.
+
+### Local validation of the media tools
+
+- `swift test` with Xcode: **817 tests in 155 suites passed**, with 20
+  conditional skips (794 before; the new suites are `MediaFilterTests` and
+  `AudioTagsTests`). ffmpeg 9 from Homebrew ran every new end-to-end test:
+  Metadata on MP4, M4A, a covered MP3 and MKV; Volume ±6 and +20 dB (peak held
+  under −0.9 dBFS in a 24-bit WAV that stays 24-bit), an MP3 kept at 192 kbps
+  with its tags and cover; Even Out to −16 ± 1.5 LUFS on WAV, MP3 and MP4;
+  Mono on M4A, MP3 and FLAC; Tags round trips on MP3, M4A, FLAC, Ogg Opus and
+  WAV, cover replace and remove, Remove All as a copy and in place, a kept
+  creation date, and a failed in-place change leaving the original
+  byte-for-byte.
+- The Mac was shared with other agents (load average 30–48). Earlier full
+  runs failed only in `MediaFallbackEndToEndTests`: the cancel-timing tests,
+  which also failed on unchanged `main` in two runs here, and once that
+  suite's fixtures, whose clean-up deletes every
+  `openshelf-fallback-fixtures-*` folder in the shared temporary folder, so
+  concurrent runs by other agents remove each other's. With `TMPDIR` set to a
+  private folder, that suite passes alone and the whole suite passed.
+- Not checked here: the editors' look and behaviour in the running app.
+
 ## Commit-by-commit disposition
 
 “Candidate” means potentially useful, not approved for inclusion or verified locally.
@@ -107,14 +155,14 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [f036332](https://github.com/djnesmith/OpenShelf/commit/f0363323fc99d17b0b4934fd4b8bde68f81c72eb) | David NeSmith | Sign with David's Apple Development identity | Do not port: personal signing identity and bundle identifier. |
 | [b97e541](https://github.com/djnesmith/OpenShelf/commit/b97e5415eec9aa1ab7b9556262c9e35efb5b1eaa) | David NeSmith | Save a still frame from a video | Applied: Still Frame, as a batch editor with a time field. |
 | [e92b999](https://github.com/djnesmith/OpenShelf/commit/e92b9992f2c16f587cac2449958519d0d8b81502) | David NeSmith | Reverse video and audio | Candidate: additive feature; requires its own integration and regression testing. |
-| [8e3ee6c](https://github.com/djnesmith/OpenShelf/commit/8e3ee6c7f78b08687be9e3fd8b0169bb35f5fa60) | David NeSmith | Strip metadata from video and audio | Candidate: additive feature; requires its own integration and regression testing. |
-| [56220fa](https://github.com/djnesmith/OpenShelf/commit/56220fa04cf4ffed229487e74e4e7174ebe5e4cd) | David NeSmith | Mix audio down to mono | Candidate: additive feature; requires its own integration and regression testing. |
-| [927e854](https://github.com/djnesmith/OpenShelf/commit/927e8542fa9d4b477d0391bcd9a0f6e77c9fb056) | David NeSmith | Even out loudness to -16 LUFS | Candidate: additive feature; requires its own integration and regression testing. |
+| [8e3ee6c](https://github.com/djnesmith/OpenShelf/commit/8e3ee6c7f78b08687be9e3fd8b0169bb35f5fa60) | David NeSmith | Strip metadata from video and audio | Applied: Metadata on video; on audio as Tags → Remove All. |
+| [56220fa](https://github.com/djnesmith/OpenShelf/commit/56220fa04cf4ffed229487e74e4e7174ebe5e4cd) | David NeSmith | Mix audio down to mono | Applied: Mono, keeping the file's format. |
+| [927e854](https://github.com/djnesmith/OpenShelf/commit/927e8542fa9d4b477d0391bcd9a0f6e77c9fb056) | David NeSmith | Even out loudness to -16 LUFS | Applied: Even Out, a mode of the Volume editor. |
 | [911be86](https://github.com/djnesmith/OpenShelf/commit/911be862f5ab638800d49d4d2329f9402098821d) | David NeSmith | Flip video vertically and make it grayscale | Candidate: additive feature; requires its own integration and regression testing. |
 | [4cd1c39](https://github.com/djnesmith/OpenShelf/commit/4cd1c39ba17d1e3728574be8af1c4aacb1eacf75) | David NeSmith | Convert ebooks with calibre | Candidate: additive feature; requires its own integration and regression testing. |
 | [e5e1b51](https://github.com/djnesmith/OpenShelf/commit/e5e1b51216cfbf1c7ed5c01ccd943f6619c1dd3f) | David NeSmith | Convert markup documents with pandoc | Candidate: pandoc conversion; retain sandbox and document linked-resource limits. |
 | [946b13a](https://github.com/djnesmith/OpenShelf/commit/946b13a548be61854c373424f0ee66d3c644bdd5) | David NeSmith | Convert data files: JSON, YAML, XML, property lists, CSV | Candidate: additive feature; requires its own integration and regression testing. |
-| [18c4a86](https://github.com/djnesmith/OpenShelf/commit/18c4a869b535cf4572755f31756b8f110cf3e0e6) | David NeSmith | Make video and audio louder or quieter | Candidate: additive feature; requires its own integration and regression testing. |
+| [18c4a86](https://github.com/djnesmith/OpenShelf/commit/18c4a869b535cf4572755f31756b8f110cf3e0e6) | David NeSmith | Make video and audio louder or quieter | Applied: Volume, keeping the file's format. |
 | [d0b71b4](https://github.com/djnesmith/OpenShelf/commit/d0b71b466e266074a6ec1d0fa72664b0a7357f28) | David NeSmith | Recognise text in images and scanned PDFs | Applied with PDF ownership, per-page rendering, cancellation and rotation tests. |
 | [9314e81](https://github.com/djnesmith/OpenShelf/commit/9314e81593284a43bfcf9c8b6c87081e3a86ed3b) | David NeSmith | Transcribe audio and video on this Mac | Candidate: on-device transcription; depends on recognizer availability, permissions and language support. |
 | [83e530c](https://github.com/djnesmith/OpenShelf/commit/83e530c962a579f5ff03e26363d738c2b918318d) | David NeSmith | Fit video and audio under a size | Applied: Fit Size, with the written size checked and one lower retry. |

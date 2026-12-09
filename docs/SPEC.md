@@ -296,13 +296,20 @@ balanced, strong) · Metadata (edit or remove).
 
 **Video:** Trim · Speed (0.25×–4×, optional pitch keeping) · Crop · Rotate
 (left, right, 180° without re-encoding; flip re-encodes) · Split · Compress
-(resolution and quality) · Fit Size† · Mute (one click) · Still Frame.
-**Audio:** Trim · Speed · Split · Fit Size†. † Needs ffmpeg and ffprobe.
+(resolution and quality) · Fit Size† · Mute (one click) · Still Frame ·
+Volume† · Metadata† (one click). **Audio:** Trim · Speed · Split · Volume† ·
+Mono† (one click) · Tags† · Fit Size†. † Needs ffmpeg and ffprobe.
 With ffmpeg, MKV, WebM and AVI get the video tools too (without it they still
 say "Convert to MP4 first"; WMV, FLV and the like always do).
 
-- **Keep format:** edits (Trim, Split, Speed, Crop, Rotate, Mute) save in the
-  source's container and codecs (`KeepFormat`). Audio: MP3 with libmp3lame at
+- **Wheel pages:** with ffmpeg, one video has 11 tools on two pages (Trim,
+  Compress, Fit Size, Crop, Rotate, Split; then Speed, Mute, Still, Volume,
+  Metadata) and several videos, with Merge, fill both pages. One audio file's
+  seven tools fit on one page; several, with Merge, page after Volume, Tags,
+  Split and Speed, leaving Mono and Fit Size for the second (`WheelOrdering`).
+- **Keep format:** edits (Trim, Split, Speed, Crop, Rotate, Mute, Volume,
+  Mono, Metadata, Tags) save in the source's container and codecs
+  (`KeepFormat`). Audio: MP3 with libmp3lame at
   the source's bitrate (VBR at matching quality when the average isn't an MP3
   constant rate), AAC or ALAC in M4A, WAV/AIFF at their own PCM depth, FLAC,
   CAF, Ogg (Vorbis, Opus or FLAC), Opus, WMA, at the source's sample rate;
@@ -332,6 +339,35 @@ say "Convert to MP4 first"; WMV, FLV and the like always do).
   size is made once more aiming lower, and is never saved over it. Files
   already under the size are left alone ("1 fitted · 1 already under 25 MB");
   too long to fit says the smallest size that works. Saved as "Name 25MB.mp4".
+- **Volume:** one setting for every file. **Louder or Quieter**: −20 to +20 dB
+  in 1 dB steps (ffmpeg `volume`, then `alimiter` holding peaks at −1 dBFS
+  without auto-levelling), saved as "Name Louder" / "Name Quieter". **Even
+  Out**: one-pass `loudnorm` to −16 LUFS (TP −1.5, LRA 11), resampled back to
+  the track's rate, saved as "Name Normalized". Every sound track is filtered
+  and re-encoded in the file's own format; a video's picture is copied; an
+  audio file keeps its tags and its cover where the format holds one. A file
+  without sound says so.
+- **Metadata** (video, one click): picture and sound streams copied into
+  "Name Clean.<ext>" with no container, stream or chapter tags, cover art,
+  data tracks (timed metadata, where phones keep location) or encoder tag;
+  subtitles are left out.
+- **Mono** (audio, one click): the first sound track mixed to one channel in
+  the file's own format, tags and cover kept ("Name Mono"); Vorbis written by
+  ffmpeg's own stereo-only encoder becomes M4A, and the toast says so. A mono
+  file says it already is.
+- **Tags** (audio): Title, Artist, Album, Album Artist, Track, Disc, Year,
+  Genre, Comment, read with ffprobe (file tags, then the sound stream's, where
+  Ogg keeps them) and written by ffmpeg as a stream copy, only the fields that
+  change (Ogg and Opus on the stream; MP3 as ID3v2.3). Several files show
+  "Mixed" in a field they disagree on, left alone unless typed over. Cover
+  (MP3, M4A, FLAC): the current one for a single file, Choose… (JPEG or PNG)
+  or Remove. Remove All empties every field and the cover; saving then strips
+  everything as Metadata does ("Name Clean"). A copy beside each file ("Name
+  Tagged") by default; **Change the original files** writes the changed file
+  in a temporary folder on the same volume and swaps it in with
+  `FileManager.replaceItemAt`, so the original is never overwritten in place
+  and a failure leaves it as it was. Unchanged files are counted
+  ("2 tagged · 1 unchanged").
 
 - **Split:** into 2–20 equal parts, every N seconds or minutes, or at chosen
   times ("0:30, 1:15"); shows the parts before exporting; each part is
