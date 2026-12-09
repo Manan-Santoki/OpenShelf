@@ -9,12 +9,13 @@ struct SettingsTabTests {
         #expect(SettingsTab.restored(from: "extraFormats") == .extraFormats)
         #expect(SettingsTab.restored(from: "updates") == .updates)
         #expect(SettingsTab.restored(from: "output") == .output)
+        #expect(SettingsTab.restored(from: "about") == .about)
         // A tab from a later version, or a damaged value.
         #expect(SettingsTab.restored(from: "advanced") == .general)
     }
 
     @Test func tabsInToolbarOrder() {
-        #expect(SettingsTab.allCases.map(\.title) == ["General", "Wheels", "Shelves", "Output", "Extra Formats", "Updates"])
+        #expect(SettingsTab.allCases.map(\.title) == ["General", "Wheels", "Shelves", "Output", "Extra Formats", "Updates", "About"])
     }
 
     @Test func everyTabHasASymbol() {
@@ -33,11 +34,18 @@ struct SettingsTabTests {
         #expect(labels < SettingsTab.width - 60)
     }
 
+    @MainActor
+    @Test func aboutLinksToTheWebsiteSourceAndLicense() {
+        #expect(AboutPanel.website.absoluteString == "https://openshelf.space")
+        #expect(AboutPanel.source.host == "github.com")
+        #expect(AboutSettingsPane.license.absoluteString == "https://github.com/Manan-Santoki/OpenShelf/blob/main/LICENSE")
+    }
+
     /// Panes that never touch Sparkle or the login item measure to a
     /// sensible height for the window to take.
     @MainActor
     @Test func panesHaveAHeightToFit() {
-        for tab in [SettingsTab.wheels, .shelves, .output, .extraFormats] {
+        for tab in [SettingsTab.wheels, .shelves, .output, .extraFormats, .about] {
             let height = NSHostingView(rootView: tab.pane().fixedSize(horizontal: false, vertical: true)).fittingSize.height
             #expect(height > 80 && height < 700, "\(tab): \(height)")
         }
@@ -90,7 +98,7 @@ struct SettingsRenderTests {
         // General's Storage rows, with this Mac's sizes.
         StorageModel.shared.refresh()
         try await Task.sleep(for: .seconds(2))
-        for tab in [SettingsTab.general, .wheels, .shelves, .output, .extraFormats] {
+        for tab in [SettingsTab.general, .wheels, .shelves, .output, .extraFormats, .about] {
             try render(tab.pane(), to: folder.appendingPathComponent(tab.rawValue))
         }
 

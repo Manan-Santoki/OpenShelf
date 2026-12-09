@@ -433,6 +433,9 @@ tab you used last:
 - **Extra Formats:** install or remove ffmpeg, LibreOffice and Pandoc, and
   see which [optional command-line tools](#optional-command-line-tools) are found
 - **Updates:** automatic checks and installs, and Check Now
+- **About:** OpenShelf's version, links to [openshelf.space](https://openshelf.space)
+  and the source on GitHub, and its MIT license (also in the menu as **About
+  OpenShelf**)
 
 If the wheel icon is out of sight (behind the notch, or tucked into the menu
 bar's overflow on macOS 27), open OpenShelf again from Finder or Spotlight and

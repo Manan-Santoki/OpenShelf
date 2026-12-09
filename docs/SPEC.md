@@ -364,7 +364,9 @@ mentions both.
 
 ## 5. Settings
 
-Toolbar tabs, like System apps; the window keeps its width, takes each tab's
+Toolbar tabs, like System apps, in this order: General · Wheels · Shelves ·
+Output · Extra Formats · Updates · About. The window keeps its width (520 pt,
+room for the seven labels), takes each tab's
 height (scrolling when the screen is shorter) and opens on the tab used last.
 
 - General: open at login; show in menu bar (default on, §4); take the tour,
@@ -387,6 +389,9 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
   Homebrew is installed. A failed checksum or signature never falls through
   to another source.
 - Updates: automatic checks and installs.
+- About: app icon, name and version; links to the website, the source on
+  GitHub and the MIT license (`AboutPanel.website`, `AboutPanel.source`). The
+  menu's About OpenShelf still opens the standard About panel.
 
 ### 5.1 Storage
 

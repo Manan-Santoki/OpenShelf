@@ -8,9 +8,11 @@ enum SettingsTab: String, CaseIterable, Sendable {
     case output
     case extraFormats
     case updates
+    case about
 
-    /// Every pane's width; the window keeps it while its height follows the pane.
-    static let width: CGFloat = 460
+    /// Every pane's width; the window keeps it while its height follows the
+    /// pane. Wide enough for the seven toolbar labels with room to spare.
+    static let width: CGFloat = 520
 
     /// Where the last chosen tab is remembered across launches.
     static let defaultsKey = "SettingsTab"
@@ -23,11 +25,13 @@ enum SettingsTab: String, CaseIterable, Sendable {
         case .output: "Output"
         case .extraFormats: "Extra Formats"
         case .updates: "Updates"
+        case .about: "About"
         }
     }
 
     /// Wheels shows the wheel's wedges; Shelves and Extra Formats use the
-    /// symbols their toasts already use; Output has encoder-like sliders.
+    /// symbols their toasts already use; Output has encoder-like sliders;
+    /// About has the usual info sign.
     var symbolName: String {
         switch self {
         case .general: "gearshape"
@@ -36,6 +40,7 @@ enum SettingsTab: String, CaseIterable, Sendable {
         case .output: "slider.horizontal.3"
         case .extraFormats: "puzzlepiece.extension"
         case .updates: "arrow.down.circle"
+        case .about: "info.circle"
         }
     }
 
@@ -53,6 +58,7 @@ enum SettingsTab: String, CaseIterable, Sendable {
         case .output: OutputSettingsPane()
         case .extraFormats: ExtraFormatsPane(installer: .shared)
         case .updates: UpdatesSettingsPane()
+        case .about: AboutSettingsPane()
         }
     }
 
@@ -81,7 +87,7 @@ enum SettingsTab: String, CaseIterable, Sendable {
         case .general:
             // A row per thing OpenShelf keeps; a failed removal says why.
             StorageModel.shared.items.map(\.id) + [StorageModel.shared.failure ?? ""]
-        case .updates:
+        case .updates, .about:
             []
         }
     }
