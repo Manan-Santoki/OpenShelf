@@ -15,8 +15,8 @@ struct WheelOrderingTests {
         names.map { URL(fileURLWithPath: "/tmp/\($0)") }
     }
 
-    private func tools(_ urls: [URL]) -> [FileTool] {
-        WheelOrdering.tools(FileTool.available(for: urls))
+    private func tools(_ urls: [URL], _ tools: ExternalTools? = nil) -> [FileTool] {
+        WheelOrdering.tools(FileTool.available(for: urls, tools: tools ?? noTools))
     }
 
     private func formats(_ urls: [URL], _ tools: ExternalTools) -> [OutputFormat] {
@@ -45,11 +45,20 @@ struct WheelOrderingTests {
     }
 
     @Test func severalVideosPutMergeFirst() {
-        #expect(tools(urls("a.mov", "b.mp4")) == [.mergeMedia, .trim, .compressVideo, .cropVideo, .rotateVideo, .splitMedia, .speed, .mute])
+        #expect(tools(urls("a.mov", "b.mp4")) == [.mergeMedia, .trim, .compressVideo, .cropVideo, .rotateVideo, .splitMedia, .speed, .mute, .stillFrame])
+    }
+
+    @Test func oneVideoPagesInWheelOrder() {
+        #expect(tools(urls("a.mov")) == [.trim, .compressVideo, .cropVideo, .rotateVideo, .splitMedia, .speed, .mute, .stillFrame])
+    }
+
+    @Test func fitSizeFollowsCompressWithFFmpeg() {
+        let ffmpeg = ExternalTools(ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), cwebp: nil, ffprobe: URL(fileURLWithPath: "/usr/bin/true"))
+        #expect(firstPage(tools(urls("a.mov"), ffmpeg)) == [.trim, .compressVideo, .fitSize, .cropVideo, .rotateVideo, .splitMedia])
+        #expect(tools(urls("a.mp3"), ffmpeg) == [.trim, .speed, .splitMedia, .fitSize])
     }
 
     @Test func toolWheelsThatFitOnOnePageKeepTheirOrder() {
-        #expect(tools(urls("a.mov")) == FileTool.available(for: urls("a.mov")))
         #expect(tools(urls("a.pdf")) == [.organizePages, .splitPDF, .compressPDF, .pdfMetadata, .ocr])
         #expect(tools(urls("a.pdf", "b.pdf")) == [.combinePDF, .organizePages, .splitPDF, .compressPDF, .pdfMetadata, .ocr])
         #expect(tools(urls("a.mp3", "b.m4a")) == [.mergeMedia, .trim, .speed, .splitMedia])

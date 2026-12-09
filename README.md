@@ -35,7 +35,7 @@ the file on a wedge and it's done, saved right next to the original.
 - **⇧⌥ Tools wheel:** for images — Crop, Resize, Remove Background, Add
   Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR; for PDFs —
   Combine, Pages, Split, Compress, Metadata, OCR; for video and audio — Trim,
-  Speed, Crop, Rotate, Split, Merge, Compress, Mute
+  Speed, Crop, Rotate, Split, Merge, Compress, Fit Size, Mute, Still Frame
 - **⌃ Actions wheel:** Shelf · Add to Shelf · AirDrop · Copy · Move · Copy Path · Terminal
 - **Shelves:** stacked preview, expandable grid/list, multi-select, drag out to
   any app, Quick Look (Space), dock to the left/right screen edge, multiple shelves
@@ -206,7 +206,8 @@ down too (or libreoffice.org is), and you have Homebrew, **Install with
 Homebrew** runs `brew install` for you. Copies from Homebrew (`brew install ffmpeg`,
 `brew install --cask libreoffice`) are used too and take precedence. Without
 them those wedges are hidden, and dragging a file only they can open (an MKV,
-a PowerPoint deck) says which one it needs. GIFs from video are made without
+a PowerPoint deck) says which one it needs. With ffmpeg, MKV, WebM and AVI
+also get the Tools wheel, and Fit Size appears for video and audio. GIFs from video are made without
 ffmpeg, though it makes slightly cleaner ones when installed.
 
 #### Markdown and Word documents
@@ -311,17 +312,37 @@ WAV, ZIP, …) convert right away.
 
 | Drag a… | Tools |
 |---|---|
-| Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
+| Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
 | Several images or PDFs | **Combine** into one PDF |
 | PDF | **Pages** (reorder, rotate, delete) · **Split** · **Compress** · **Metadata** · **OCR** |
-| Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Mute** |
-| Audio | **Trim** · **Speed** · **Split** |
+| Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** |
+| Audio | **Trim** · **Speed** · **Split** · **Fit Size**† |
 | Several videos, or several audio files | **Merge** into one file |
+
+† Needs ffmpeg. With ffmpeg, MKV, WebM and AVI get the same video tools.
 
 **OCR:** drop images, PDFs, or a mixture on OCR, choose **Searchable PDF** or
 **Text**, then Save. Recognition runs on this Mac in your supported system
 languages. Existing PDF text is preserved; scanned pages are read individually.
 Results are saved beside each original as `Name OCR.pdf` or `Name OCR.txt`.
+
+**Crop to Subject:** the viewfinder button beside Crop's size fields crops
+around what the picture is of, found by Vision, in the chosen aspect ratio.
+With several images sharing one crop, each is cropped around its own subject.
+When there's no clear subject, the crop stays as it was and the editor says so.
+
+**Still Frame:** pick a moment with the slider (or type a time) and save that
+frame as a full-size PNG or JPEG beside the video, like `Clip Frame 12.5s.png`.
+
+**Fit Size:** choose 10, 25 or 50 MB, or any size, and get a copy under it,
+for email and chat limits: video becomes H.264 MP4, smaller in picture as the
+size shrinks, and audio becomes AAC M4A. Files already under the size are
+left alone, and one too long to fit says the smallest size that works.
+
+Edits keep their file's format: a trimmed MP3 stays an MP3 and a cropped HEVC
+video stays HEVC in its own container (with ffmpeg for formats macOS can't
+write). When a format can't be kept, the saved message says what it became
+and why.
 
 Most tools open a small editor. Make your changes and press the button at the
 bottom right (or Return); a copy is saved next to the original with a suffix,

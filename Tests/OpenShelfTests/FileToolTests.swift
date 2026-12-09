@@ -30,13 +30,22 @@ struct FileToolTests {
     }
 
     @Test func mediaTools() {
-        #expect(FileTool.available(for: urls("a.mov")) == [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute])
-        #expect(FileTool.available(for: urls("a.mp3")) == [.trim, .speed, .splitMedia])
+        let none = ExternalTools(ffmpeg: nil, cwebp: nil)
+        #expect(FileTool.available(for: urls("a.mov"), tools: none) == [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute, .stillFrame])
+        #expect(FileTool.available(for: urls("a.mp3"), tools: none) == [.trim, .speed, .splitMedia])
+    }
+
+    @Test func fitSizeNeedsFFmpegAndFFprobe() {
+        let both = ExternalTools(ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), cwebp: nil, ffprobe: URL(fileURLWithPath: "/usr/bin/true"))
+        #expect(FileTool.available(for: urls("a.mov"), tools: both).last == .fitSize)
+        #expect(FileTool.available(for: urls("a.mp3", "b.m4a"), tools: both) == [.mergeMedia, .trim, .speed, .splitMedia, .fitSize])
+        #expect(!FileTool.available(for: urls("a.mov"), tools: ffmpeg).contains(.fitSize))
+        #expect(!FileTool.available(for: urls("a.jpg"), tools: both).contains(.fitSize))
     }
 
     @Test func severalMediaFilesCanBeMerged() {
         #expect(FileTool.available(for: urls("a.mov", "b.mp4")).first == .mergeMedia)
-        #expect(FileTool.available(for: urls("a.mp3", "b.m4a")) == [.mergeMedia, .trim, .speed, .splitMedia])
+        #expect(FileTool.available(for: urls("a.mp3", "b.m4a"), tools: ExternalTools(ffmpeg: nil, cwebp: nil)) == [.mergeMedia, .trim, .speed, .splitMedia])
         #expect(!FileTool.available(for: urls("a.mov", "b.mp3")).contains(.mergeMedia))
     }
 
@@ -59,10 +68,19 @@ struct FileToolTests {
 
     @Test func mediaToolsOnlyForFormatsTheMediaFrameworkEdits() {
         for name in ["a.mkv", "a.webm", "a.avi", "a.wmv", "a.flv", "a.wma"] {
-            #expect(FileTool.available(for: urls(name)).isEmpty, "\(name) should not offer tools")
-            #expect(FileTool.needsConversionForTools(urls(name)))
+            #expect(FileTool.available(for: urls(name), tools: ExternalTools()).isEmpty, "\(name) should not offer tools")
+            #expect(FileTool.needsConversionForTools(urls(name), tools: ExternalTools()))
         }
-        #expect(FileTool.available(for: urls("a.mp4", "b.mkv")).isEmpty)
+        // With ffmpeg, MKV, WebM and AVI are edited through it; WMV, FLV and WMA still convert first.
+        for name in ["a.mkv", "a.webm", "a.avi"] {
+            #expect(FileTool.available(for: urls(name), tools: ffmpeg).contains(.trim), "\(name)")
+            #expect(!FileTool.needsConversionForTools(urls(name), tools: ffmpeg))
+        }
+        for name in ["a.wmv", "a.flv", "a.wma"] {
+            #expect(FileTool.available(for: urls(name), tools: ffmpeg).isEmpty, "\(name)")
+        }
+        #expect(FileTool.available(for: urls("a.mp4", "b.mkv"), tools: ExternalTools()).isEmpty)
+        #expect(FileTool.available(for: urls("a.mp4", "b.wmv"), tools: ffmpeg).isEmpty)
         #expect(!FileTool.available(for: urls("a.ogg")).isEmpty)
         #expect(!FileTool.needsConversionForTools(urls("a.mp4")))
         #expect(!FileTool.needsConversionForTools(urls("a.jpg")))

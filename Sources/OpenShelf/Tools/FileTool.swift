@@ -29,6 +29,8 @@ enum FileTool: CaseIterable, Hashable {
     case mergeMedia
     case splitMedia
     case rotateVideo
+    case stillFrame
+    case fitSize
 
     var title: String {
         switch self {
@@ -56,6 +58,8 @@ enum FileTool: CaseIterable, Hashable {
         case .mergeMedia: "Merge"
         case .splitMedia: "Split"
         case .rotateVideo: "Rotate"
+        case .stillFrame: "Still"
+        case .fitSize: "Fit Size"
         }
     }
 
@@ -81,6 +85,8 @@ enum FileTool: CaseIterable, Hashable {
         case .mergeMedia: "arrow.triangle.merge"
         case .splitMedia: "scissors"
         case .rotateVideo: "rotate.right"
+        case .stillFrame: "photo"
+        case .fitSize: "externaldrive.badge.checkmark"
         }
     }
 
@@ -91,12 +97,18 @@ enum FileTool: CaseIterable, Hashable {
         "mp4", "mov", "m4v", "3gp", "m4a", "mp3", "wav", "aif", "aiff", "caf", "aac", "flac", "ogg", "opus",
     ]
 
+    /// Whether the media tools can edit `url`: what Apple's media framework
+    /// edits, and with ffmpeg also MKV, WebM and AVI (see `KeepFormat`).
+    static func isEditable(_ url: URL, tools: ExternalTools = .current) -> Bool {
+        editableMediaExtensions.contains(url.resolvingSymlinksInPath().pathExtension.lowercased())
+            || (tools.ffmpeg != nil && KeepFormat.isFFmpegContainer(url))
+    }
+
     /// Whether every file is audio or video the media tools can't open.
-    static func needsConversionForTools(_ urls: [URL]) -> Bool {
+    static func needsConversionForTools(_ urls: [URL], tools: ExternalTools = .current) -> Bool {
         !urls.isEmpty && urls.allSatisfy { url in
             let kind = FileKind(url: url)
-            return (kind == .video || kind == .audio)
-                && !editableMediaExtensions.contains(url.resolvingSymlinksInPath().pathExtension.lowercased())
+            return (kind == .video || kind == .audio) && !isEditable(url, tools: tools)
         }
     }
 
@@ -124,7 +136,8 @@ enum FileTool: CaseIterable, Hashable {
     }
 
     /// Tools that apply to every file in `urls`; `WheelOrdering` orders long lists for the wheel.
-    static func available(for urls: [URL]) -> [FileTool] {
+    /// - Parameter tools: Fit Size is only offered with ffmpeg and ffprobe.
+    static func available(for urls: [URL], tools: ExternalTools = .current) -> [FileTool] {
         guard !urls.isEmpty else { return [] }
         let kinds = Set(urls.map { FileKind(url: $0) })
         let combine: [FileTool] = urls.count > 1 && kinds.isSubset(of: [.image, .pdf]) ? [.combinePDF] : []
@@ -135,16 +148,17 @@ enum FileTool: CaseIterable, Hashable {
         if kinds == [.pdf] {
             return combine + [.organizePages, .splitPDF, .compressPDF, .pdfMetadata, .ocr]
         }
-        if kinds.isSubset(of: [.video, .audio]),
-           !urls.allSatisfy({ editableMediaExtensions.contains($0.resolvingSymlinksInPath().pathExtension.lowercased()) }) {
+        if kinds.isSubset(of: [.video, .audio]), !urls.allSatisfy({ isEditable($0, tools: tools) }) {
             return []
         }
         let merge: [FileTool] = urls.count > 1 ? [.mergeMedia] : []
+        // Tools only ffmpeg does.
+        let ffmpegOnly: [FileTool] = tools.ffmpeg != nil && tools.ffprobe != nil ? [.fitSize] : []
         if kinds == [.video] {
-            return merge + [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute]
+            return merge + [.trim, .speed, .cropVideo, .rotateVideo, .splitMedia, .compressVideo, .mute, .stillFrame] + ffmpegOnly
         }
         if kinds == [.audio] {
-            return merge + [.trim, .speed, .splitMedia]
+            return merge + [.trim, .speed, .splitMedia] + ffmpegOnly
         }
         return kinds.isSubset(of: [.image, .pdf]) ? combine + [.ocr] : combine
     }
