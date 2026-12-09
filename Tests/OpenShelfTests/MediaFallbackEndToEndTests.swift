@@ -15,18 +15,49 @@ struct MediaFallbackEndToEndTests {
 
     private let tools = ExternalTools(ffmpeg: Self.ffmpeg, cwebp: nil, ffprobe: Self.ffprobe)
 
-    /// Made once, then copied into a folder of its own for each test.
+    /// Made once per test run, in a folder only this run uses, then copied
+    /// into a folder of its own for each test.
     static let fixtures: URL? = try? makeFixtures()
 
+    private static let fixturesPrefix = "openshelf-fallback-fixtures-"
+
     private static func makeFixtures() throws -> URL {
-        // Tests can't clean up after a whole suite, so clear out earlier runs' fixtures.
         let temporary = FileManager.default.temporaryDirectory
-        let prefix = "openshelf-fallback-fixtures-"
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: temporary.path)) ?? [] where name.hasPrefix(prefix) {
-            try? FileManager.default.removeItem(at: temporary.appendingPathComponent(name))
-        }
-        let folder = temporary.appendingPathComponent(prefix + UUID().uuidString, isDirectory: true)
+        removeAbandonedFixtures(in: temporary)
+        let folder = temporary.appendingPathComponent(fixturesPrefix + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        do {
+            try writeFixtures(into: folder)
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
+        // Tests can't clean up after a whole suite, so this run's fixtures go
+        // when the test process exits.
+        atexit {
+            if let folder = MediaFallbackEndToEndTests.fixtures {
+                try? FileManager.default.removeItem(at: folder)
+            }
+        }
+        return folder
+    }
+
+    /// Removes fixtures left by runs that crashed or were killed before they
+    /// could clean up. Only day-old ones: a newer folder may belong to a run
+    /// going on right now (a CI retry, another worktree on the same Mac).
+    private static func removeAbandonedFixtures(in temporary: URL) {
+        let manager = FileManager.default
+        let dayAgo = Date().addingTimeInterval(-24 * 60 * 60)
+        for name in (try? manager.contentsOfDirectory(atPath: temporary.path)) ?? [] where name.hasPrefix(fixturesPrefix) {
+            let folder = temporary.appendingPathComponent(name, isDirectory: true)
+            guard let modified = try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                  modified < dayAgo
+            else { continue }
+            try? manager.removeItem(at: folder)
+        }
+    }
+
+    private static func writeFixtures(into folder: URL) throws {
         func path(_ name: String) -> String { folder.appendingPathComponent(name).path }
         let picture: [String] = ["-f", "lavfi", "-i", "testsrc=duration=3:size=320x240:rate=25"]
         let tone: [String] = ["-f", "lavfi", "-i", "sine=frequency=440:duration=3:sample_rate=48000"]
@@ -49,7 +80,6 @@ struct MediaFallbackEndToEndTests {
         try run(ffmpeg, busy + [path("busy-native.mp4")])
         // A real MP4, to compare with what AVFoundation does.
         try run(ffmpeg, picture + tone + h264 + ["-c:a", "aac", path("native.mp4")])
-        return folder
     }
 
     private static func run(_ tool: URL, _ arguments: [String]) throws {
@@ -76,6 +106,19 @@ struct MediaFallbackEndToEndTests {
 
     private func contents(of folder: URL) -> [String] {
         ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted()
+    }
+
+    /// Waits for `folder` to hold just `expected`. A cancelled export's
+    /// partial files are swept when it ends and again two seconds later
+    /// (`discardPartial`), which a busy Mac can run late; `timeout` only
+    /// bounds a sweep that never comes.
+    private func expectContents(of folder: URL, toSettleAt expected: [String], timeout: Duration = .seconds(30)) async {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while contents(of: folder) != expected, clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(contents(of: folder) == expected)
     }
 
     private func isNear(_ value: Double, _ expected: Double, within tolerance: Double = 0.2) -> Bool {
@@ -338,17 +381,30 @@ struct MediaFallbackEndToEndTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let progress = ProgressLog()
         let tools = tools
+        let clock = ContinuousClock()
+        let startedAt = clock.now
         let task = Task {
             try await MediaTools.changeSpeed(files[0], rate: 0.5, keepsPitch: true, tools: tools) { progress.add($0) }
         }
         try await progress.waitForWork()
+        let done = progress.highest
+        let workedFor = clock.now - startedAt
         task.cancel()
-        let cancelledAt = Date()
+        let cancelledAt = clock.now
         await #expect(throws: CancellationError.self) { _ = try await task.value }
-        #expect(Date().timeIntervalSince(cancelledAt) < 3)
-        // Long enough for `discardPartial`'s second sweep.
-        try await Task.sleep(for: .seconds(2.5))
-        #expect(contents(of: folder) == ["busy.mp4"])
+        let stoppedAfter = clock.now - cancelledAt
+        // Stopping must be quicker than finishing. The job's own pace so far
+        // says how busy the Mac is: at that rate the rest of it would take
+        // `remaining`, so a job that ignored the cancel would take about twice
+        // the bound, however loaded the Mac. (ffmpeg flushes its encoder when
+        // told to stop, so stopping slows down with the Mac too: 2.5–5s
+        // against 18–110s still to go, with three runs and eight busy loops
+        // on eight cores.) An idle Mac still gets 3s.
+        if done > 0 {
+            let remaining = workedFor * ((1 - min(done, 1)) / done)
+            #expect(stoppedAfter < max(.seconds(3), remaining / 2), "stopped after \(stoppedAfter); \(Int(done * 100))% done in \(workedFor)")
+        }
+        await expectContents(of: folder, toSettleAt: ["busy.mp4"])
     }
 
     @Test(.enabled(if: MediaFallbackEndToEndTests.hasFFmpeg))
@@ -369,9 +425,9 @@ struct MediaFallbackEndToEndTests {
         try await progress.waitForWork()
         task.cancel()
         await #expect(throws: CancellationError.self) { _ = try await task.value }
-        try await Task.sleep(for: .seconds(2.5))
+        // The fallback would have run before the task ended.
         #expect(!FileManager.default.fileExists(atPath: marker.path))
-        #expect(contents(of: folder) == ["busy-native.mp4", "ffmpeg"])
+        await expectContents(of: folder, toSettleAt: ["busy-native.mp4", "ffmpeg"])
     }
 
     @Test(.enabled(if: MediaFallbackEndToEndTests.hasFFmpeg))
@@ -495,8 +551,16 @@ final class ProgressLog: @unchecked Sendable {
         lock.withLock { values.last }
     }
 
+    /// The furthest reported so far, or 0.
+    var highest: Double {
+        lock.withLock { values.max() ?? 0 }
+    }
+
     /// Waits until some progress has been reported, so a cancel lands mid-way.
-    func waitForWork(timeout: Duration = .seconds(20)) async throws {
+    /// It returns as soon as there is; `timeout` only stops a job that never
+    /// gets going from hanging the run, so it's generous enough for a Mac
+    /// busy with other builds and tests.
+    func waitForWork(timeout: Duration = .seconds(120)) async throws {
         let clock = ContinuousClock()
         let deadline = clock.now + timeout
         while lock.withLock({ !values.contains { $0 > 0.01 } }) {
