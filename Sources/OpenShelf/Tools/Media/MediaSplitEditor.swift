@@ -200,7 +200,7 @@ struct MediaSplitEditor: View {
         }
         let jobs = models.map { ($0.url, $0.segments) }.filter { $0.1.count >= 2 }
         let outcome = SaveOutcome(saved: [], unchanged: models.count - jobs.count, savedLabel: "saved", unchangedLabel: "not split")
-        batch.start(jobs.count, outcome: outcome, actions: actions) { index, progress in
+        batch.start(jobs.count, outcome: outcome, editing: jobs.map(\.0), actions: actions) { index, progress in
             try await MediaTools.split(jobs[index].0, into: jobs[index].1) { fraction, _ in progress(fraction) }
         }
     }
@@ -323,7 +323,7 @@ final class SplitModel {
                         self?.progressDetail = "Exporting part \(part) of \(segments.count)…"
                     }
                 }
-                actions.saved(outputs)
+                actions.saved(outputs, editing: [url])
             } catch is CancellationError {
                 self?.exportProgress = nil
             } catch {

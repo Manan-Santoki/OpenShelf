@@ -67,8 +67,9 @@ enum SettingsTab: String, CaseIterable, Sendable {
         case .wheels:
             Preferences.shared.conflictingWheels.map(\.title).sorted()
         case .output:
-            // The custom bitrate's row comes and goes.
-            [Preferences.shared.output.video.quality == .custom ? "custom" : ""]
+            // The custom bitrate's or CRF's row comes and goes, and the CRF
+            // row says when ffmpeg is missing.
+            Self.outputSignature(quality: Preferences.shared.output.video.quality, hasFFmpeg: ToolInstaller.shared.tools.ffmpeg != nil)
         case .extraFormats:
             ExtraTool.allCases.map { ExtraFormatsPane.layout(of: $0, installer: .shared) }
                 + ["typesetter \(ToolInstaller.shared.tools.pdfEngine != nil)"]
@@ -80,6 +81,18 @@ enum SettingsTab: String, CaseIterable, Sendable {
             }
         case .general, .updates:
             []
+        }
+    }
+}
+
+extension SettingsTab {
+    /// What changes the Output pane's height: a row under Quality for a
+    /// custom bitrate or a CRF, and a line under the CRF when ffmpeg is missing.
+    static func outputSignature(quality: OutputSettings.Video.Quality, hasFFmpeg: Bool) -> [String] {
+        switch quality {
+        case .custom: ["extra row"]
+        case .crf: hasFFmpeg ? ["extra row"] : ["extra row", "needs ffmpeg"]
+        default: [""]
         }
     }
 }

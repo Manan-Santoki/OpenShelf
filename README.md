@@ -35,7 +35,7 @@ the file on a wedge and it's done, saved right next to the original.
 - **⇧⌥ Tools wheel:** for images — Crop, Resize, Remove Background, Add
   Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR; for PDFs —
   Combine, Pages, Split, Compress, Metadata, OCR; for video and audio — Trim,
-  Speed, Crop, Rotate, Split, Merge, Compress, Mute
+  Speed, Crop, Rotate, Split, Merge, Compress, Fit Size, Mute, Still Frame
 - **⌃ Actions wheel:** Shelf · Add to Shelf · AirDrop · Copy · Move · Copy Path · Terminal
 - **Shelves:** stacked preview, expandable grid/list, multi-select, drag out to
   any app, Quick Look (Space), dock to the left/right screen edge, multiple shelves
@@ -101,7 +101,8 @@ PDF, crop with the Tools wheel, split a PDF, trim a video, put files on a
 shelf, open a wheel without dragging, and choose a conversion's settings.
 Skip any step or the whole tour; pick it up again from the menu bar (**Take
 the Tour…**) or Settings → General, where **Start Over** begins afresh. Your
-own files are never touched, and the practice folder can be removed at the end.
+own files are never touched. When you close the tour the practice files are
+cleared away; if you made something from them, it asks first.
 
 Everything starts with a drag. Press on a file in Finder, on the Desktop, or in
 any app that lets you drag files (a photo in Photos, a Mail attachment, an
@@ -136,6 +137,15 @@ first time. Change or turn off the shortcut in Settings → Wheels.
 **Quick keyboard choices:** hold **⌘ Command** to show each wedge's number,
 then press that number to run it. **⌘0** turns More or Back. Numbering starts
 again on each page; **⌘⌥number** opens conversion settings where available.
+
+**Search:** in a wheel opened with ⌃⌥Space, type to narrow the wedges. A
+search bar replaces the label above the wheel, and the matches from every page
+of the Convert, Tools and Actions wheels become the wedges, best first: "do"
+finds DOCX, "jpeg" finds JPG. Pick one with the arrow keys and Return, a click
+or ⌘ and its number. **⌘F** selects the query so the next letter replaces it.
+**Backspace** to empty or **Esc** puts the wheel back as it was; a second
+**Esc** closes it. A wheel doesn't search while you're still dragging; once
+files are dropped on More or Back and it stays open, you can type there too.
 
 Tip: on a trackpad, press the key *after* the drag has started. Holding ⌃
 before you click turns the click into a right-click.
@@ -199,7 +209,8 @@ down too (or libreoffice.org is), and you have Homebrew, **Install with
 Homebrew** runs `brew install` for you. Copies from Homebrew (`brew install ffmpeg`,
 `brew install --cask libreoffice`) are used too and take precedence. Without
 them those wedges are hidden, and dragging a file only they can open (an MKV,
-a PowerPoint deck) says which one it needs. GIFs from video are made without
+a PowerPoint deck) says which one it needs. With ffmpeg, MKV, WebM and AVI
+also get the Tools wheel, and Fit Size appears for video and audio. GIFs from video are made without
 ffmpeg, though it makes slightly cleaner ones when installed.
 
 #### Markdown and Word documents
@@ -273,13 +284,20 @@ Out of the box, every conversion picks its own encoding. To choose instead,
 open **Settings → Output**:
 
 - **Video** (MP4, MOV, MKV, WebM, AVI, WMV): the codec (H.264 or HEVC, for
-  MP4, MOV and MKV), the quality (Best, Balanced, Smaller, or a custom bitrate
-  in Mb/s) and the largest size (4K, 1080p, 720p or 480p; videos are never
-  enlarged and keep their shape). HDR videos stay HEVC to keep their colours.
+  MP4, MOV and MKV), the quality (Best, Balanced, Smaller, a constant quality
+  (CRF 15–35), or a custom bitrate in Mb/s) and the largest size (4K, 1080p,
+  720p or 480p; videos are never enlarged and keep their shape). HDR videos
+  stay HEVC to keep their colours. Constant quality spends what each scene
+  needs rather than a fixed bitrate, often making much smaller files (for
+  example CRF 22 with HEVC). It needs ffmpeg, which then encodes MP4 and MOV
+  too (x264 or x265, as macOS's own encoders have no CRF); it applies to MP4,
+  MOV and MKV, while WebM, AVI and WMV keep their Automatic quality.
 - **Audio:** a fixed bitrate, 96–320 kb/s, for MP3, M4A, OGG, Opus and WMA and
   for the sound in converted videos. Automatic follows the original's quality.
-- **Images:** the quality of JPEG, HEIC, AVIF and WebP, and whether the
-  camera, date and location are kept.
+- **Images:** a quality for each of JPEG, HEIC, AVIF and WebP (say HEIC 98%,
+  JPEG 90%, WebP 75%), chosen from the Quality menu's submenus, and whether
+  the camera, date and location are kept. PDF pages saved as JPEG follow
+  JPEG's quality.
 - **GIFs from videos:** the width (480, 720 or 1080 px, or the video's own up
   to 1920) and the frame rate (10–24 fps).
 
@@ -297,17 +315,37 @@ WAV, ZIP, …) convert right away.
 
 | Drag a… | Tools |
 |---|---|
-| Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
+| Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
 | Several images or PDFs | **Combine** into one PDF |
 | PDF | **Pages** (reorder, rotate, delete) · **Split** · **Compress** · **Metadata** · **OCR** |
-| Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Mute** |
-| Audio | **Trim** · **Speed** · **Split** |
+| Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** |
+| Audio | **Trim** · **Speed** · **Split** · **Fit Size**† |
 | Several videos, or several audio files | **Merge** into one file |
+
+† Needs ffmpeg. With ffmpeg, MKV, WebM and AVI get the same video tools.
 
 **OCR:** drop images, PDFs, or a mixture on OCR, choose **Searchable PDF** or
 **Text**, then Save. Recognition runs on this Mac in your supported system
 languages. Existing PDF text is preserved; scanned pages are read individually.
 Results are saved beside each original as `Name OCR.pdf` or `Name OCR.txt`.
+
+**Crop to Subject:** the viewfinder button beside Crop's size fields crops
+around what the picture is of, found by Vision, in the chosen aspect ratio.
+With several images sharing one crop, each is cropped around its own subject.
+When there's no clear subject, the crop stays as it was and the editor says so.
+
+**Still Frame:** pick a moment with the slider (or type a time) and save that
+frame as a full-size PNG or JPEG beside the video, like `Clip Frame 12.5s.png`.
+
+**Fit Size:** choose 10, 25 or 50 MB, or any size, and get a copy under it,
+for email and chat limits: video becomes H.264 MP4, smaller in picture as the
+size shrinks, and audio becomes AAC M4A. Files already under the size are
+left alone, and one too long to fit says the smallest size that works.
+
+Edits keep their file's format: a trimmed MP3 stays an MP3 and a cropped HEVC
+video stays HEVC in its own container (with ffmpeg for formats macOS can't
+write). When a format can't be kept, the saved message says what it became
+and why.
 
 Most tools open a small editor. Make your changes and press the button at the
 bottom right (or Return); a copy is saved next to the original with a suffix,
@@ -424,8 +462,11 @@ tab you used last:
   take the tour again or start it over (also in the menu as **Take the
   Tour…**). With the icon hidden, open OpenShelf again from Finder or
   Spotlight to get back to Settings
-- **Wheels:** the keys that open each wheel while dragging, and the shortcut
-  for Finder or shelf selections
+- **Wheels:** the keys that open each wheel while dragging, the shortcut
+  for Finder or shelf selections, and which formats the Convert wheel shows
+  for each kind of file (untick AVIF for images, say). ZIP always stays, a
+  wheel always keeps at least one conversion, and Shortcuts and watched
+  folders still convert to hidden formats
 - **Shelves:** remove files from a shelf after dragging them out, restore
   shelves at launch, hide docked shelves at the screen edge, add conversion
   results back to the shelf, and [watched folders](#watched-folders)
@@ -440,7 +481,7 @@ bar's overflow on macOS 27), open OpenShelf again from Finder or Spotlight and
 Settings opens. Pressing the wheel shortcut (⌃⌥Space) twice with no files
 selected does the same.
 
-ffmpeg and ffprobe that OpenShelf installs live in
+ffmpeg, ffprobe and Pandoc that OpenShelf installs live in
 `~/Library/Application Support/OpenShelf/Tools`; LibreOffice goes to
 `~/Applications`. Remove in Settings deletes them (LibreOffice goes to the
 Trash). They aren't updated automatically: OpenShelf only goes online for them
@@ -500,7 +541,7 @@ Sources/OpenShelf/
   DragDetection/  system-wide drag + modifier detection
   Wheel/          wheel items, geometry, overlay panel, SwiftUI rendering
   Convert/        format catalog, converters, progress runner
-  Install/        downloading, checking and installing ffmpeg and LibreOffice
+  Install/        downloading, checking and installing ffmpeg, LibreOffice and Pandoc
   Tools/          tool list, launcher, editor window host
   Tools/Editors/  image editors (crop, add background, annotate, …)
   Tools/PDF/      PDF tools (combine, pages, split, compress, metadata)
@@ -510,6 +551,7 @@ Sources/OpenShelf/
   Intents/        Shortcuts and Spotlight actions (App Intents)
   Support/        file actions, Quick Look
   Settings/       settings window
+  Tour/           guided tour window, steps and practice files
   WatchedFolders/ folders watched for new files, and what to do with them
 ```
 
@@ -547,12 +589,13 @@ Installed copies find updates through Sparkle, which reads
 only installs updates signed with the project's EdDSA key (the
 `SPARKLE_PRIVATE_KEY` secret; the public key is `SUPublicEDKey` in
 `Support/Info.plist`). The feed is kept apart from GitHub's "latest release" so
-Windows releases in this repository can't affect it; each release still
-attaches `appcast.xml` for copies from 1.9.0 and earlier. The workflow also
-updates the Homebrew cask in
+the Windows pre-releases (`win-v…` tags) on this repository's Releases page
+can't affect it; each release still attaches `appcast.xml` for copies from
+1.9.0 and earlier. The workflow also updates the Homebrew cask in
 [Manan-Santoki/homebrew-tap](https://github.com/Manan-Santoki/homebrew-tap)
 (template: `Casks/openshelf.rb`). The **CI** workflow builds and tests every
-push and pull request.
+push to `main` and every pull request, except ones that only change docs
+(Markdown, `docs/` or the license).
 
 Repository secrets used by the Release workflow:
 

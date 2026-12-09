@@ -18,6 +18,10 @@ struct SaveOutcome: Equatable {
     /// The folder the files were saved to when it isn't the originals' own,
     /// e.g. "Desktop" for photos dragged from Photos: "Saved", "to Desktop".
     var folderName: String?
+    /// Why an edit couldn't keep its file's format, e.g. "Saved as M4A: MP3
+    /// needs ffmpeg" (see `KeepFormat.note`). Shown whenever anything was
+    /// saved, in place of the file name or `detail`.
+    var formatNote: String? = nil
 
     /// Whether anything was written, so the editor can close.
     var savedAnything: Bool { !saved.isEmpty }
@@ -35,6 +39,7 @@ struct SaveOutcome: Equatable {
             return unchanged == 1 ? reason : "All \(unchanged) \(unchangedLabel)"
         }
         if let folderName, unchanged == 0 { return "to \(folderName)" }
+        if let formatNote { return formatNote }
         if saved.count == 1 { return saved[0].lastPathComponent }
         return unchanged > 0 ? nil : detail
     }

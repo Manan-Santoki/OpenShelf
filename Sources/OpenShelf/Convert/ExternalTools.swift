@@ -174,7 +174,7 @@ struct ToolLocations: Sendable {
 
 /// Tools OpenShelf downloaded itself (see `ToolInstaller`).
 enum ManagedTools {
-    /// ~/Library/Application Support/OpenShelf/Tools, for ffmpeg and ffprobe.
+    /// ~/Library/Application Support/OpenShelf/Tools, for ffmpeg, ffprobe and Pandoc.
     static var directory: URL {
         support.appendingPathComponent("OpenShelf/Tools", isDirectory: true)
     }

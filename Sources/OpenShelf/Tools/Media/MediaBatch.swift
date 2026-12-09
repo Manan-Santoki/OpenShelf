@@ -20,10 +20,12 @@ enum MediaBatch {
     }
 
     /// Runs `export` for each of `count` files in turn, adding what each
-    /// writes to `outcome`. Stops at the first error.
+    /// writes to `outcome`. Stops at the first error. With `sources` (one per
+    /// export), the outcome says when an edit couldn't keep a file's format.
     static func run(
         _ count: Int,
         into outcome: SaveOutcome,
+        sources: [URL]? = nil,
         progress: @escaping @Sendable (_ fraction: Double, _ index: Int) -> Void,
         export: (_ index: Int, _ progress: @escaping @Sendable (Double) -> Void) async throws -> [URL]
     ) async throws -> SaveOutcome {
@@ -31,8 +33,12 @@ enum MediaBatch {
         for index in 0..<count {
             try Task.checkCancellation()
             progress(overall(0, index: index, count: count), index)
-            outcome.saved += try await export(index) { fraction in
+            let outputs = try await export(index) { fraction in
                 progress(overall(fraction, index: index, count: count), index)
+            }
+            outcome.saved += outputs
+            if outcome.formatNote == nil, let sources, sources.indices.contains(index), let first = outputs.first {
+                outcome.formatNote = KeepFormat.note(source: sources[index], output: first)
             }
         }
         return outcome
@@ -49,17 +55,19 @@ final class MediaBatchExport {
     @ObservationIgnored private var task: Task<Void, Never>?
 
     /// Exports `count` files with `export`; `outcome` already counts the
-    /// files left alone and names what happened to the rest.
+    /// files left alone and names what happened to the rest. `sources`, for
+    /// edits, are the files exported, to say when one's format changed.
     func start(
         _ count: Int,
         outcome: SaveOutcome,
+        editing sources: [URL]? = nil,
         actions: EditorActions,
         export: @escaping @Sendable (_ index: Int, _ progress: @escaping @Sendable (Double) -> Void) async throws -> [URL]
     ) {
         progress = 0
         task = Task { [weak self] in
             do {
-                let result = try await MediaBatch.run(count, into: outcome, progress: { fraction, index in
+                let result = try await MediaBatch.run(count, into: outcome, sources: sources, progress: { fraction, index in
                     Task { @MainActor in
                         // Late reports mustn't bring back a finished progress bar.
                         guard self?.progress != nil else { return }

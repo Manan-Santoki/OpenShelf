@@ -58,6 +58,43 @@ selection, multiple shelf references, and Shift-selection after moving an anchor
   Command reveals numbered wedges, Command-number runs one, Command-0 pages.
   Adapted to preserve 1.4.0’s Option-to-configure behavior using event modifiers;
   unrelated Command shortcuts and plain number keys pass through.
+  (Since wheel search, a plain number starts a search instead.)
+- **Wheel search and labels** — David NeSmith’s later fork commits, see below.
+
+## "Recommended next" media and image features applied
+
+Ported on 2026-12-09 onto `main` at 680e28f (after 1.10.0), on the branch
+`port/fork-media-features`. All six commits port; each is an adaptation, not
+a plain cherry-pick, because upstream's editors now take several files and
+the fork's Reverse, Mono, Loudness, Volume, Grayscale, Frame Rate and
+Metadata tools (which the keep-format commits also touch) aren't here. Each
+port keeps **David NeSmith** as its Git author and names its source commit.
+
+| Source commit | Feature | Adaptation here |
+| --- | --- | --- |
+| [b97e541](https://github.com/djnesmith/OpenShelf/commit/b97e5415eec9aa1ab7b9556262c9e35efb5b1eaa) | Still Frame: save the frame at a chosen moment as a full-size PNG or JPEG. | Batch editor (filmstrip, each video its own moment or Same for all); a time field beside the slider; times past a shorter video's end take its last frame; JPEGs named `.jpg`. Tests add the ffmpeg fallback. |
+| [83e530c](https://github.com/djnesmith/OpenShelf/commit/83e530c962a579f5ff03e26363d738c2b918318d) | Fit Size: a video or audio copy under 10/25/50 MB or any size. | Uses the shared batch export: files already under the size are counted as left alone instead of stopping the batch. The written copy is measured, made again aiming lower when it overshoots, and never saved over the size. Silent video gives all bits to the picture. Needs ffprobe as well as ffmpeg; `FileTool.available` takes the tools so wheel tests don't depend on the Mac. |
+| [b9382f1](https://github.com/djnesmith/OpenShelf/commit/b9382f1a174d7231fbfdb65144e9520d49fe6288) | Crop to Subject in the Crop editor. | With Same for all, each image is cropped around its own subject and Same for all turns off. Objectness saliency first, attention saliency only when focused (attention alone covers most of a plain picture). No clear subject: crop unchanged, with a status line, rather than an error. Vision off the main thread. |
+| [74466c7](https://github.com/djnesmith/OpenShelf/commit/74466c79b3f89382d2da1ac8d517622f8297b58c) | Keep an audio file's format when editing (Trim, Split, Speed). | Without the fork-only filters. Lossy sound kept in its own format is cut by stream copy first (ffmpeg's built-in Vorbis encoder crashed on a cut Ogg). The toast note is shortened to one line and shown for single files too (`SaveOutcome.formatNote`); batch editors pass their sources. |
+| [f67fca7](https://github.com/djnesmith/OpenShelf/commit/f67fca74a5775248dea408bb51e46a0974cfc5d2) | Keep a video's container and codecs (HEVC, ProRes profile, MPEG-4, sound codecs). | Without the fork-only filters; Mute is tested instead; shorter codec note. |
+| [258b3e3](https://github.com/djnesmith/OpenShelf/commit/258b3e34e5d418426eaa1bd35bf459e6d39ac400) | Edit MKV, WebM and AVI through ffmpeg, keeping their format. | Without the fork-only filters; tests add Split, Compress, Fit Size and Merge on these files. |
+
+Before the keep-format commits, a local commit recorded which format each
+existing edit saved (`EditOutputFormatTests`); the keep-format commits then
+changed only the two expectations they mean to change (MP3 edits stay MP3,
+a cropped HEVC stays HEVC).
+
+### Local validation of the media batch
+
+- `swift test` with Xcode: **728 tests in 145 suites passed** (twice in a
+  row), with 20 conditional skips. ffmpeg 8 from Homebrew ran every media
+  end-to-end test, including MKV/WebM/AVI edits, ProRes HQ profiles, Fit Size
+  under 1 MB and 200 KB, and the editors' loading of ffmpeg-only files.
+- `OPENSHELF_TOOL_TESTS=1 swift test`: 728 passed with 17 skips. One run
+  out of two had `cancellingTheFallbackStopsAndLeavesNothing` miss its
+  3-second cancel window while calibre and whisper.cpp kept the cores busy,
+  the timing interference that makes those tests opt-in; it passed on rerun.
+- Not checked here: the editors' look and behaviour in the running app.
 
 ## Commit-by-commit disposition
 
@@ -68,7 +105,7 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | --- | --- | --- | --- |
 | [28bb48c](https://github.com/djnesmith/OpenShelf/commit/28bb48ca20460f3712d1a88b0251d7ac624e993c) | David NeSmith | Remove Sparkle in-app updates | Do not port: removes upstream’s signed update mechanism to suit a fork. |
 | [f036332](https://github.com/djnesmith/OpenShelf/commit/f0363323fc99d17b0b4934fd4b8bde68f81c72eb) | David NeSmith | Sign with David's Apple Development identity | Do not port: personal signing identity and bundle identifier. |
-| [b97e541](https://github.com/djnesmith/OpenShelf/commit/b97e5415eec9aa1ab7b9556262c9e35efb5b1eaa) | David NeSmith | Save a still frame from a video | Recommended next: still frame; temporary-image decoding fix is already included here. |
+| [b97e541](https://github.com/djnesmith/OpenShelf/commit/b97e5415eec9aa1ab7b9556262c9e35efb5b1eaa) | David NeSmith | Save a still frame from a video | Applied: Still Frame, as a batch editor with a time field. |
 | [e92b999](https://github.com/djnesmith/OpenShelf/commit/e92b9992f2c16f587cac2449958519d0d8b81502) | David NeSmith | Reverse video and audio | Candidate: additive feature; requires its own integration and regression testing. |
 | [8e3ee6c](https://github.com/djnesmith/OpenShelf/commit/8e3ee6c7f78b08687be9e3fd8b0169bb35f5fa60) | David NeSmith | Strip metadata from video and audio | Candidate: additive feature; requires its own integration and regression testing. |
 | [56220fa](https://github.com/djnesmith/OpenShelf/commit/56220fa04cf4ffed229487e74e4e7174ebe5e4cd) | David NeSmith | Mix audio down to mono | Candidate: additive feature; requires its own integration and regression testing. |
@@ -80,10 +117,10 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [18c4a86](https://github.com/djnesmith/OpenShelf/commit/18c4a869b535cf4572755f31756b8f110cf3e0e6) | David NeSmith | Make video and audio louder or quieter | Candidate: additive feature; requires its own integration and regression testing. |
 | [d0b71b4](https://github.com/djnesmith/OpenShelf/commit/d0b71b466e266074a6ec1d0fa72664b0a7357f28) | David NeSmith | Recognise text in images and scanned PDFs | Applied with PDF ownership, per-page rendering, cancellation and rotation tests. |
 | [9314e81](https://github.com/djnesmith/OpenShelf/commit/9314e81593284a43bfcf9c8b6c87081e3a86ed3b) | David NeSmith | Transcribe audio and video on this Mac | Candidate: on-device transcription; depends on recognizer availability, permissions and language support. |
-| [83e530c](https://github.com/djnesmith/OpenShelf/commit/83e530c962a579f5ff03e26363d738c2b918318d) | David NeSmith | Fit video and audio under a size | Recommended next: fit media under a target size; needs ffmpeg and end-to-end output-size checks. |
+| [83e530c](https://github.com/djnesmith/OpenShelf/commit/83e530c962a579f5ff03e26363d738c2b918318d) | David NeSmith | Fit video and audio under a size | Applied: Fit Size, with the written size checked and one lower retry. |
 | [ebe700d](https://github.com/djnesmith/OpenShelf/commit/ebe700d9429565cf3c9bc7f5882ad276a7679bb6) | David NeSmith | Compress audio at a chosen bitrate | Candidate: additive feature; requires its own integration and regression testing. |
 | [f6ab6eb](https://github.com/djnesmith/OpenShelf/commit/f6ab6eb738e3faa3d166188f77b46253870a4e9f) | David NeSmith | Save chosen PDF pages as images at a chosen resolution | Candidate: additive feature; requires its own integration and regression testing. |
-| [b9382f1](https://github.com/djnesmith/OpenShelf/commit/b9382f1a174d7231fbfdb65144e9520d49fe6288) | David NeSmith | Crop to the subject Vision finds | Recommended next: crop to subject; integrate with current batch crop state. |
+| [b9382f1](https://github.com/djnesmith/OpenShelf/commit/b9382f1a174d7231fbfdb65144e9520d49fe6288) | David NeSmith | Crop to the subject Vision finds | Applied: Crop to Subject, per image in a batch; says when there is no clear subject. |
 | [cc96f17](https://github.com/djnesmith/OpenShelf/commit/cc96f1751e2d8211e56f8ad78ee09942b9eb9482) | David NeSmith | Change a video's frame rate | Candidate: additive feature; requires its own integration and regression testing. |
 | [e684f12](https://github.com/djnesmith/OpenShelf/commit/e684f12857ccd37dbcf75da8208a486fd9f88c0e) | David NeSmith | Set how many times a GIF plays | Candidate: additive feature; requires its own integration and regression testing. |
 | [0b6f8df](https://github.com/djnesmith/OpenShelf/commit/0b6f8dff3422b8e84a2865606f8d63441f8f6695) | David NeSmith | Make icons, and animated PNGs from GIFs and video | Candidate: additive feature; requires its own integration and regression testing. |
@@ -98,11 +135,11 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [e24bfd8](https://github.com/djnesmith/OpenShelf/commit/e24bfd87fb0639f6b7bda96d7328a8e938b32d7c) | David NeSmith | Give every child process a minimal environment | Applied/adapted in this working tree; original author credited below. |
 | [755a174](https://github.com/djnesmith/OpenShelf/commit/755a1743bea87c76ca189c38c805825258df02a9) | David NeSmith | Open new shelves expanded | Preference change: expanded shelves by default, rather than a bug fix. |
 | [45756ef](https://github.com/djnesmith/OpenShelf/commit/45756efd6e31a547596f4cc9e419b2affb2d7751) | David NeSmith | Hide Shelves, and Show Shelves to bring them back | Candidate: toggle visibility of all shelves; test edge docking and persistence. |
-| [74466c7](https://github.com/djnesmith/OpenShelf/commit/74466c79b3f89382d2da1ac8d517622f8297b58c) | David NeSmith | Keep an audio file's format when editing it | Recommended next: preserve audio format; spans media routing, encoders and save notices. |
-| [f67fca7](https://github.com/djnesmith/OpenShelf/commit/f67fca74a5775248dea408bb51e46a0974cfc5d2) | David NeSmith | Keep a video's container and codecs when editing it | Recommended next: preserve video container/codecs; depends on audio preservation. |
+| [74466c7](https://github.com/djnesmith/OpenShelf/commit/74466c79b3f89382d2da1ac8d517622f8297b58c) | David NeSmith | Keep an audio file's format when editing it | Applied to Trim, Split and Speed; lossy cuts copied; fork-only filters left out. |
+| [f67fca7](https://github.com/djnesmith/OpenShelf/commit/f67fca74a5775248dea408bb51e46a0974cfc5d2) | David NeSmith | Keep a video's container and codecs when editing it | Applied to Trim, Split, Speed, Crop, Rotate and Mute; fork-only filters left out. |
 | [b7f0f32](https://github.com/djnesmith/OpenShelf/commit/b7f0f32311119fd16de0dbb65f228639c691ac9f) | David NeSmith | Read ffmpeg's frames before deleting them | Applied/adapted in this working tree; original author credited below. |
 | [ab60495](https://github.com/djnesmith/OpenShelf/commit/ab604956ad1ff0d5665ab013ed1edc5191a01680) | David NeSmith | Drop ffmpeg progress that arrives after the job ends | Applied/adapted in this working tree; original author credited below. |
-| [258b3e3](https://github.com/djnesmith/OpenShelf/commit/258b3e34e5d418426eaa1bd35bf459e6d39ac400) | David NeSmith | Edit MKV, WebM and AVI with ffmpeg, keeping their format | Recommended next: native editing of MKV/WebM/AVI through ffmpeg; depends on KeepFormat. |
+| [258b3e3](https://github.com/djnesmith/OpenShelf/commit/258b3e34e5d418426eaa1bd35bf459e6d39ac400) | David NeSmith | Edit MKV, WebM and AVI with ffmpeg, keeping their format | Applied: MKV, WebM and AVI get the Tools wheel with ffmpeg. |
 | [e543433](https://github.com/djnesmith/OpenShelf/commit/e543433af1759c31da26233778e32368ea285a08) | David NeSmith | Run keyboard-wheel wedges with ⌘ and a number | Applied with paging, pass-through and Option-to-configure integration tests. |
 | [aaf2e3f](https://github.com/djnesmith/OpenShelf/commit/aaf2e3f3278a774eb31df760613a9d6454a21494) | David NeSmith | Convert EDN to and from JSON and YAML with jet | Candidate: additive feature; requires its own integration and regression testing. |
 | [4fb8b48](https://github.com/djnesmith/OpenShelf/commit/4fb8b4864acae4355ae6e2908fea8b7daf9ddc34) | David NeSmith | Open folders in iTerm2 when it's installed | Candidate: iTerm preference; consider whether automatic app selection fits upstream. |
@@ -120,6 +157,17 @@ Remaining feature candidates are separate from the applied fixes and features ab
 | [3044e8d](https://github.com/djnesmith/OpenShelf/commit/3044e8dfe011a956e1e039e037cdff7640de2d44) | David NeSmith | Fit the Export sheet's formats and codecs | Defer: fixes clipping in the fork-only Export editor; bring with that feature. |
 | [2909710](https://github.com/djnesmith/OpenShelf/commit/2909710bfe91e6ae00e63b67d01c704feefb81b9) | David NeSmith | Merge upstream 1.4.0: output settings, and editing several files at once | Reference only: upstream merge; retain our batch editors and output settings. |
 | [ab6afde](https://github.com/djnesmith/OpenShelf/commit/ab6afde1a1f17f4aa9d5d7fd11e320d23f84dae8) | David NeSmith | Fit the Add Background swatches in their window | Applied/adapted in this working tree; original author credited below. |
+
+## Later fork commits applied
+
+Fork commits from after this review’s fork base, ported on 2026-12-09 with
+`git cherry-pick`, so **David NeSmith <git@ajdn.org>** remains the author.
+
+| Commit | Change | Adaptation here |
+| --- | --- | --- |
+| [3c6eae9](https://github.com/djnesmith/OpenShelf/commit/3c6eae9f25842e315ac5a6aa35dace3bf36894b0) | Search on the wheel: type to narrow the wedges. | Keyboard wheels only; searches every page of Convert, Tools and Actions. Dropped the fork-only text wheel hunks (`TextWheel`, `SelectedTextController`, its `presentForKeyboard(items:)` entry point and keyword table) and the fork’s FORK-FEATURES.md and ROADMAP.md edits. Tests rewritten against the file wheels, adding later-page, More/Back, restored-page and drag-wheel cases. |
+| [b7e3a42](https://github.com/djnesmith/OpenShelf/commit/b7e3a42d53112a66428ed6fdca967c76504b8173) | Long wedge names wrap to two lines instead of running off. | Source unchanged; tests measure the file wheels’ names only. On main only “Add to Shelf” wraps; other names keep their size. |
+| [a101065](https://github.com/djnesmith/OpenShelf/commit/a1010656e7dd9a797a5f6bf1c8159fd401185d99) | The label and search bar above the wheel always fit the panel. | Source unchanged; tests use made-up long wheel names in place of the fork’s copied-text wheel names. |
 
 ## Local validation of the fixes batch
 

@@ -16,16 +16,18 @@ enum MediaConversion {
         guard let pathExtension = format.fileExtension else {
             throw ConversionError.unsupported("media to \(format.title)")
         }
+        // Settings → Output only offers CRF with ffmpeg, but it may have gone since.
+        if settings.video.needsFFmpeg(for: format), tools.ffmpeg == nil {
+            throw ConversionError.failed(crfNeedsFFmpeg)
+        }
         let destination = OutputNaming.destination(for: source, pathExtension: pathExtension)
         let isNative = MediaFormats.isAVFoundationReadable(source)
 
         if format.isAudioOnly {
             try await requireAudio(in: source, isNative: isNative, tools: tools)
         }
-        // GIFs can be made natively, but ffmpeg's two-pass palette looks better.
-        let usesFFmpeg = !isNative || format.needsFFmpeg || (format == .gif && tools.ffmpeg != nil)
         do {
-            if usesFFmpeg {
+            if usesFFmpeg(to: format, isNative: isNative, settings: settings, tools: tools) {
                 try await convertWithFFmpeg(source, to: format, destination: destination, tools: tools, settings: settings, progress: progress)
             } else {
                 // A file named like one AVFoundation reads may not be one (an
@@ -44,6 +46,17 @@ enum MediaConversion {
             throw error
         }
         return destination
+    }
+
+    static let crfNeedsFFmpeg = "Constant quality (CRF) needs ffmpeg: install it in Extra Formats."
+
+    /// Whether ffmpeg converts rather than AVFoundation: for what macOS can't
+    /// read or write, for a constant quality (CRF), which only ffmpeg's
+    /// encoders have, and for GIFs when it's installed. Without ffmpeg the
+    /// first two fail asking for it rather than quietly ignoring a setting.
+    static func usesFFmpeg(to format: OutputFormat, isNative: Bool, settings: OutputSettings, tools: ExternalTools) -> Bool {
+        // GIFs can be made natively, but ffmpeg's two-pass palette looks better.
+        !isNative || format.needsFFmpeg || settings.video.needsFFmpeg(for: format) || (format == .gif && tools.ffmpeg != nil)
     }
 
     private static func convertNatively(
@@ -251,13 +264,15 @@ enum FFmpegArguments {
 
     /// The picture in MP4, MOV and MKV: H.264 with x264 unless HEVC is
     /// chosen, or the source is HDR and any video setting is (H.264 can't
-    /// hold HDR's colours). Automatic settings give x264 at CRF 20, as always.
+    /// hold HDR's colours). Automatic settings give x264 at CRF 20, as always;
+    /// a chosen CRF is used as it is.
     static func videoEncoding(for format: OutputFormat, _ video: OutputSettings.Video, encoders: Set<String>, isHDR: Bool) -> [String] {
         let wantsHEVC = video.codec == .hevc || (isHDR && !video.isAutomatic)
         if wantsHEVC, let hevc = hevc(for: format, video, encoders: encoders, isHDR: isHDR) {
             return hevc
         }
-        let rate: [String] = customRate(video) ?? ["-crf", "\(x264CRF(video.quality))"]
+        let crf = video.quality == .crf ? video.crf : x264CRF(video.quality)
+        let rate: [String] = customRate(video) ?? ["-crf", "\(crf)"]
         return ["-c:v", "libx264", "-preset", "medium"] + rate + ["-pix_fmt", "yuv420p"]
     }
 
@@ -267,22 +282,26 @@ enum FFmpegArguments {
         let tag: [String] = format == .mp4 || format == .mov ? ["-tag:v", "hvc1"] : []
         if encoders.contains("libx265") {
             // x265 needs about five more CRF for the same size as x264.
-            let rate: [String] = customRate(video) ?? ["-crf", "\(x264CRF(video.quality) + 5)"]
+            let crf = video.quality == .crf ? video.crf : x264CRF(video.quality) + 5
+            let rate: [String] = customRate(video) ?? ["-crf", "\(crf)"]
             return ["-c:v", "libx265", "-preset", "medium"] + rate + ["-pix_fmt", isHDR ? "yuv420p10le" : "yuv420p"] + tag + ["-x265-params", "log-level=error"]
         }
         if encoders.contains(hevcToolbox) {
-            let rate: [String] = customRate(video) ?? ["-q:v", "\(toolboxQuality(video.quality))"]
+            // VideoToolbox has no CRF; a chosen one becomes its nearest quality.
+            let quality = video.quality == .crf ? toolboxQuality(crf: video.crf) : toolboxQuality(video.quality)
+            let rate: [String] = customRate(video) ?? ["-q:v", "\(quality)"]
             let depth: [String] = isHDR ? ["-pix_fmt", "p010le", "-profile:v", "main10"] : ["-pix_fmt", "yuv420p"]
             return ["-c:v", hevcToolbox] + rate + depth + tag
         }
         return nil
     }
 
-    /// x264's constant rate factor; lower is better and larger.
+    /// x264's constant rate factor for a preset; lower is better and larger.
+    /// (`.crf` has its own number, `Video.crf`; Automatic's is a stand-in.)
     static func x264CRF(_ quality: OutputSettings.Video.Quality) -> Int {
         switch quality {
         case .best: 18
-        case .automatic, .custom: 20
+        case .automatic, .custom, .crf: 20
         case .balanced: 23
         case .smaller: 28
         }
@@ -292,18 +311,25 @@ enum FFmpegArguments {
     static func toolboxQuality(_ quality: OutputSettings.Video.Quality) -> Int {
         switch quality {
         case .best: 75
-        case .automatic, .custom: 65
+        case .automatic, .custom, .crf: 65
         case .balanced: 55
         case .smaller: 40
         }
     }
 
-    /// VP9 in constant quality mode (CRF with no bitrate), or a target bitrate.
+    /// The VideoToolbox quality nearest an x265 CRF, in line with the
+    /// presets' (x265 CRF 23/25/28/33 against q 75/65/55/40).
+    static func toolboxQuality(crf: Int) -> Int {
+        min(max(65 - (crf - 25) * 3, 1), 100)
+    }
+
+    /// VP9 in constant quality mode (CRF with no bitrate), or a target
+    /// bitrate. VP9's CRF scale isn't x264's, so a chosen CRF gets Automatic's.
     static func vp9Rate(_ video: OutputSettings.Video) -> [String] {
         if video.quality == .custom { return ["-b:v", "\(video.customBitRate)"] }
         let crf: Int = switch video.quality {
         case .best: 28
-        case .automatic, .custom: 32
+        case .automatic, .custom, .crf: 32
         case .balanced: 33
         case .smaller: 38
         }
@@ -311,12 +337,12 @@ enum FFmpegArguments {
     }
 
     /// MPEG-4 (Xvid) and WMV's fixed quantizer, 2–31; lower is better and
-    /// larger. Or a target bitrate.
+    /// larger. Or a target bitrate. A chosen CRF gets Automatic's.
     static func quantizer(_ video: OutputSettings.Video) -> [String] {
         if video.quality == .custom { return ["-b:v", "\(video.customBitRate)"] }
         let scale: Int = switch video.quality {
         case .best: 2
-        case .automatic, .custom: 4
+        case .automatic, .custom, .crf: 4
         case .balanced: 5
         case .smaller: 8
         }

@@ -28,7 +28,7 @@ struct OutputSettingsStorageTests {
         #expect(settings.video.isAutomatic)
         #expect(settings.video.customMbps == 8)
         #expect(settings.audio.kbps == nil)
-        #expect(settings.image.quality == nil && settings.image.keepsMetadata)
+        #expect(settings.image.qualities.isEmpty && settings.image.keepsMetadata)
         #expect(settings.gif.width.maxWidth == 720 && settings.gif.frameRate == 12)
         #expect(!settings.reencodesVideo)
     }
@@ -51,10 +51,10 @@ struct OutputSettingsStorageTests {
         #expect(odd.video.codec == .automatic && odd.video.quality == .best)
         #expect(odd.video.customMbps == 200)
         #expect(odd.audio.kbps == nil)
-        #expect(odd.image.quality == 0.4)
+        #expect(odd.image == .init(quality: 0.4))
         #expect(odd.gif.width == .w480 && odd.gif.frameRate == 12)
         // Image quality snaps to the menu's steps.
-        #expect(OutputSettings.decode(#"{"image": {"quality": 0.86}}"#).image.quality == 0.9)
+        #expect(OutputSettings.decode(#"{"image": {"quality": 0.86}}"#).image == .init(quality: 0.9))
     }
 
     @MainActor
@@ -71,7 +71,7 @@ struct OutputSettingsStorageTests {
 
     @Test func eachSettingSaysWhetherMP4sAreReencoded() {
         var settings = OutputSettings.automatic
-        settings.image.quality = 0.5
+        settings.image[quality: .jpeg] = 0.5
         settings.gif.frameRate = 24
         #expect(!settings.reencodesVideo)
         for change: (inout OutputSettings) -> Void in [
@@ -96,9 +96,9 @@ struct OutputSettingsStorageTests {
         #expect(!webm.videoCodec && webm.video && webm.audioBitRate)
         #expect(OutputOptions(format: .mp3, kinds: [.audio]) == OutputOptions.with { $0.audioBitRate = true })
         #expect(OutputOptions(format: .gif, kinds: [.video]) == OutputOptions.with { $0.gif = true })
-        #expect(OutputOptions(format: .jpg, kinds: [.image]) == OutputOptions.with { $0.imageQuality = true; $0.imageMetadata = true })
-        #expect(OutputOptions(format: .jpg, kinds: [.pdf]) == OutputOptions.with { $0.imageQuality = true })
-        #expect(OutputOptions(format: .webp, kinds: [.image]) == OutputOptions.with { $0.imageQuality = true })
+        #expect(OutputOptions(format: .jpg, kinds: [.image]) == OutputOptions.with { $0.imageQuality = .jpeg; $0.imageMetadata = true })
+        #expect(OutputOptions(format: .jpg, kinds: [.pdf]) == OutputOptions.with { $0.imageQuality = .jpeg })
+        #expect(OutputOptions(format: .webp, kinds: [.image]) == OutputOptions.with { $0.imageQuality = .webP })
         for (format, kind) in [(OutputFormat.wav, FileKind.audio), (.flac, .video), (.png, .image), (.gif, .image), (.jpg, .presentation), (.zip, .video), (.pdf, .document)] {
             #expect(OutputOptions(format: format, kinds: [kind]).isEmpty, "\(format) from \(kind)")
         }
@@ -123,21 +123,21 @@ struct OutputSettingsStorageTests {
 struct ConvertOptionsTests {
     @Test func savingOrResettingTouchesOnlyWhatsShown() {
         var saved = OutputSettings.automatic
-        saved.image.quality = 0.6
+        saved.image = .init(quality: 0.6)
         saved.gif.frameRate = 24
         var chosen = saved
         chosen.video = .init(codec: .hevc, quality: .custom, customMbps: 3, maxSize: .p720)
         chosen.audio.kbps = 128
-        chosen.image.quality = 1
+        chosen.image = .init(quality: 1)
         let webm = OutputOptions(format: .webm, kinds: [.video])
         let merged = saved.applying(webm, from: chosen)
         // WebM has no codec choice, so the saved one stays.
         #expect(merged.video == .init(codec: .automatic, quality: .custom, customMbps: 3, maxSize: .p720))
         #expect(merged.audio.kbps == 128)
-        #expect(merged.image.quality == 0.6 && merged.gif.frameRate == 24)
+        #expect(merged.image == .init(quality: 0.6) && merged.gif.frameRate == 24)
 
         let reset = chosen.applying(OutputOptions(format: .mp3, kinds: [.audio]), from: .automatic)
-        #expect(reset.audio.kbps == nil && reset.video == chosen.video && reset.image.quality == 1)
+        #expect(reset.audio.kbps == nil && reset.video == chosen.video && reset.image == .init(quality: 1))
         #expect(chosen.applying(OutputOptions(format: .mp4, kinds: [.video]), from: .automatic).video.isAutomatic)
     }
 
@@ -431,7 +431,7 @@ struct OutputSettingsPlanTests {
 
 /// Converts real files with chosen settings and checks what comes out.
 struct OutputSettingsEndToEndTests {
-    private func makeDirectory() throws -> URL {
+    func makeDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("openshelf-output-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
@@ -440,7 +440,7 @@ struct OutputSettingsEndToEndTests {
     /// Two seconds of 1080p H.264 at a high bitrate: moving bands with a
     /// little grain, which an encoder can fit into what it's given (pure
     /// noise can't be, at any setting).
-    private func makeClip(in directory: URL) async throws -> URL {
+    func makeClip(in directory: URL) async throws -> URL {
         let url = directory.appendingPathComponent("Clip.mov")
         let size = CGSize(width: 1920, height: 1080)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
@@ -606,5 +606,51 @@ struct OutputSettingsEndToEndTests {
         // Metadata kept at a chosen quality too.
         let kept = try await ImageConversion.convert(source, to: .heic, tools: ExternalTools(), settings: .init(quality: 0.5))
         #expect(try make(kept) == "OpenShelf Camera")
+    }
+}
+
+/// The tooltips in Settings → Output say what Automatic does; these hold
+/// them to the code that converts.
+struct OutputHelpTests {
+    @Test func imageQualityNamesEachFormatsUsual() {
+        #expect(OutputHelp.imageQuality(.jpeg).hasPrefix("Automatic writes JPEG at 90%, and PDF pages at 92%; a chosen quality applies to both."))
+        #expect(OutputHelp.imageQuality(.heic).hasPrefix("Automatic writes HEIC at 90%."))
+        #expect(OutputHelp.imageQuality(.avif).hasPrefix("Automatic writes AVIF at 90%."))
+        #expect(OutputHelp.imageQuality(.webP).hasPrefix("Automatic writes WebP at 88%."))
+        let automatic = OutputSettings.Image()
+        for format in [OutputFormat.jpg, .heic, .avif] {
+            #expect(automatic.quality(for: format) == 0.9)
+        }
+        #expect(automatic.webPQuality == "88")
+        // PDF pages keep their own usual (`PDFConversion`'s 0.92) unless JPEG's is chosen.
+        #expect(automatic.pageQuality == nil && OutputSettings.Image.usualPageQuality == 0.92)
+        #expect(OutputSettings.Image(qualities: [.jpeg: 0.8]).pageQuality == 0.8)
+    }
+
+    @Test func audioBitRateNamesTheCeilings() {
+        #expect(OutputHelp.audioBitRate.contains("up to 128–192 kb/s"))
+        // A clean stereo source gets the codec's ceiling; mono half of it.
+        #expect(AudioBitRate.target(for: .opus, source: nil) == 128_000)
+        #expect(AudioBitRate.target(for: .aac, source: nil) == 192_000)
+        #expect(AudioBitRate.target(for: .mp3, source: SourceAudio(channels: 1, bitRate: nil)) == 96_000)
+        // A lean source keeps its own rate.
+        #expect(AudioBitRate.target(for: .aac, source: SourceAudio(channels: 2, bitRate: 96_000, codec: .aac)) == 96_000)
+    }
+
+    @Test func videoClaimsHold() {
+        let automatic = OutputSettings.Video()
+        let encoders: Set<String> = ["libx264", "libx265"]
+        // Everything Automatic: the export preset or a stream copy, else x264.
+        #expect(!OutputSettings.automatic.reencodesVideo)
+        #expect(FFmpegArguments.videoEncoding(for: .mkv, automatic, encoders: encoders, isHDR: true).starts(with: ["-c:v", "libx264"]))
+        // Once a size is chosen, Automatic is H.264, or HEVC for HDR.
+        var sized = automatic
+        sized.maxSize = .p720
+        #expect(FFmpegArguments.videoEncoding(for: .mp4, sized, encoders: encoders, isHDR: false).starts(with: ["-c:v", "libx264"]))
+        #expect(FFmpegArguments.videoEncoding(for: .mp4, sized, encoders: encoders, isHDR: true).starts(with: ["-c:v", "libx265"]))
+        // Automatic quality may spend all of the source's bits, no more.
+        #expect(OutputSettings.Video.Quality.automatic.sourceShare == 1)
+        // Original keeps the size.
+        #expect(OutputSettings.Video.MaxSize.original.bounds == nil)
     }
 }

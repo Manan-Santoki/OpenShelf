@@ -188,7 +188,7 @@ struct MediaTrimEditor: View {
         models.forEach { $0.player.pause() }
         let jobs = models.filter(\.isEdited).map { ($0.url, $0.start, $0.end) }
         let outcome = SaveOutcome(saved: [], unchanged: models.count - jobs.count, savedLabel: "trimmed", unchangedLabel: "not trimmed")
-        batch.start(jobs.count, outcome: outcome, actions: actions) { index, progress in
+        batch.start(jobs.count, outcome: outcome, editing: jobs.map(\.0), actions: actions) { index, progress in
             let (url, start, end) = jobs[index]
             let range = CMTimeRange(start: MediaTime.cmTime(start), end: MediaTime.cmTime(end))
             return [try await MediaTools.trim(url, range: range, progress: progress)]
@@ -414,7 +414,7 @@ final class TrimModel {
                 let output = try await MediaTools.trim(url, range: range) { fraction in
                     Task { @MainActor in self?.exportProgress = fraction }
                 }
-                actions.saved([output])
+                actions.saved([output], editing: [url])
             } catch is CancellationError {
                 self?.exportProgress = nil
             } catch {

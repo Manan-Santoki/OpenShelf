@@ -148,7 +148,7 @@ struct VideoRotateEditor: View {
         }
         let jobs = models.filter { $0.loadError == nil }.map { ($0.url, $0.rotation) }
         let outcome = SaveOutcome(saved: [], unchanged: models.count - jobs.count, savedLabel: "rotated", unchangedLabel: "not rotated")
-        batch.start(jobs.count, outcome: outcome, actions: actions) { index, progress in
+        batch.start(jobs.count, outcome: outcome, editing: jobs.map(\.0), actions: actions) { index, progress in
             [try await MediaTools.rotate(jobs[index].0, by: jobs[index].1, progress: progress)]
         }
     }
@@ -209,7 +209,7 @@ final class RotateModel {
                 let output = try await MediaTools.rotate(url, by: rotation) { fraction in
                     Task { @MainActor in self?.exportProgress = fraction }
                 }
-                actions.saved([output])
+                actions.saved([output], editing: [url])
             } catch is CancellationError {
                 self?.exportProgress = nil
             } catch {

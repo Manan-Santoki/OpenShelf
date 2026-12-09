@@ -13,7 +13,7 @@ struct SourceAudio: Equatable, Sendable {
 /// One bitrate policy for every lossy audio output: what the codec needs to
 /// sound good, but never more than the source had to give.
 enum AudioBitRate {
-    enum Codec: Sendable {
+    enum Codec: CaseIterable, Sendable {
         case aac, opus, vorbis, mp3, wma
 
         init?(formatID: AudioFormatID) {

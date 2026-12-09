@@ -52,6 +52,7 @@ final class ConversionRunner {
         title: String,
         jobs: [[URL]],
         savedSubtitle: String? = nil,
+        keepsFormat: Bool = false,
         near location: NSPoint = NSEvent.mouseLocation,
         sourceShelfID: Shelf.ID? = nil,
         operation: @escaping Operation
@@ -64,7 +65,7 @@ final class ConversionRunner {
         current = Task { [weak self] in
             // Batches queue behind each other so their toasts don't collide.
             await previous?.value
-            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, near: location, sourceShelfID: sourceShelfID, operation: operation)
+            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, near: location, sourceShelfID: sourceShelfID, operation: operation)
             PromisedFiles.shared.release(sources)
         }
     }
@@ -73,6 +74,7 @@ final class ConversionRunner {
         title: String,
         jobs: [[URL]],
         savedSubtitle: String?,
+        keepsFormat: Bool,
         near location: NSPoint,
         sourceShelfID: Shelf.ID?,
         operation: @escaping Operation
@@ -131,10 +133,11 @@ final class ConversionRunner {
             let title = failures.count == 1 ? "Something went wrong" : "\(failures.count) files failed"
             toasts.show(Toast(systemImage: "exclamationmark.triangle", title: title, subtitle: failure), for: .seconds(4))
         } else {
-            // Worded like the editors' confirmations.
+            // Worded like the editors' confirmations. Edits say why when they couldn't keep the format;
             // "to Desktop" when there was nowhere to save next to the originals.
+            let note = keepsFormat ? zip(jobs.map { $0[0] }, saved).lazy.compactMap { KeepFormat.note(source: $0, output: $1) }.first : nil
             let folderName = SaveLocation.redirectedFolderName(sources: jobs.flatMap { $0 }, saved: saved)
-            toasts.show(SaveOutcome(saved: saved, detail: savedSubtitle, folderName: folderName).toast)
+            toasts.show(SaveOutcome(saved: saved, detail: savedSubtitle, folderName: folderName, formatNote: note).toast)
         }
     }
 }

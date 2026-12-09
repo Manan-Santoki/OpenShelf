@@ -87,6 +87,24 @@ this spec; it does not contain or derive from any other app's code or assets.
   to fit above the wheel. Starting a drag closes it. If no shelf selection is
   available and Finder is not in front or has no selection, a toast says
   "Select files in Finder first".
+- Search, in a keyboard wheel only (⌃⌥Space, or a wheel held open after a
+  drop on More or Back): those have the keyboard. A wheel shown during a drag
+  never receives keys, so no permission is involved. A plain letter or digit
+  opens a search bar in place of the label and filters wedges from every page
+  of every available wheel kind, each labelled with its wheel ("DOCX ·
+  Convert"). Matching is a fuzzy subsequence score (word starts, runs,
+  prefixes; case and accents folded); a format also matches its file
+  extension, "jpeg" and "markdown". Ties go to wedges run this launch, then
+  wheel order. Matches page like any wheel; arrows, Return, clicks and ⌘number
+  work on them. ⌘F selects the query so typing replaces it. Backspace to empty
+  or Esc restores the wheel's wedges, page and highlight; a second Esc closes.
+  While searching, modifier taps don't switch wheels; Tab ends the search and
+  switches. After the opening hint, the label says "Type to search · ⌘F".
+- Wedge names wrap at spaces onto two lines and shrink only if they still
+  don't fit, to no less than 75% of their size; the second line has 8 pt less
+  room. The label and search bar above the wheel are cut to fit the panel,
+  always keeping the wedge's name whole: the wheel's name is cut in the
+  middle, the search path from its end, then the query from its start.
 
 ### 2.1 Wheels
 
@@ -136,12 +154,16 @@ the pointer shows "Converting to JPG · 1 of 3 saved" with a cancel button.
 | ZIP / TAR / GZ / 7Z / RAR | Unzip into a folder | ditto, bsdtar, gzip |
 | Folders, other files | ZIP, TAR, TAR.GZ | ditto / zip / bsdtar |
 
-† Needs `ffmpeg` (or `cwebp` for WebP) from Homebrew; hidden when not installed.
+† Needs ffmpeg: OpenShelf's own copy from Settings → Extra Formats (§5), or one
+from Homebrew, MacPorts or the PATH; hidden when not installed. WebP uses
+`cwebp` when found, otherwise an ffmpeg built with libwebp (Homebrew's isn't).
 OGG uses Vorbis when ffmpeg has libvorbis, otherwise Opus in an Ogg container.
 Silent videos never offer audio outputs (MP4/MOV checked directly, other
 containers with ffprobe).
-‡ Needs LibreOffice (`brew install --cask libreoffice`), run headless with a
-private profile and a 120-second limit; hidden when not installed.
+‡ Needs LibreOffice: OpenShelf's own copy from Settings → Extra Formats (§5,
+in `~/Applications`), or one in `/Applications` (e.g. `brew install --cask
+libreoffice`). Run headless with a private profile and a 120-second limit;
+hidden when not installed.
 
 § Pandoc is used when found (Homebrew, MacPorts, PATH, or OpenShelf's own copy
 from Settings → Extra Formats: the newest GitHub release's zip for this Mac,
@@ -180,6 +202,16 @@ Automation, like the keyboard shortcut does for Finder. (macOS lets the app
 open the file without that access, so it's left open with the document.)
 Wheels hold at most 12 wedges (the largest, images, has 10).
 
+Settings → Wheels → Convert wheel hides formats per kind of file (images,
+PDFs, documents, spreadsheets, presentations, videos, audio, subtitles,
+books; `HiddenWheelFormats`, stored as JSON under
+`hiddenConvertWheelFormats`, e.g. `{"image":["avif","bmp"]}`). The wheel
+leaves out a format hidden for any kind among the dragged files, before
+`WheelOrdering`. ZIP, TAR, TAR.GZ and UNZIP can't be hidden; the last shown
+choice for a kind can't be unticked; and if what a file would be offered (it
+depends on the tools installed) is all hidden, its wheel shows everything
+rather than ZIP alone. Shortcuts and watched folders ignore the setting.
+
 #### 2.3.1 Output settings
 
 Settings → Output (§5) chooses how conversions encode; each batch takes a copy
@@ -192,10 +224,10 @@ AVIF at 0.9 with metadata (WebP 88, PDF pages 0.92), GIFs 720 px wide at 12 fps.
 | Setting | Native (AVFoundation) | ffmpeg |
 |---|---|---|
 | Video codec: Automatic / H.264 / HEVC (MP4, MOV, MKV) | Any video or fixed audio setting re-encodes MP4/MOV like Compress (AVAssetReader/Writer, `VideoCompressionPlan`); Automatic is H.264. HDR always stays 10-bit HEVC | libx264; HEVC with libx265, else `hevc_videotoolbox` (falling back to the next encoder if it fails), else libx264; `-tag:v hvc1` in MP4/MOV. HDR keeps HEVC once any video setting is chosen |
-| Quality: Automatic / Best / Balanced / Smaller / Custom Mb/s | 1.5×, 2×, 1× and 0.5× Compress's High bitrate; Automatic and Best capped at the source's own rate, Balanced and Smaller at 80% of it; Custom is used as is | x264 CRF 20/18/23/28 (x265 +5; VideoToolbox q 65/75/55/40); VP9 CRF 32/28/33/38; MPEG-4/WMV2 q 4/2/5/8; Custom is `-b:v` (with `-maxrate` 1.5× and `-bufsize` 2× for H.264/HEVC) |
+| Quality: Automatic / Best / Balanced / Smaller / Constant quality (CRF) / Custom bitrate Mb/s | 1.5×, 2×, 1× and 0.5× Compress's High bitrate; Automatic and Best capped at the source's own rate, Balanced and Smaller at 80% of it; Custom is used as is. CRF never runs natively: MP4/MOV with it go through ffmpeg, and without ffmpeg fail with "Constant quality (CRF) needs ffmpeg: install it in Extra Formats." | x264 CRF 20/18/23/28 (x265 +5; VideoToolbox q 65/75/55/40); VP9 CRF 32/28/33/38; MPEG-4/WMV2 q 4/2/5/8; Custom is `-b:v` (with `-maxrate` 1.5× and `-bufsize` 2× for H.264/HEVC). Constant quality (15–35, default 23) is `-crf N` as chosen for x264 and x265 (HDR still 10-bit x265); VideoToolbox, used only when ffmpeg lacks x265, gets the nearest `-q:v` (65 − 3 × (N − 25), 1–100); VP9, MPEG-4 and WMV2 keep Automatic's values |
 | Largest size: Original / 4K / 1080p / 720p / 480p | Fitted inside 3840×2160, 1920×1080, 1280×720 or 854×480 either way round, never enlarged, even sides | The same as a `scale` filter |
 | Audio bitrate: Automatic / 96–320 kb/s | AAC at that rate for every sound track (mono at most 256 kb/s); M4A is written with AVAssetWriter instead of the preset | `-b:a` for MP3, AAC, Opus, Vorbis and WMA (mono Opus at most 256, mono Vorbis 192) |
-| Image quality: Automatic / 40–100% | JPEG, HEIC, AVIF; PDF pages as JPEG | cwebp `-q`, ffmpeg `-quality` for WebP |
+| Image quality, one per format (JPEG, HEIC, AVIF, WebP): Automatic / 100, 98, 95, 90, 85, 80, 75, 70, 60, 50, 40% | Each format at its own; PDF pages as JPEG follow JPEG's (Automatic keeps their 0.92). Stored as `{"qualities": {"jpeg": 0.9, …}}`; an older single `"quality"` is read as that value for every format | cwebp `-q`, ffmpeg `-quality` for WebP, from WebP's |
 | Keep metadata (on) | Off writes ImageIO formats without the source's properties | — |
 | GIF width 480 / 720 / 1080 / original up to 1920 px; 10 / 12 / 15 / 24 fps | `VideoGIF.plan` | `fps=…,scale='min(…,iw)':-2` |
 
@@ -205,10 +237,13 @@ settings ask for a re-encode.
 Holding ⌥ as a format's wedge runs (drop, click or Return) opens a small window
 first, for lossy outputs only: MP4, MOV, MKV, WebM, AVI, WMV (video and audio
 rows; the codec only for MP4/MOV/MKV), M4A, MP3, OGG, Opus, WMA (audio), JPEG,
-HEIC, AVIF (quality and metadata; JPEG from PDF pages, quality only), WebP
+HEIC, AVIF (that format's quality and metadata; JPEG from PDF pages, quality only), WebP
 (quality) and GIF from video (width, frame rate). It's prefilled from Settings
 → Output; video shows an estimated size (summed over the files, "Estimating…"
-while they're read). Convert uses the choices once; "Use as default" also
+while they're read; with constant quality "Size varies with constant
+quality", or that it needs ffmpeg). Settings → Output and the ⌥ window
+offer constant quality only with ffmpeg installed (the menu item reads
+"Constant quality (CRF): needs ffmpeg" and is disabled otherwise). Convert uses the choices once; "Use as default" also
 saves the rows shown, leaving the rest of Settings → Output as it was. Other
 formats convert at once.
 
@@ -247,7 +282,16 @@ the originals with an OCR suffix. No extra tools or permissions are required.
 Remove BG · Redact · Read QR · OCR (+ Combine for several files)
 
 - **Crop:** dimmed outside area, 8 handles, aspect presets (Free, 1:1, 16:9,
-  9:16, 4:3, 3:4), live W × H fields in px. Reset / Apply.
+  9:16, 4:3, 3:4), live W × H fields in px. Reset / Apply. **Crop to Subject**
+  (viewfinder button beside the size fields): the subject is every object
+  Vision's objectness saliency finds, together, or, without any, a focused
+  attention-saliency region (one covering half the picture or more isn't a
+  subject); the crop holds it with a tenth of room around it, as tight as the
+  chosen ratio allows, or the largest of that ratio when the ratio can't hold
+  it. With Same for all on, each image is cropped around its own subject and
+  Same for all turns off. Without a clear subject the crop is unchanged and a
+  status line says so (naming how many images, in a batch). Vision runs off
+  the main thread.
 - **Add BG:** gradient and solid swatches, custom image and colour; Padding,
   Corners and Shadow sliders in px; ratio Auto, 1:1, 16:9, 4:5. Saves PNG.
 - **Annotate:** draw, arrow, box, highlight, text, numbered callouts; colours
@@ -275,7 +319,42 @@ balanced, strong) · Metadata (edit or remove).
 
 **Video:** Trim · Speed (0.25×–4×, optional pitch keeping) · Crop · Rotate
 (left, right, 180° without re-encoding; flip re-encodes) · Split · Compress
-(resolution and quality) · Mute (one click). **Audio:** Trim · Speed · Split.
+(resolution and quality) · Fit Size† · Mute (one click) · Still Frame.
+**Audio:** Trim · Speed · Split · Fit Size†. † Needs ffmpeg and ffprobe.
+With ffmpeg, MKV, WebM and AVI get the video tools too (without it they still
+say "Convert to MP4 first"; WMV, FLV and the like always do).
+
+- **Keep format:** edits (Trim, Split, Speed, Crop, Rotate, Mute) save in the
+  source's container and codecs (`KeepFormat`). Audio: MP3 with libmp3lame at
+  the source's bitrate (VBR at matching quality when the average isn't an MP3
+  constant rate), AAC or ALAC in M4A, WAV/AIFF at their own PCM depth, FLAC,
+  CAF, Ogg (Vorbis, Opus or FLAC), Opus, WMA, at the source's sample rate;
+  formats AVFoundation can't write go through ffmpeg, and lossy sound kept in
+  its own format is cut by stream copy, re-encoded only as a fallback. Video:
+  MP4, M4V, MOV kept (3GP becomes MOV); AVFoundation picks its preset from the
+  source codec (HEVC and ProRes 422/4444 stay themselves, others H.264); ProRes
+  HQ, LT, Proxy and 4444 XQ go through ffmpeg to keep the profile; ffmpeg
+  re-encodes H.264, HEVC, ProRes (MOV) and MPEG-4 in their own codec and pixel
+  format, VP9/VP8/AV1 in MKV and WebM; sound is copied when the container holds
+  its codec. MKV, WebM and AVI are edited only through ffmpeg (AVI has no
+  rotation tag, so a turn re-encodes). When a format can't be kept (no ffmpeg,
+  or a codec OpenShelf doesn't write), the saved toast says so in one line
+  ("Saved as M4A: MP3 needs ffmpeg", "Saved as H.264: can't write VP9").
+  Convert, Compress, Fit Size and Merge choose their format on purpose.
+- **Still Frame:** a preview, a slider and a time field pick the moment
+  (a second in by default); PNG or JPEG at full size beside the video ("Name
+  Frame 12.5s.png"), exact to the frame (AVAssetImageGenerator with zero
+  tolerance; ffmpeg for files AVFoundation can't read). Several videos: a
+  filmstrip, each with its own moment, or one time for all, kept inside each
+  video (past the end takes the last frame).
+- **Fit Size:** 10, 25 or 50 MB presets or any whole number of MB (1 MB =
+  1,000,000 bytes). Bitrate = size × 8 × 0.95 ÷ length. Video: two-pass
+  libx264 in MP4 with 128/96/64 kbps AAC (none for a silent video), scaled to
+  at most 1080/720/480/360p as the video bitrate drops below 4/2/1/0.5 Mbit/s;
+  audio: AAC in M4A up to 320 kbps. The written copy is measured; one over the
+  size is made once more aiming lower, and is never saved over it. Files
+  already under the size are left alone ("1 fitted · 1 already under 25 MB");
+  too long to fit says the smallest size that works. Saved as "Name 25MB.mp4".
 
 - **Split:** into 2–20 equal parts, every N seconds or minutes, or at chosen
   times ("0:30, 1:15"); shows the parts before exporting; each part is
@@ -389,14 +468,16 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
 - General: open at login; show in menu bar (default on, §4); take the tour,
   or start it over (§6).
 - Wheels: trigger keys per wheel (any combination of ⌃ ⌥ ⇧ ⌘, at least one),
-  and the shortcut for Finder's selection.
+  the shortcut for Finder's selection, and the formats on the Convert wheel
+  for each kind of file (all shown by default; §2.3).
 - Shelves: remove files from a shelf after dragging them out (default off);
   restore shelves when OpenShelf opens (default on); hide docked shelves to the
   screen edge (default on); add conversion and tool results back to the shelf
   (default on); watched folders (§3.1, none by default).
-- Output: video codec, quality (or a custom bitrate) and largest size; audio
-  bitrate; image quality and metadata; GIF width and frame rate (§2.3.1), all
-  Automatic by default, with Reset to Automatic. Stored as one JSON value;
+- Output: video codec, quality (or a constant quality CRF, or a custom bitrate) and largest size; audio
+  bitrate; image quality per format (a Quality menu with a submenu each) and metadata; GIF width and frame rate (§2.3.1), all
+  Automatic by default, with Reset to Automatic. Each picker's tooltip (also
+  in the ⌥ window) says what Automatic does (`OutputHelp`). Stored as one JSON value;
   anything unreadable falls back to Automatic, setting by setting.
 - Extra Formats: install or remove ffmpeg, LibreOffice and Pandoc. ffmpeg comes from
   its build server, then OpenShelf's GitHub mirror of the same signed zips;
@@ -420,7 +501,14 @@ drag needed, Choose the settings), then You're set.
   landscape, Markdown notes with a table, a three-page PDF, a four-second
   H.264 clip and a plain-text letter. Results are saved beside them, as
   anywhere else, and listed under the step ("Made so far"). The last page
-  moves the folder to the Trash on request.
+  moves the folder to the Trash on request. Closing the tour (finished or
+  skipped) deletes the folder when it holds only the practice files; when it
+  holds results too, a sheet asks "Keep the practice files?" with Move to
+  Trash as the default and Keep on Esc. Launch clears a folder of only
+  practice files left behind by quitting with the tour open. The tour makes
+  any missing practice files when it opens, and done steps are remembered
+  apart from the folder, so picking up where you left off and Start Over
+  both still work.
 - **Each step** names the file, shows the wheel's keys as set in Settings
   (as keycaps), and the wedge to drop on. The practice file is a real file
   drag source, so the wheels open exactly as they do from Finder.
@@ -488,7 +576,7 @@ in the app's process (`openAppWhenRun` is false) and never go online.
    - *Add background:* gradient and solid swatches or a custom image; padding,
      corner radius and shadow sliders; output ratio (Auto, 1:1, 16:9, 4:5).
 3. ~~Keyboard control of an open wheel (arrows + Return).~~ (done, §2)
-4. PDF redaction and video/audio tools beyond trim, speed, crop, compress and mute.
+4. PDF redaction (Redact works on images only).
 5. ~~Shelf auto-hide: docked shelves slide into a slim tab and reveal on hover.~~ (done, §3)
 6. ~~Rubber-band selection and type-to-select in expanded shelves.~~ (done, §3)
 7. ~~Shelf persistence across relaunches (with bookmarks).~~ (done, §3)

@@ -19,6 +19,13 @@ struct EditorActions {
     func saved(_ urls: [URL]) {
         finished(SaveOutcome(saved: urls))
     }
+
+    /// The same for edits of `sources` (in order, one output each, or every
+    /// output from one source), saying why when a format had to change.
+    func saved(_ urls: [URL], editing sources: [URL]) {
+        let note = zip(sources, urls).lazy.compactMap { KeepFormat.note(source: $0, output: $1) }.first
+        finished(SaveOutcome(saved: urls, formatNote: note))
+    }
 }
 
 /// Standard frame for tool editors: a close button and title on top, the

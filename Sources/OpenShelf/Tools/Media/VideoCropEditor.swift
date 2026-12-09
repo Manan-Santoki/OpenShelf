@@ -167,7 +167,7 @@ struct VideoCropEditor: View {
         }
         let jobs = models.filter(\.isEdited).map { ($0.url, $0.crop) }
         let outcome = SaveOutcome(saved: [], unchanged: models.count - jobs.count, savedLabel: "cropped", unchangedLabel: "not cropped")
-        batch.start(jobs.count, outcome: outcome, actions: actions) { index, progress in
+        batch.start(jobs.count, outcome: outcome, editing: jobs.map(\.0), actions: actions) { index, progress in
             [try await MediaTools.crop(jobs[index].0, to: jobs[index].1, progress: progress)]
         }
     }
@@ -330,7 +330,7 @@ final class VideoCropModel {
                 let output = try await MediaTools.crop(url, to: rect) { fraction in
                     Task { @MainActor in self?.exportProgress = fraction }
                 }
-                actions.saved([output])
+                actions.saved([output], editing: [url])
             } catch is CancellationError {
                 self?.exportProgress = nil
             } catch {

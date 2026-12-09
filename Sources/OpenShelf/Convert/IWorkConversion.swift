@@ -293,7 +293,7 @@ enum IWorkConversion {
             }
             return try PDFConversion.convert(
                 extracted, to: format, savingNextTo: source, pageLabel: iWork.pageLabel,
-                imageQuality: settings.image.quality, progress: progress
+                imageQuality: settings.image.pageQuality, progress: progress
             )
         }
         guard let pathExtension = format.fileExtension, let type = format.imageIOType else {

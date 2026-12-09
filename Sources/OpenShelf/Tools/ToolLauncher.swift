@@ -40,7 +40,7 @@ enum ToolLauncher {
             }
 
         case .mute:
-            runner.run(title: "Removing audio", jobs: urls.map { [$0] }, near: location, sourceShelfID: sourceShelfID) { sources, progress in
+            runner.run(title: "Removing audio", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, progress in
                 [try await MediaTools.mute(sources[0], progress: progress)]
             }
 
@@ -70,6 +70,10 @@ enum ToolLauncher {
             EditorWindowController.present(size: MediaSplitEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { MediaSplitEditor(urls: urls, actions: $0) }
         case .rotateVideo:
             EditorWindowController.present(size: VideoRotateEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { VideoRotateEditor(urls: urls, actions: $0) }
+        case .fitSize:
+            EditorWindowController.present(size: FitSizeEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { FitSizeEditor(urls: urls, actions: $0) }
+        case .stillFrame:
+            EditorWindowController.present(size: StillFrameEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { StillFrameEditor(urls: urls, actions: $0) }
         }
     }
 
