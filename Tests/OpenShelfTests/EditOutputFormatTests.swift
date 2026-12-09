@@ -108,14 +108,14 @@ struct EditOutputFormatTests {
         #expect(try await probe(withoutFFmpeg).audio.first?.codec == "aac")
     }
 
-    /// Today a crop re-encodes HEVC as H.264.
-    @Test(.enabled(if: hasFFmpeg)) func croppedHEVCBecomesH264() async throws {
+    /// A crop re-encodes HEVC as HEVC (see `KeepFormat.presets`); it used to become H.264.
+    @Test(.enabled(if: hasFFmpeg)) func croppedHEVCStaysHEVC() async throws {
         let files = try Self.make([
             "hevc.mp4": Self.picture + ["-c:v", "libx265", "-preset", "ultrafast", "-tag:v", "hvc1", "-pix_fmt", "yuv420p", "-x265-params", "log-level=error"],
         ])
         let hevc = try #require(files["hevc.mp4"])
         let cropped = try await MediaTools.crop(hevc, to: CGRect(x: 0, y: 0, width: 160, height: 120), tools: tools) { _ in }
         #expect(cropped.pathExtension == "mp4")
-        #expect(try await probe(cropped).video?.codec == "h264")
+        #expect(try await probe(cropped).video?.codec == "hevc")
     }
 }
