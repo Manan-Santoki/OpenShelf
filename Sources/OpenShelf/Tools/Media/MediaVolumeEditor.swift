@@ -94,7 +94,8 @@ struct MediaVolumeEditor: View {
     }
 
     private func note(_ text: String) -> some View {
-        Text(text + " A video’s picture is copied as it is.")
+        let hasVideo = urls.contains { FileKind(url: $0) == .video }
+        return Text(hasVideo ? text + " A video’s picture is copied as it is." : text)
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
