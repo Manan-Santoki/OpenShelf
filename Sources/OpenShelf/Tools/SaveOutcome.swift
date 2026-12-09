@@ -16,7 +16,7 @@ struct SaveOutcome: Equatable {
     /// Shown under a plain "Saved 3 files", e.g. "as PNG".
     var detail: String?
     /// The folder the files were saved to when it isn't the originals' own,
-    /// e.g. "Desktop" for files dropped from Photos: "Saved · to Desktop".
+    /// e.g. "Desktop" for photos dragged from Photos: "Saved", "to Desktop".
     var folderName: String?
 
     /// Whether anything was written, so the editor can close.

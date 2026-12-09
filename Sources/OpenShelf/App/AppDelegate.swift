@@ -55,7 +55,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.wheel.confirmHighlighted(with: urls) ?? false
         }
         wheel.prepare()
-        PromisedFiles.shared.start()
         // Detecting tools also starts learning ffmpeg's encoders in the
         // background, so the first wheel knows whether to offer WebP.
         _ = ExternalTools.current
@@ -64,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Preferences.shared.restoresShelves {
             shelves.restoreSavedShelves()
         }
+        PromisedFiles.shared.start(shelved: shelves.openShelves.flatMap { $0.items.map(\.url) })
         WatchedFolders.shared.start()
         TourWindowController.presentIfNeeded()
     }
@@ -195,17 +195,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         // Files promised by Photos, Mail or Safari: wait for them to arrive.
-        let location = NSEvent.mouseLocation
-        Task {
-            await PromisedFiles.shared.deliver(urls, near: location) { received in
-                var received = received
-                if case .action = command {
-                    // A shelf, the clipboard or AirDrop needs them after the
-                    // received files are cleaned away.
-                    received = PromisedFiles.shared.keep(received)
-                }
-                run(command, on: received, modifiers: modifiers, sourceShelfID: sourceShelfID)
+        PromisedFiles.shared.deliver(urls, near: NSEvent.mouseLocation) { [weak self] received in
+            var received = received
+            if case .action = command {
+                // A shelf, the clipboard or AirDrop needs them after the
+                // received files are cleaned away.
+                received = PromisedFiles.shared.keep(received)
             }
+            self?.run(command, on: received, modifiers: modifiers, sourceShelfID: sourceShelfID)
         }
     }
 

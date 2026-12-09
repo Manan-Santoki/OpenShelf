@@ -51,12 +51,9 @@ final class ShelfDropView: NSView {
             return true
         }
         PromisedFiles.shared.receive(from: sender.draggingPasteboard)
-        let location = NSEvent.mouseLocation
-        Task { [shelf] in
-            await PromisedFiles.shared.deliver(urls, near: location) { received in
-                let kept = PromisedFiles.shared.keep(received)
-                withAnimation(.snappy) { shelf.add(kept) }
-            }
+        PromisedFiles.shared.deliver(urls, near: NSEvent.mouseLocation) { [shelf] received in
+            let kept = PromisedFiles.shared.keep(received)
+            withAnimation(.snappy) { shelf.add(kept) }
         }
         return true
     }

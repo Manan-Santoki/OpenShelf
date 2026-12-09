@@ -158,38 +158,36 @@ struct EditorStatusLine: View {
 final class EditorWindowController: NSWindowController, NSWindowDelegate {
     private static var open: [EditorWindowController] = []
     private let model = EditorPresentation()
+    /// The files being edited, held until the window closes.
+    private var sources: [URL] = []
 
     /// Called with the files an editor wrote, and the shelf the files being
     /// edited came from, if any. Wired once at launch to add them back to
     /// that shelf when Settings → Shelves allows it.
     static var onSaved: (([URL], Shelf.ID?) -> Void)?
 
-    /// - Parameter sourceShelfID: The shelf the files being edited came
-    ///   from, if any; carried through to `onSaved` once something is written.
+    /// - Parameters:
+    ///   - sourceShelfID: The shelf the files being edited came from, if
+    ///     any; carried through to `onSaved` once something is written.
+    ///   - sources: The files being edited. Files received from another app
+    ///     are held until the editor closes (see `PromisedFiles`).
     static func present<Content: View>(
         size: CGSize,
         near location: NSPoint = NSEvent.mouseLocation,
         sourceShelfID: Shelf.ID? = nil,
+        sources: [URL] = [],
         @ViewBuilder content: (EditorActions) -> Content
     ) {
         ColorPanelPlacement.install()
         let controller = EditorWindowController(size: size)
+        controller.sources = sources
+        PromisedFiles.shared.hold(sources)
         let actions = EditorActions(
             close: { [weak controller] in controller?.dismiss() },
             finished: { [weak controller] outcome in
                 var outcome = outcome
-                do {
-                    // Files received from Photos, Mail or Safari have no
-                    // folder of their own to save next to.
-                    let saved = try PromisedFiles.relocateOutputs(outcome.saved)
-                    if saved != outcome.saved {
-                        outcome.saved = saved
-                        outcome.folderName = PromisedFiles.outputFolderName
-                    }
-                } catch {
-                    ToastController.shared.show(Toast(systemImage: "exclamationmark.triangle", title: "Couldn’t save", subtitle: error.localizedDescription))
-                    return
-                }
+                // "to Desktop" when there was nowhere to save next to the originals.
+                outcome.folderName = SaveLocation.redirectedFolderName(sources: sources, saved: outcome.saved)
                 if outcome.savedAnything {
                     controller?.dismiss()
                     onSaved?(outcome.saved, sourceShelfID)
@@ -275,12 +273,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         Self.open.removeAll { $0 === self }
-        PromisedFiles.shared.discardIfUnused()
+        PromisedFiles.shared.release(sources)
+        sources = []
     }
-
-    /// Whether any editor (or a conversion's options) is open, so files it
-    /// reads mustn't be cleaned away (see `PromisedFiles`).
-    static var hasOpenEditors: Bool { !open.isEmpty }
 
     /// The editor most recently brought forward, if any is on screen.
     static var frontmostWindow: NSWindow? {

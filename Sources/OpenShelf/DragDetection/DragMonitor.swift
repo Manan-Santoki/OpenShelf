@@ -55,6 +55,9 @@ final class DragMonitor {
     private var didConfirm = false
     /// The pasteboard last logged as not a file drag, so each is logged once.
     private var loggedChangeCount: Int?
+    /// The files last read from the drag pasteboard, by its change count, so
+    /// a drag is read once rather than on every poll.
+    private var readFiles: (changeCount: Int, files: [URL])?
     /// Set once a trigger has opened a wheel during this press. From then until
     /// the button comes up, the wheel's keys never reach OpenShelf's own windows,
     /// even after Return or Esc has closed the wheel.
@@ -253,14 +256,21 @@ final class DragMonitor {
             || CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(keyCode))
     }
 
+    /// Whether the drag carries at least one file to act on, so a drag whose
+    /// promises decode to nothing (or only promise a link) opens no wheel.
     private var isDraggingFiles: Bool {
-        dragPasteboard.changeCount != changeCountBeforeDrag
-            && DraggedContent(types: dragPasteboard.types ?? []) != .none
+        dragPasteboard.changeCount != changeCountBeforeDrag && !draggedFileURLs.isEmpty
     }
 
     /// The dragged files' URLs, or placeholders for promised files.
     private var draggedFileURLs: [URL] {
-        PromisedFiles.draggedFiles(on: dragPasteboard)
+        let changeCount = dragPasteboard.changeCount
+        if let readFiles, readFiles.changeCount == changeCount { return readFiles.files }
+        let files = PromisedFiles.draggedFiles(on: dragPasteboard)
+        // Nothing yet may be a source still writing; read again next time.
+        // (Text and link drags are told apart by their types alone, cheaply.)
+        if !files.isEmpty { readFiles = (changeCount, files) }
+        return files
     }
 
     /// Notes, once per drag, what a drag that isn't a file drag carries, to

@@ -138,6 +138,8 @@ final class WheelController {
     func dismiss(after delay: Duration = .milliseconds(200)) {
         endKeyboardMode()
         cancelDwell()
+        // Files promised to a drop on More or Back that nothing ran on.
+        PromisedFiles.shared.wheelDidClose()
         guard panel.isVisible else { return }
         dismissTask?.cancel()
         dismissTask = Task { [weak self] in
