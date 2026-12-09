@@ -30,10 +30,11 @@ the file on a wedge and it's done, saved right next to the original.
 - **⇧ Convert wheel:** images, PDFs, documents, spreadsheets, slides, audio,
   video, subtitles and archives into the formats that make sense for them (JPG,
   PNG, HEIC, AVIF, WEBP, PDF, DOCX, Markdown, EPUB, PPTX, XLSX, CSV, MP3, OGG,
-  MKV, WebM, GIF, ZIP, TAR.GZ, …), with the codec, quality, size and
+  MKV, WebM, GIF, ICNS, ASS, ZIP, TAR.GZ, 7Z, …), with the codec, quality, size and
   bitrate yours to choose
 - **⇧⌥ Tools wheel:** for images — Crop, Resize, Remove Background, Add
-  Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR; for PDFs —
+  Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR, and Loop
+  for GIFs; for PDFs —
   Combine, Pages, Split, Compress, Metadata, OCR; for video and audio — Trim,
   Speed, Crop, Rotate, Split, Merge, Compress, Fit Size, Mute, Still Frame
 - **⌃ Actions wheel:** Shelf · Add to Shelf · AirDrop · Copy · Move · Copy Path · Terminal
@@ -160,7 +161,7 @@ A small card next to the pointer shows progress; click its **×** to cancel.
 
 | Drag a… | Convert to |
 |---|---|
-| Image (JPG, PNG, HEIC, SVG, …) | PNG, JPG, WEBP², HEIC, TIFF, AVIF, BMP, PDF, DOCX, ZIP |
+| Image (JPG, PNG, HEIC, SVG, …) | PNG, JPG, WEBP², HEIC, TIFF, AVIF, BMP, PDF, DOCX, ICNS⁹, ICO⁹, ZIP |
 | PDF | DOCX, JPG, PNG, TXT, Markdown, EPUB, PPTX, XLSX, MOBI⁸, AZW3⁸, ZIP |
 | Document (TXT, RTF, RTFD, DOCX, DOC, ODT, HTML, Markdown) | PDF, DOCX, TXT, Markdown, EPUB, HTML, RTF, ODT⁶, PAGES³, ZIP |
 | Book (EPUB)⁶ ⁸ | MOBI⁸, AZW3⁸, PDF⁷ ⁸, DOCX⁶, Markdown⁶, HTML⁶, ODT⁶, TXT⁶, ZIP |
@@ -173,13 +174,14 @@ A small card next to the pointer shows progress; click its **×** to cancel.
 | Keynote deck | PDF⁴, PPTX¹, JPG⁴, PNG⁴ (one image per slide), ZIP |
 | Audio (MP3, M4A, WAV, AIFF, FLAC, OGG², Opus², WMA², …) | MP3², M4A, WAV, AIFF, FLAC, OGG², Opus², WMA², TXT⁵, SRT⁵, VTT⁵, ZIP |
 | Video (MP4, MOV, MKV², WebM², AVI², WMV², …) | MP4, MOV, M4A, GIF, MP3², MKV², WebM², AVI², WMV², SRT⁵, VTT⁵, ZIP |
-| Subtitles (SRT, VTT) | TXT, SRT, VTT, ZIP |
-| Archive (ZIP, TAR, GZ, 7Z, RAR) | Unzip into a folder |
-| Folder or anything else | ZIP, TAR, TAR.GZ |
+| Subtitles (SRT, VTT) | TXT, SRT, VTT, ASS², TTML², ZIP |
+| Subtitles (ASS², SSA²) | SRT, VTT, TXT, ASS, TTML, ZIP |
+| Archive (ZIP, TAR, GZ, XZ, 7Z, RAR) | Unzip into a folder |
+| Folder or anything else | ZIP, TAR, TAR.GZ, TAR.XZ, 7Z |
 
 Drag several files at once to convert them all; mixed selections show only the
-formats every file supports. Several files sent to ZIP, TAR or TAR.GZ go into
-one archive.
+formats every file supports. Several files sent to ZIP, TAR, TAR.GZ, TAR.XZ or
+7Z go into one archive; all five are made with macOS's own tools.
 
 ³ Offered when Pages, Numbers or Keynote is installed; that app does the
 saving, so macOS asks once whether OpenShelf may control it (Privacy &
@@ -191,9 +193,11 @@ each file: a PDF of every page in older files, a picture of the first page
 
 ¹ Needs LibreOffice. ² Needs ffmpeg (`brew install webp` also adds WebP).
 ⁵ Needs whisper.cpp and a speech model (see [Optional command-line tools](#optional-command-line-tools)).
-⁶ Needs Pandoc; without it an EPUB offers ZIP, TAR and TAR.GZ as before. ODT is offered for Markdown, Word, ODT, HTML and RTF.
+⁶ Needs Pandoc; without it an EPUB offers ZIP, TAR, TAR.GZ, TAR.XZ and 7Z as before. ODT is offered for Markdown, Word, ODT, HTML and RTF.
 ⁷ Through Pandoc, also needs a typesetter (see below); with calibre installed, calibre makes it instead.
 ⁸ Needs calibre.
+⁹ An app icon: ICNS holds 16 to 1024 px (made with macOS's iconutil), ICO
+16 to 256 px; the picture is fitted inside a transparent square.
 
 Both are free and optional. Install them from **Settings → Extra Formats**: one
 click downloads the official build (ffmpeg from
@@ -313,6 +317,7 @@ WAV, ZIP, …) convert right away.
 | Drag a… | Tools |
 |---|---|
 | Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
+| GIF | The image tools, then **Loop** |
 | Several images or PDFs | **Combine** into one PDF |
 | PDF | **Pages** (reorder, rotate, delete) · **Split** · **Compress** · **Metadata** · **OCR** |
 | Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** |
@@ -330,6 +335,11 @@ Results are saved beside each original as `Name OCR.pdf` or `Name OCR.txt`.
 around what the picture is of, found by Vision, in the chosen aspect ratio.
 With several images sharing one crop, each is cropped around its own subject.
 When there's no clear subject, the crop stays as it was and the editor says so.
+
+**Loop:** choose how many times a GIF plays (forever, once, 2, 3 or 5
+times) and Save; a copy with every frame and its timing is saved as
+`Anim Loop Forever.gif` or `Anim Plays 3×.gif`. GIFs that already play that
+often are left alone.
 
 **Still Frame:** pick a moment with the slider (or type a time) and save that
 frame as a full-size PNG or JPEG beside the video, like `Clip Frame 12.5s.png`.
@@ -422,7 +432,7 @@ this Mac and save results next to the originals, never overwriting them.
 
 | Action | What it does |
 |---|---|
-| **Convert Files** | Converts files to any format the Convert wheel offers; files already in that format pass through, and ZIP, TAR and TAR.GZ put everything in one archive |
+| **Convert Files** | Converts files to any format the Convert wheel offers; files already in that format pass through, and ZIP, TAR, TAR.GZ, TAR.XZ and 7Z put everything in one archive |
 | **Compress Images and PDFs** | Smaller copies, Light, Balanced or Strong; a file that can't get smaller passes through |
 | **Extract Text (OCR)** | Saves the text of images and scanned PDFs as a text file or a searchable PDF |
 | **Remove Background** | Cuts out the subject of each photo as a transparent PNG |

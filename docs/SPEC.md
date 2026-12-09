@@ -115,7 +115,7 @@ the pointer shows "Converting to JPG · 1 of 3 saved" with a cancel button.
 
 | Input | Outputs | Engine |
 |---|---|---|
-| Image (incl. SVG) | PNG, JPG, WEBP†, HEIC, TIFF, AVIF, BMP, PDF, DOCX, ZIP | ImageIO, PDF context, hand-built DOCX |
+| Image (incl. SVG) | PNG, JPG, WEBP†, HEIC, TIFF, AVIF, BMP, PDF, DOCX, ICNS, ICO, ZIP | ImageIO, PDF context, hand-built DOCX; ICNS through an .iconset and `/usr/bin/iconutil` (16–512 pt at 1x and 2x), ICO through ImageIO (16, 24, 32, 48, 64, 256 px; ImageIO writes at most six), the picture fitted in a transparent square (`IconConversion`) |
 | PDF | DOCX, JPG, PNG, TXT, MD, EPUB, PPTX, XLSX, ZIP | PDFKit (pages at 300 dpi; scanned PDFs become image DOCX/EPUB/PPTX; TXT/MD/XLSX refuse scans); hand-built EPUB 3, PresentationML (one picture per slide) and SpreadsheetML (one sheet per page, cells split at tabs/wide gaps) |
 | Text / RTF / RTFD / DOCX / DOC / ODT / HTML | PDF, DOCX, TXT, MD, EPUB, HTML, RTF, PAGES¶, ZIP | NSAttributedString, AppKit printing, Core Text; Markdown and EPUB from detected headings, lists, bold/italic and links. DOCX/DOC/ODT/RTF → PDF through LibreOffice‡ when installed; DOCX/ODT/HTML → MD and EPUB through Pandoc§ |
 | Markdown | PDF, DOCX, TXT, EPUB, HTML, RTF, ZIP | Built-in parser (CommonMark, GitHub tables/task lists/strikethrough, Pandoc footnotes, definition lists, simple and multi-line tables, line blocks, math, smart punctuation, YAML title) rendered to AppKit rich text (PDF, RTF), hand-built WordprocessingML with Word styles, numbering, tables, footnotes and pictures (DOCX), XHTML (HTML, EPUB) and plain text (TXT). Pandoc§ for DOCX/HTML/EPUB/RTF, and PDF when it has a typesetter |
@@ -127,9 +127,10 @@ the pointer shows "Converting to JPG · 1 of 3 saved" with a cancel button.
 | Keynote | PDF, PPTX‡, JPG, PNG, ZIP | as Pages; images are "Name Slide 2.jpg" |
 | Audio | MP3†, M4A, WAV, AIFF, FLAC, OGG†, OPUS†, WMA†, ZIP | AVFoundation, afconvert; ffmpeg† for MP3/OGG/Opus/WMA and for sources macOS can't decode (OGG, Opus, WMA, MKA, APE, AC3) |
 | Video | MP4, MOV, M4A, GIF†, MP3†, MKV†, WEBM†, AVI†, WMV†, ZIP | AVFoundation; ffmpeg† (H.264/AAC, VP9/Opus, MPEG-4/MP3, WMV2/WMA2; MKV copies streams when it can) and for sources macOS can't open (MKV, WebM, AVI, WMV, FLV, MPEG, …) |
-| SRT / VTT | TXT, SRT, VTT, ZIP | built in |
-| ZIP / TAR / GZ / 7Z / RAR | Unzip into a folder | ditto, bsdtar, gzip |
-| Folders, other files | ZIP, TAR, TAR.GZ | ditto / zip / bsdtar |
+| SRT / VTT | TXT, SRT, VTT, ASS†, TTML†, ZIP | built in; ffmpeg† for ASS and TTML |
+| ASS / SSA† | SRT, VTT, TXT, ASS, TTML, ZIP | ffmpeg (TXT through SRT and the built-in parser); without ffmpeg ZIP only. SSA is read, not written: ffmpeg's SSA writer gives ASS's v4.00+ dialect. TTML is written, not read |
+| ZIP / TAR / GZ / XZ / 7Z / RAR | Unzip into a folder | ditto, bsdtar, gzip |
+| Folders, other files | ZIP, TAR, TAR.GZ, TAR.XZ, 7Z | zip / bsdtar (`-cJf` for xz, `--format 7zip`). No TAR.ZST: bsdtar runs an external `zstd` for it, which macOS lacks |
 
 † Needs ffmpeg: OpenShelf's own copy from Settings → Extra Formats (§5), or one
 from Homebrew, MacPorts or the PATH; hidden when not installed. WebP uses
@@ -177,14 +178,15 @@ installed app's icon above its label. Denied Automation access (-1743) ends
 the batch with "Allow OpenShelf to control …" and opens Privacy & Security →
 Automation, like the keyboard shortcut does for Finder. (macOS lets the app
 open the file without that access, so it's left open with the document.)
-Wheels hold at most 12 wedges (the largest, images, has 10).
+Wheels hold at most 12 wedges (the largest, a GIF with WebP available, has
+exactly 12: ICNS and ICO follow DOCX on page 2, so no earlier format moves).
 
 Settings → Wheels → Convert wheel hides formats per kind of file (images,
 PDFs, documents, spreadsheets, presentations, videos, audio, subtitles,
 books; `HiddenWheelFormats`, stored as JSON under
 `hiddenConvertWheelFormats`, e.g. `{"image":["avif","bmp"]}`). The wheel
 leaves out a format hidden for any kind among the dragged files, before
-`WheelOrdering`. ZIP, TAR, TAR.GZ and UNZIP can't be hidden; the last shown
+`WheelOrdering`. ZIP, TAR, TAR.GZ, TAR.XZ, 7Z and UNZIP can't be hidden; the last shown
 choice for a kind can't be unticked; and if what a file would be offered (it
 depends on the tools installed) is all hidden, its wheel shows everything
 rather than ZIP alone. Shortcuts and watched folders ignore the setting.
@@ -256,7 +258,9 @@ a cancelled or failed PDF save leaves no partial output. Copies are saved next t
 the originals with an OCR suffix. No extra tools or permissions are required.
 
 **Images:** Compress · Metadata · Edit · Annotate · Add BG · Crop · Resize ·
-Remove BG · Redact · Read QR · OCR (+ Combine for several files)
+Remove BG · Redact · Read QR · OCR (+ Combine for several files, + Loop for
+GIFs, always last so no other tool moves: page 2's last wedge for one GIF,
+page 3 for several)
 
 - **Crop:** dimmed outside area, 8 handles, aspect presets (Free, 1:1, 16:9,
   9:16, 4:3, 3:4), live W × H fields in px. Reset / Apply. **Crop to Subject**
@@ -289,6 +293,13 @@ Remove BG · Redact · Read QR · OCR (+ Combine for several files)
   before/after preview on a checkerboard; saves a transparent PNG ("Name No
   Background.png"); explains when no clear subject is found.
 - **Read QR** (one click): decodes QR and other 2D codes and copies the text.
+- **Loop** (GIFs): plays forever, once, 2, 3 or 5 times; ImageIO copies every
+  frame and its delay and sets `kCGImagePropertyGIFLoopCount` (total plays;
+  the file's NETSCAPE repeat count is one fewer, and a single play has no loop
+  block). Saved as "Name Loop Forever.gif" / "Name Plays 3×.gif"; GIFs that
+  already play that often are counted as unchanged. A Tools wheel entry, not
+  an Output setting: Output settings only shape what the Convert wheel
+  writes, and a GIF's Convert wheel has no GIF.
 
 **PDFs:** Combine (PDFs and images, one click) · Pages (reorder, rotate,
 delete) · Split (every page, every N pages, or ranges) · Compress (light,
@@ -508,8 +519,8 @@ in the app's process (`openAppWhenRun` is false) and never go online.
   or a new one). File actions return the files written.
 - **Inputs:** each file must be a kind the matching Tools-wheel entry takes.
   Convert accepts only formats `ConversionCatalog` offers for the file; a file
-  already in the target format is passed on unchanged, ZIP/TAR/TAR.GZ make one
-  archive of all the files. Compress passes on a file that wouldn't get
+  already in the target format is passed on unchanged, ZIP/TAR/TAR.GZ/TAR.XZ/7Z make
+  one archive of all the files. Compress passes on a file that wouldn't get
   smaller. A failing file doesn't stop the rest, but the action then fails
   naming it ("“a.png”: reason (and 2 more files failed)").
 - **Where results go:** next to each file, as on the wheels. Files with no
