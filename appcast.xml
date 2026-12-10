@@ -3,6 +3,143 @@
     <channel>
         <title>OpenShelf</title>
         <item>
+            <title>1.11.0</title>
+            <pubDate>Wed, 09 Dec 2026 17:52:49 -0700</pubDate>
+            <sparkle:version>1.11.0</sparkle:version>
+            <sparkle:shortVersionString>1.11.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Search the wheels, share from them, and edit sound and video further; files<br>
+dragged from Photos, Mail and Safari; a Storage and an About tab in Settings;<br>
+and fixes for Photos drags and Remove Metadata. Many of the new tools come<br>
+from David NeSmith's fork.</p>
+<h3>New</h3>
+<ul>
+<li>
+<p><strong>Type to search a wheel.</strong> With a wheel open from the shortcut (⌃⌥Space),<br>
+start typing: matching wedges from every page of Convert, Tools and Actions<br>
+become the wheel, best first. ⌘F selects what you typed; Esc puts the wheel<br>
+back. Long wedge names now wrap onto two lines. Thanks to David NeSmith.</p>
+</li>
+<li>
+<p><strong>Share from the Actions wheel.</strong> A new Share wedge opens the macOS share<br>
+menu at the pointer: AirDrop, Messages, Mail, Notes and the rest. It takes<br>
+the AirDrop wedge's place; AirDrop is the first entry in the menu.</p>
+</li>
+<li>
+<p><strong>Drags from Photos, Mail and Safari.</strong> These apps hand over files when you<br>
+drop rather than while you drag. OpenShelf now waits for the real file, so<br>
+a photo is converted at full size, and saves the result to the Desktop,<br>
+since there's no folder to save next to. Slow arrivals, like an iCloud<br>
+original, show a card you can cancel.</p>
+</li>
+<li>
+<p><strong>Hide the menu bar icon.</strong> Settings → General → <strong>Show in menu bar</strong> turns<br>
+OpenShelf's icon off for a tidier menu bar; the wheels, shelves and<br>
+shortcut keep working. Open OpenShelf again from Finder or Spotlight to get<br>
+back to Settings. Thanks to dazecoop.</p>
+</li>
+<li>
+<p><strong>Hide Shelves.</strong> The menu-bar menu can put every shelf out of sight, edge<br>
+tabs too, without closing it; Show Shelves brings each back as it was.<br>
+Thanks to David NeSmith.</p>
+</li>
+<li>
+<p><strong>Sound and video tools</strong> (with ffmpeg), all keeping the file's format:</p>
+<ul>
+<li><strong>Volume:</strong> up to 20 dB louder or quieter, with a limiter so nothing<br>
+distorts, or <strong>Even Out</strong> the loudness to −16 LUFS.</li>
+<li><strong>Mono:</strong> mix an audio file down to one channel, tags and cover kept.</li>
+<li><strong>Tags:</strong> edit an audio file's title, artist, album, cover art and more,<br>
+for one file or several at once.</li>
+<li><strong>Metadata</strong> for video: a copy without its title, dates, location,<br>
+chapters or cover, picture and sound untouched.</li>
+<li><strong>Fit Size:</strong> a copy of a video or audio file under 10, 25 or 50 MB, or<br>
+any size, for email and chat.</li>
+<li><strong>Still Frame:</strong> save a moment of a video as a full-size PNG or JPEG.</li>
+</ul>
+<p>Edits now keep the file's format (an MP3 stays MP3, HEVC stays HEVC), and<br>
+MKV, WebM and AVI get the video tools too. Thanks to David NeSmith.</p>
+</li>
+<li>
+<p><strong>Crop to Subject</strong> in the Crop editor crops around what the picture is<br>
+of. Thanks to David NeSmith.</p>
+</li>
+<li>
+<p><strong>Images from a PDF:</strong> the Tools wheel's Images saves chosen pages<br>
+(<code class="notranslate">1-3, 7</code>, or all) as PNG or JPEG at 72, 150, 300 or 600 dpi. Thanks to<br>
+David NeSmith.</p>
+</li>
+<li>
+<p><strong>More formats:</strong> pack folders as TAR.XZ or 7Z and unpack them; subtitles<br>
+to ASS and TTML, and ASS or SSA to SRT, WebVTT and text; images to ICNS and<br>
+ICO icons; and Tools → <strong>Loop</strong> sets how many times a GIF plays. Thanks to<br>
+David NeSmith.</p>
+</li>
+<li>
+<p><strong>Constant quality for video.</strong> Settings → Output → Quality offers<br>
+Constant quality (CRF), encoded by ffmpeg's x264 or x265, which often makes<br>
+much smaller files than a fixed bitrate.</p>
+</li>
+<li>
+<p><strong>A quality for each image format.</strong> JPEG, HEIC, AVIF and WebP each have<br>
+their own quality now; your previous setting carries over to all of them.</p>
+</li>
+<li>
+<p><strong>Choose the Convert wheel's formats.</strong> Settings → Wheels lets you untick<br>
+formats you never use, for each kind of file, to shorten the wheel.</p>
+</li>
+<li>
+<p><strong>Move asks about name clashes</strong> instead of failing: Keep Both, Replace<br>
+(the old item goes to the Trash) or Skip, with Apply to all. Its folder<br>
+picker opens on the last folder you moved to. Thanks to David NeSmith.</p>
+</li>
+<li>
+<p><strong>Storage in Settings.</strong> Settings → General → Storage shows what OpenShelf<br>
+keeps on your Mac and how much room it takes, with Remove for each and<br>
+Remove All before uninstalling. Everything goes to the Trash.</p>
+</li>
+<li>
+<p><strong>About tab</strong> in Settings, with the version and links to openshelf.space,<br>
+the source code and the license.</p>
+</li>
+</ul>
+<h3>Fixed and improved</h3>
+<ul>
+<li><strong>Photos drags no longer save into the Photos library.</strong> On macOS 27 a<br>
+Photos drag also points at a smaller preview inside the library, and<br>
+OpenShelf converted that preview and tried to save beside it. It now uses<br>
+the full-size photo and never writes inside the library, or inside Mail's<br>
+or another app's storage.</li>
+<li><strong>Remove Metadata really removes it.</strong> Content Credentials (C2PA), PNG<br>
+text, TIFF artist and description, and WebP and HEIC metadata could<br>
+survive "Keep orientation and colour profile" while the tool said the copy<br>
+was clean, and animations kept only their first frame. Copies are now<br>
+checked byte by byte, and animations and multi-page TIFFs keep every frame.<br>
+Thanks to David NeSmith.</li>
+<li><strong>No crash when cancelling</strong> a video or audio edit or conversion just as it<br>
+starts.</li>
+<li><strong>ODT files are documents again.</strong> On Macs where LibreOffice declares ODT<br>
+as a kind of zip, an .odt offered only Unzip. Thanks to David NeSmith.</li>
+<li><strong>What "Automatic" means.</strong> Every picker in Settings → Output says what<br>
+Automatic does for it when you hover it.</li>
+<li><strong>The tour tidies up.</strong> Its practice files no longer linger after it<br>
+closes; if you made something from them, OpenShelf asks first.</li>
+<li>Removing ffmpeg or Pandoc in Settings moves them to the Trash instead of<br>
+deleting them.</li>
+</ul>
+<h3>Good to know</h3>
+<ul>
+<li><strong>AirDrop moved into Share.</strong> Drop on Share, then choose AirDrop.</li>
+<li><strong>Coming from 1.9.0 or earlier?</strong> Those builds weren't signed with a<br>
+Developer ID, so macOS asks once more for the permissions OpenShelf uses,<br>
+such as controlling Finder; click OK. From 1.10.0 on, updates keep them.</li>
+<li>Results of files dragged from Photos, Mail or Safari go to the Desktop.</li>
+<li>Remove Metadata may now make a copy of a file it used to call already<br>
+clean, when the file held data it couldn't see before.</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/Manan-Santoki/OpenShelf/releases/download/v1.11.0/OpenShelf-1.11.0.zip" length="8568064" type="application/octet-stream" sparkle:edSignature="OohwkGE20uDC3cdp9NMW45EqAyuiZKljrlE21sDB5UUCbwHHbCEM7ByrzdBK3OnevHJCByaqHWX0gYqSGfupBw=="/>
+        </item>
+        <item>
             <title>1.10.0</title>
             <pubDate>Wed, 18 Nov 2026 04:39:58 +0000</pubDate>
             <sparkle:version>1.10.0</sparkle:version>
