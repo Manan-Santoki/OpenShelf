@@ -606,6 +606,12 @@ core busy).
 
 You can also open `Package.swift` in Xcode.
 
+The website's screenshots of the wheels, editors and Settings are rendered
+offscreen, without launching the app: `scripts/render-website-assets.sh
+[folder]` draws them at 2× in dark mode with sample files and saves WebPs
+(default `build/website-assets`). It runs `WebsiteAssetRenderTests`, which a
+plain `swift test` skips.
+
 ## Project layout
 
 ```

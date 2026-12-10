@@ -7,6 +7,12 @@ import SwiftUI
 struct GeneralSettingsPane: View {
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @Bindable private var preferences = Preferences.shared
+    /// The Storage section's model; renders of the pane pass sample data.
+    private let storage: StorageModel
+
+    init(storage: StorageModel = .shared) {
+        self.storage = storage
+    }
 
     var body: some View {
         Form {
@@ -33,7 +39,7 @@ struct GeneralSettingsPane: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            StorageSection(storage: .shared)
+            StorageSection(storage: storage)
         }
         .settingsPane()
     }
@@ -317,7 +323,13 @@ struct AboutSettingsPane: View {
     static let license = AboutPanel.source.appendingPathComponent("blob/main/LICENSE")
 
     /// "Version 1.10.0", with the build when it differs; nil outside the app bundle.
-    private var version: String? {
+    private let version: String?
+
+    init(version: String? = Self.bundleVersion) {
+        self.version = version
+    }
+
+    static var bundleVersion: String? {
         let info = Bundle.main.infoDictionary
         guard let short = info?["CFBundleShortVersionString"] as? String, !short.isEmpty else { return nil }
         let build = info?["CFBundleVersion"] as? String ?? ""
