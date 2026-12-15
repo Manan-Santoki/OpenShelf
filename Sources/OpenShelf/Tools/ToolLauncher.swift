@@ -44,6 +44,9 @@ enum ToolLauncher {
                 [try await MediaTools.mute(sources[0], progress: progress)]
             }
 
+        case .splitImage:
+            splitImages(urls, into: 2, near: location, sourceShelfID: sourceShelfID)
+
         case .gifLoop:
             EditorWindowController.present(size: GIFLoopEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { GIFLoopEditor(urls: urls, actions: $0) }
         case .mediaMetadata:
@@ -92,6 +95,14 @@ enum ToolLauncher {
             EditorWindowController.present(size: FitSizeEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { FitSizeEditor(urls: urls, actions: $0) }
         case .stillFrame:
             EditorWindowController.present(size: StillFrameEditor.windowSize(for: urls.count), near: location, sourceShelfID: sourceShelfID, sources: urls) { StillFrameEditor(urls: urls, actions: $0) }
+        }
+    }
+
+    /// Cuts each image into `parts` horizontal strips (Split and its own wheel).
+    static func splitImages(_ urls: [URL], into parts: Int, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
+        guard !urls.isEmpty else { return }
+        ConversionRunner.shared.run(title: "Splitting", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, _ in
+            try ImageSplit.splitHorizontally(sources[0], parts: parts)
         }
     }
 

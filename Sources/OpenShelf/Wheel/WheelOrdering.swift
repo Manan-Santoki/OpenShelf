@@ -7,9 +7,9 @@ import Foundation
 enum WheelOrdering {
     /// Image tools; Combine only appears for several files, Loop only for
     /// GIFs. Loop comes last so it never moves another tool: a GIF's wheel
-    /// has it in the last wedge of page 2, several GIFs' on page 3.
+    /// has it on page 3, as do several GIFs'.
     static let imageTools: [FileTool] = [
-        .compress, .crop, .resize, .annotate, .removeBackground, .edit,
+        .compress, .crop, .resize, .splitImage, .annotate, .removeBackground, .edit,
         .metadata, .redact, .addBackground, .readQR, .ocr, .combinePDF, .gifLoop,
     ]
 

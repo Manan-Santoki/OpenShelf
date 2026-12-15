@@ -61,6 +61,8 @@ enum WheelCommand: Hashable {
     case action(FileAction)
     case convert(OutputFormat)
     case tool(FileTool)
+    /// Images cut into this many horizontal strips (Split's own wheel).
+    case splitImage(parts: Int)
 }
 
 /// One wedge on a wheel.
@@ -72,6 +74,8 @@ struct WheelItem: Identifiable, Hashable {
     /// The app that saves this format (Pages, Numbers, Keynote), whose icon
     /// the wedge shows above its label.
     var appIconPath: String? = nil
+    /// Resting on this wedge opens a wheel of these instead (Split's 2, 4, 6, 8).
+    var subItems: [WheelItem] = []
 
     var id: WheelCommand { command }
 
@@ -84,6 +88,12 @@ struct WheelItem: Identifiable, Hashable {
     }
 
     static func tool(_ tool: FileTool) -> WheelItem {
-        WheelItem(command: .tool(tool), title: tool.title, systemImage: tool.systemImage)
+        var item = WheelItem(command: .tool(tool), title: tool.title, systemImage: tool.systemImage)
+        if tool == .splitImage {
+            item.subItems = ImageSplit.partChoices.map {
+                WheelItem(command: .splitImage(parts: $0), title: "\($0)", systemImage: nil)
+            }
+        }
+        return item
     }
 }

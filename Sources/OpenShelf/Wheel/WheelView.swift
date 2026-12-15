@@ -309,7 +309,7 @@ private struct PetalLabel: View {
                     // Only for a name WedgeLabelTests already flags.
                     .minimumScaleFactor(0.65)
             }
-        case .more, .back:
+        case .more, .back, .up:
             VStack(spacing: 6) {
                 ZStack {
                     Circle()
@@ -326,7 +326,10 @@ private struct PetalLabel: View {
                     }
                 }
                 .frame(width: 30, height: 30)
-                PageDots(page: page, count: pageCount)
+                // Up leaves Split's own wheel, which has no pages.
+                if slot != .up {
+                    PageDots(page: page, count: pageCount)
+                }
             }
         case .empty:
             EmptyView()

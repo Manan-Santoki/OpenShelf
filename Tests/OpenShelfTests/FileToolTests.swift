@@ -10,7 +10,7 @@ struct FileToolTests {
     }
 
     @Test func imagesOfferImageToolsAndOCR() {
-        #expect(FileTool.available(for: urls("a.jpg")) == [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr])
+        #expect(FileTool.available(for: urls("a.jpg")) == [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr, .splitImage])
     }
 
     @Test func severalImagesCanBeCombined() {
