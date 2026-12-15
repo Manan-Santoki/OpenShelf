@@ -185,7 +185,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 for: urls
             ).map(WheelItem.convert)
         case .tools:
-            WheelOrdering.tools(FileTool.available(for: urls), for: urls).map(WheelItem.tool)
+            // AirDrop is added last, for every kind of file.
+            FileTool.withAirDrop(WheelOrdering.tools(FileTool.available(for: urls, tools: tools), for: urls), for: urls, tools: tools).map(WheelItem.tool)
         case .actions:
             FileAction.wheelActions(hasShelves: shelves.hasShelves).map(WheelItem.action)
         }
