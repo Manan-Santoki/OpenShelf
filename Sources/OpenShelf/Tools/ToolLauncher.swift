@@ -44,6 +44,9 @@ enum ToolLauncher {
                 [try await MediaTools.mute(sources[0], progress: progress)]
             }
 
+        case .airDrop:
+            SharePicker.shared.airDrop(urls)
+
         case .gifLoop:
             EditorWindowController.present(size: GIFLoopEditor.windowSize, near: location, sourceShelfID: sourceShelfID) { GIFLoopEditor(urls: urls, actions: $0) }
         case .mediaMetadata:

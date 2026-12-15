@@ -42,6 +42,8 @@ enum FileTool: CaseIterable, Hashable {
     case mono
     /// An audio file's tags and cover art (ffmpeg).
     case audioTags
+    /// Any files, straight to AirDrop's device list.
+    case airDrop
 
     var title: String {
         switch self {
@@ -77,6 +79,7 @@ enum FileTool: CaseIterable, Hashable {
         case .volume: "Volume"
         case .mono: "Mono"
         case .audioTags: "Tags"
+        case .airDrop: "AirDrop"
         }
     }
 
@@ -109,6 +112,7 @@ enum FileTool: CaseIterable, Hashable {
         case .volume: "speaker.wave.3"
         case .mono: "speaker.wave.1"
         case .audioTags: "music.note.list"
+        case .airDrop: "dot.radiowaves.left.and.right"
         }
     }
 

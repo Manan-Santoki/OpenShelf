@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 
 /// Shows the system share picker (Messages, Mail, AirDrop, Notes, …) for files
 /// at the pointer, for the Actions wheel's Share wedge.
@@ -13,6 +14,8 @@ import AppKit
 final class SharePicker: NSObject {
     static let shared = SharePicker()
 
+    private static let log = Logger(subsystem: "app.openshelf.OpenShelf", category: "Share")
+
     /// How long to wait for a held mouse button before giving up.
     private static let releaseTimeout: Duration = .seconds(60)
 
@@ -21,9 +24,30 @@ final class SharePicker: NSObject {
     private var picker: NSSharingServicePicker?
 
     func show(_ urls: [URL]) {
-        guard !urls.isEmpty else { return }
+        afterMouseUp { [weak self] in self?.present(urls, at: NSEvent.mouseLocation) }
+    }
+
+    /// Opens AirDrop's device list for `urls` without the picker (Tools → AirDrop).
+    func airDrop(_ urls: [URL]) {
+        afterMouseUp { [weak self] in
+            guard let self else { return }
+            guard let service = NSSharingService(named: .sendViaAirDrop) else {
+                Self.log.error("AirDrop: no sharing service")
+                ToastController.shared.show(Toast(systemImage: "exclamationmark.triangle", title: "AirDrop isn’t available", subtitle: "Turn on Wi-Fi and Bluetooth"), for: .seconds(3))
+                return
+            }
+            // `canPerform` only advises; AirDrop reports a real failure to the delegate.
+            let canPerform = service.canPerform(withItems: urls)
+            Self.log.info("AirDrop: \(urls.count) files, canPerform \(canPerform), \(urls.map(\.absoluteString).joined(separator: " "), privacy: .private)")
+            service.delegate = self
+            NSApp.activate()
+            service.perform(withItems: urls)
+        }
+    }
+
+    private func afterMouseUp(_ action: @escaping @MainActor () -> Void) {
         waitTask?.cancel()
-        waitTask = Task { [weak self] in
+        waitTask = Task {
             let clock = ContinuousClock()
             let deadline = clock.now + Self.releaseTimeout
             // Always lets the current drop or key event finish first.
@@ -31,7 +55,7 @@ final class SharePicker: NSObject {
                 try? await Task.sleep(for: .milliseconds(30))
                 if Task.isCancelled || clock.now > deadline { return }
             } while NSEvent.pressedMouseButtons & 1 != 0
-            self?.present(urls, at: NSEvent.mouseLocation)
+            action()
         }
     }
 
