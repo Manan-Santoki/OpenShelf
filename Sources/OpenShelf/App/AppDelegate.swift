@@ -222,6 +222,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ConversionRunner.shared.convert(urls, to: format, sourceShelfID: sourceShelfID)
         case .tool(let tool):
             ToolLauncher.open(tool, with: urls, sourceShelfID: sourceShelfID)
+        case .splitImage(let parts):
+            ToolLauncher.splitImages(urls, into: parts, sourceShelfID: sourceShelfID)
         }
     }
 
