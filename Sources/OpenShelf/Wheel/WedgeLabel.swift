@@ -12,7 +12,7 @@ enum WedgeLabel {
     /// A second line sits nearer the hub, where the wedge is narrower.
     static let secondLineInset: CGFloat = 7
 
-    /// Format names stand alone at flipfile's 11 pt size; icon+label wedges sit slightly tighter.
+    /// Format names stand alone at 11 pt; icon+label wedges sit slightly tighter.
     static func baseSize(for item: WheelItem) -> CGFloat {
         item.systemImage != nil ? 9 : item.appIconPath != nil ? 10 : 11
     }

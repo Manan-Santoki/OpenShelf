@@ -165,8 +165,8 @@ private struct ToastView: View {
     }
 }
 
-/// Pure SwiftUI dark glass bubble matching flipfile's `ToastBubble.css` (no nested NSGlassEffectView
-/// inside scaled views, so pop-in scaling never jumps or clips offside).
+/// Pure SwiftUI dark glass bubble (no nested NSGlassEffectView inside scaled views,
+/// so pop-in scaling never jumps or clips offside).
 private struct GlassBubbleBackground: View {
     let tone: ToastTone
 
@@ -294,7 +294,7 @@ private struct ProgressBubble: View {
     }
 }
 
-/// Thin luminous glass progress track matching flipfile's progress aesthetic.
+/// Thin luminous glass progress track.
 private struct GlassProgressBar: View {
     let fraction: Double?
     @State private var shimmerPhase: CGFloat = -0.35

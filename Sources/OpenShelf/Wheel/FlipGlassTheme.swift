@@ -1,11 +1,10 @@
 import CoreGraphics
 import SwiftUI
 
-/// Visual tokens, exact flipfile geometry, cubic-bezier motion curves, and colour definitions
-/// mirrored directly from `wcksnrdn/flipfile` (`dropTarget.ts`, `glass.ts`, `ring.css`, `core.css`,
-/// `glass.css`, `base.css`, `ToastBubble.css`).
+/// Visual tokens, ring geometry, cubic-bezier motion curves, and colour definitions
+/// for the Liquid Glass radial wheel and floating toast bubbles.
 enum FlipGlassTheme {
-    // MARK: - Exact Flipfile Geometry
+    // MARK: - Ring Geometry
 
     /// Idle core disc diameter (`CORE_SIZE = 120`).
     static let coreIdleDiameter: CGFloat = 120
@@ -121,31 +120,31 @@ enum FlipGlassTheme {
         )
     }
 
-    // MARK: - Exact Flipfile Motion (`ring.css`, `core.css`, `glass.ts`, `ToastBubble.css`)
+    // MARK: - Motion Curves
 
-    /// Native glass disc grow/shrink durations (`useNativeGlass.ts`).
+    /// Native glass disc grow/shrink durations.
     static let glassGrowDuration: CFTimeInterval = 0.42
     static let glassShrinkDuration: CFTimeInterval = 0.24
 
-    /// Per-slice stagger when blooming the wheel open (`ring.css`: `calc(var(--i) * 25ms)`).
+    /// Per-slice stagger when blooming the wheel open (`25ms * index`).
     static let bloomStaggerSeconds: Double = 0.025
-    /// Initial rotation (degrees) before slices bloom into place (`ring.css`: `rotate(-10deg)`).
+    /// Initial rotation (degrees) before slices bloom into place.
     static let bloomStartDegrees: Double = -10
-    /// Initial scale before slices bloom into place (`ring.css`: `scale(0.55)`).
+    /// Initial scale before slices bloom into place.
     static let bloomStartScale: CGFloat = 0.55
 
-    /// Exact flipfile `easeOutBack` (`glass.ts`: `1 + 2.2 * (t - 1)^3 + 1.2 * (t - 1)^2`).
+    /// Overshoot `easeOutBack` curve (`1 + 2.2 * (t - 1)^3 + 1.2 * (t - 1)^2`).
     static func easeOutBack(_ t: Double) -> Double {
         let u = t - 1.0
         return 1.0 + 2.2 * u * u * u + 1.2 * u * u
     }
 
-    /// Exact flipfile `easeInOut` (`glass.ts`).
+    /// Smooth cubic ease-in-out curve for glass retraction.
     static func easeInOutCubic(_ t: Double) -> Double {
         t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0
     }
 
-    /// Exact CSS `cubic-bezier(0.34, 1.56, 0.64, 1)` over `0.45s` + `25ms * index` stagger on open (`ring.css`),
+    /// Overshoot `cubic-bezier(0.34, 1.56, 0.64, 1)` over `0.45s` + `25ms * index` stagger on open,
     /// and crisp synchronized retract on close so slices finish cleanly before panel `orderOut`.
     static func bloomTransformAnimation(index: Int, opening: Bool, reduceMotion: Bool) -> Animation {
         guard !reduceMotion else { return .easeOut(duration: 0.12) }
@@ -153,29 +152,29 @@ enum FlipGlassTheme {
         return .timingCurve(0.34, 1.56, 0.64, 1.0, duration: 0.45).delay(Double(index) * bloomStaggerSeconds)
     }
 
-    /// Opacity ramp for blooming slices (`ring.css`: `opacity 0.22s ease`).
+    /// Opacity ramp for blooming slices (`0.22s` ease-out).
     static func bloomOpacityAnimation(index: Int, opening: Bool, reduceMotion: Bool) -> Animation {
         guard !reduceMotion else { return .easeOut(duration: 0.12) }
         guard opening else { return .easeOut(duration: 0.16) }
         return .easeOut(duration: 0.22).delay(Double(index) * bloomStaggerSeconds)
     }
 
-    /// Core disc scale animation (`core.css`: `0.35s cubic-bezier(0.34, 1.56, 0.64, 1)`).
+    /// Core disc scale animation (`0.35s`, overshoot spring curve).
     static func coreScaleAnimation(reduceMotion: Bool) -> Animation {
         guard !reduceMotion else { return .easeOut(duration: 0.12) }
         return .timingCurve(0.34, 1.56, 0.64, 1.0, duration: 0.35)
     }
 
-    /// Instant radial hover pop-out (`ring.css`: `0.25s cubic-bezier(0.34, 1.56, 0.64, 1)`).
+    /// Instant radial hover pop-out (`0.25s`, overshoot spring curve).
     static func hoverPopAnimation(reduceMotion: Bool) -> Animation {
         guard !reduceMotion else { return .easeOut(duration: 0.12) }
         return .timingCurve(0.34, 1.56, 0.64, 1.0, duration: 0.25)
     }
 
-    /// Smooth fill & text transition (`ring.css`: `0.18s ease`).
+    /// Smooth fill & text transition (`0.18s` ease-in-out).
     static let highlightFillAnimation: Animation = .easeInOut(duration: 0.18)
 
-    /// Toast pop-in (`ToastBubble.css`: `0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2)`).
+    /// Toast pop-in (`0.20s`, overshoot spring curve).
     static func toastPopAnimation(reduceMotion: Bool) -> Animation {
         guard !reduceMotion else { return .easeOut(duration: 0.12) }
         return .timingCurve(0.2, 0.9, 0.3, 1.2, duration: 0.20)

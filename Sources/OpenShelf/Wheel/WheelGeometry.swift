@@ -3,8 +3,7 @@ import CoreGraphics
 /// Layout of a wheel: a hub surrounded by equal wedges, wedge 0 centred at
 /// 12 o'clock and the rest following clockwise.
 struct WheelGeometry {
-    /// Matches flipfile's ring dimensions (`RING_OUTER = 118`, `RING_INNER = 57.6`,
-    /// open core diameter `103.2`, ring diameter `236`).
+    /// Compact ring dimensions (open core diameter `103.2`, ring diameter `236`).
     static let outerRadius: CGFloat = 118
     static let innerRadius: CGFloat = 57.6
     /// Room around the wheel for its shadow, radial hover pop-out, and the label/search pill above it.

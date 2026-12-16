@@ -62,7 +62,7 @@ struct FlipGlassThemeTests {
         #expect(FlipGlassTheme.hoverPopOffset(angle: .pi / 4, isHighlighted: true, reduceMotion: true) == .zero)
     }
 
-    @Test func dimensionsMatchFlipfileRingProportions() {
+    @Test func dimensionsMatchCompactRingProportions() {
         #expect(WheelGeometry.outerRadius == 118)
         #expect(WheelGeometry.innerRadius == 57.6)
         #expect(FlipGlassTheme.coreIdleDiameter == 120)
@@ -72,7 +72,7 @@ struct FlipGlassThemeTests {
         #expect(FlipGlassTheme.hoverPopDistance == 5)
     }
 
-    @Test func nativeGlassEasingMatchesFlipfileCurves() {
+    @Test func nativeGlassEasingMatchesExpectedCurves() {
         #expect(abs(FlipGlassTheme.easeOutBack(0)) < 0.0001)
         #expect(abs(FlipGlassTheme.easeOutBack(1) - 1) < 0.0001)
         // easeOutBack overshoots past 1.0 before settling.

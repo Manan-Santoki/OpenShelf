@@ -198,7 +198,7 @@ final class NativeGlassBackdrop {
 }
 
 /// Keeps Liquid Glass looking active inside non-activating floating panels (such as
-/// `WheelPanel` during a Finder file drag), mirroring flipfile's `keep_active_look`.
+/// `WheelPanel` during a Finder file drag).
 ///
 /// Only installs methods on a dedicated `NSWindow` subclass, never on `NSWindow` itself,
 /// and silently no-ops if a private AppKit selector is absent on the running OS.

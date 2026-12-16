@@ -775,7 +775,7 @@ final class WheelController {
         hostingView.frame = dropView.bounds
         hostingView.autoresizingMask = [.width, .height]
         dropView.addSubview(hostingView)
-        // Single native clear Liquid Glass circle directly below SwiftUI (mirrors flipfile glass.rs).
+        // Single native clear Liquid Glass circle directly below SwiftUI.
         glassBackdrop.install(in: dropView, below: hostingView)
         panel.contentView = dropView
         return panel

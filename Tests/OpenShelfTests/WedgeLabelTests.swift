@@ -51,8 +51,8 @@ struct WedgeLabelTests {
         #expect(WedgeLabel.fontSize(for: "Aaaa Bbbb Cccc Dddd Eeee Ffff Gggg", base: 9, width: width) == nil)
     }
 
-    /// Halfway out across the flipfile-sized petal (radius 87.8, chord less margin ~68.2 pt).
-    @Test func theSevenWedgeLabelSitsMidPetalAndFitsFlipfileWidth() {
+    /// Halfway out across the compact petal (radius 87.8, chord less margin ~68.2 pt).
+    @Test func theSevenWedgeLabelSitsMidPetalAndFitsCompactWidth() {
         #expect(abs(Self.narrowest.labelRadius - 87.8) < 0.01)
         #expect(abs(Self.narrowest.labelWidth - 68.19) < 0.05)
     }

@@ -15,7 +15,7 @@ struct WheelView: View {
         ZStack {
             // Format / action ring rendered directly above the single native NSGlassEffectView
             // managed by `NativeGlassBackdrop` in `WheelDropView` (no dark backing disc or fake
-            // outer shadow, so the gaps between slices stay crystal clear like flipfile).
+            // outer shadow, so the gaps between slices stay crystal clear).
             ZStack {
                 ForEach(Array(slots.enumerated()), id: \.offset) { index, slot in
                     let isHighlighted = model.highlightedSlot == index
@@ -29,8 +29,8 @@ struct WheelView: View {
                         isDwelling: model.dwellingSlot == index,
                         badge: badges[index]
                     )
-                    // Outer bloom wrapper: exact flipfile staggered rotational bloom
-                    // (`scale(0.55) rotate(-10deg)` -> identity, 450ms cubic-bezier(0.34, 1.56, 0.64, 1), 25ms stagger).
+                    // Outer bloom wrapper: staggered rotational bloom
+                    // (`scale(0.55) rotate(-10deg)` -> identity, 450ms overshoot curve, 25ms stagger).
                     .scaleEffect(isBloomed || reduceMotion ? 1 : FlipGlassTheme.bloomStartScale)
                     .rotationEffect(.degrees(isBloomed || reduceMotion ? 0 : FlipGlassTheme.bloomStartDegrees))
                     .animation(
@@ -49,7 +49,7 @@ struct WheelView: View {
             // A different wheel gets fresh petals rather than morphing the old ones.
             .id(model.itemsID)
 
-            // Center glass core disc (flipfile `CoreDisc`): starts at 120pt and smoothly scales
+            // Center glass core disc: starts at 120pt and smoothly scales
             // down to 0.86 (103.2pt) as the ring blooms, showing crisp centered title + hint + badge.
             CoreDiscView(
                 title: coreTitle,
@@ -62,7 +62,7 @@ struct WheelView: View {
             .animation(.easeOut(duration: 0.18), value: model.isPresented)
 
             // Top pill only appears while searching or showing a transient hint so normal drag
-            // keeps flipfile's pure floating-circle silhouette.
+            // keeps a clean floating-circle silhouette.
             if let search = model.search {
                 SearchPill(query: search, result: model.searchResultLabel)
                     .offset(y: -(geometry.outerRadius + 26))
@@ -84,7 +84,7 @@ struct WheelView: View {
         return model.dragSummary.isEmpty ? "Drop" : model.dragSummary
     }
 
-    /// Muted hint line under the core title, matching flipfile's `coreText.ts`.
+    /// Muted hint line under the core title.
     private var coreHint: String {
         if let highlighted = model.highlighted {
             switch highlighted {
@@ -302,7 +302,7 @@ private struct PetalView: View {
                     .transition(.opacity)
             }
         }
-        // Inner hover wrapper: pops outward immediately with flipfile's exact 250ms overshoot curve.
+        // Inner hover wrapper: pops outward immediately with a 250ms overshoot curve.
         .scaleEffect(popScale)
         .offset(popOffset)
         .animation(FlipGlassTheme.hoverPopAnimation(reduceMotion: reduceMotion), value: isHighlighted)
@@ -406,8 +406,8 @@ private struct PageDots: View {
     }
 }
 
-/// Flipfile's clear glass core disc (`CoreDisc.tsx` + `glass.css` `.stage.native .glass` + `core.css`).
-/// Painted cleanly over the window's single `NativeGlassBackdrop` without nesting a second glass view.
+/// Clear glass core disc painted cleanly over the window's single `NativeGlassBackdrop`
+/// without nesting a second glass view.
 private struct CoreDiscView: View {
     let title: String
     let hint: String
