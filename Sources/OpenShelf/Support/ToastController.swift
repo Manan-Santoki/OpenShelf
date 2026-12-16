@@ -36,7 +36,8 @@ final class ToastController {
     private let model = ToastModel()
     private lazy var panel = makePanel()
     private var hideTask: Task<Void, Never>?
-    private let panelSize = CGSize(width: 300, height: 92)
+    private var presentTask: Task<Void, Never>?
+    private let panelSize = CGSize(width: 320, height: 112)
 
     /// Shows a confirmation that hides itself after `duration`.
     func show(_ toast: Toast, near location: NSPoint = NSEvent.mouseLocation, for duration: Duration = .seconds(1.8)) {
@@ -66,10 +67,11 @@ final class ToastController {
 
     func hide() {
         hideTask?.cancel()
+        presentTask?.cancel()
         model.isPresented = false
         model.onCancel = nil
         hideTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.sleep(for: .milliseconds(220))
             guard let self, !Task.isCancelled else { return }
             panel.orderOut(nil)
         }
@@ -77,12 +79,14 @@ final class ToastController {
 
     private func present(_ toast: Toast, near location: NSPoint, onCancel: (() -> Void)?) {
         hideTask?.cancel()
+        presentTask?.cancel()
+        let wasVisible = panel.isVisible && model.isPresented
         model.toast = toast
         model.onCancel = onCancel
         panel.ignoresMouseEvents = onCancel == nil
 
         // A plain toast that replaces one already showing stays where it is.
-        if !(panel.isVisible && model.isPresented) {
+        if !wasVisible {
             // Below and to the right of the pointer, like a tooltip, kept on screen.
             var frame = NSRect(
                 x: location.x + 14,
@@ -93,10 +97,19 @@ final class ToastController {
             if let screen = NSScreen.screens.first(where: { $0.frame.contains(location) }) {
                 frame = frame.clamped(to: screen.visibleFrame)
             }
+            model.isPresented = false
             panel.setFrame(frame, display: false)
+            panel.orderFrontRegardless()
+            panel.layoutIfNeeded()
+            presentTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(16))
+                guard let self, !Task.isCancelled else { return }
+                model.isPresented = true
+            }
+        } else {
+            panel.orderFrontRegardless()
+            model.isPresented = true
         }
-        panel.orderFrontRegardless()
-        model.isPresented = true
     }
 
     private func announce(_ toast: Toast) {
@@ -135,63 +148,100 @@ private struct ToastView: View {
         Group {
             if let toast = model.toast {
                 if toast.progress != nil {
-                    ProgressCard(toast: toast, onCancel: model.onCancel)
+                    ProgressBubble(toast: toast, onCancel: model.onCancel)
                 } else {
-                    ConfirmationPill(toast: toast)
+                    ConfirmationBubble(toast: toast)
                 }
             }
         }
         .fixedSize()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(4)
-        .scaleEffect(model.isPresented || reduceMotion ? 1 : 0.85, anchor: .topLeading)
-        .offset(y: model.isPresented || reduceMotion ? 0 : -6)
+        .padding(14)
+        .scaleEffect(model.isPresented || reduceMotion ? 1 : 0.92, anchor: .topLeading)
+        .animation(FlipGlassTheme.toastPopAnimation(reduceMotion: reduceMotion), value: model.isPresented)
         .opacity(model.isPresented ? 1 : 0)
-        .animation(.spring(response: 0.32, dampingFraction: 0.75), value: model.isPresented)
-        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: model.toast)
+        .animation(.easeOut(duration: 0.16), value: model.isPresented)
+        .animation(.easeInOut(duration: 0.18), value: model.toast)
     }
 }
 
-private struct ConfirmationPill: View {
+/// Pure SwiftUI dark glass bubble matching flipfile's `ToastBubble.css` (no nested NSGlassEffectView
+/// inside scaled views, so pop-in scaling never jumps or clips offside).
+private struct GlassBubbleBackground: View {
+    let tone: ToastTone
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: FlipGlassTheme.toastCornerRadius, style: .continuous)
+        ZStack {
+            shape.fill(FlipGlassTheme.toastBackground)
+            shape.strokeBorder(
+                LinearGradient(
+                    stops: [
+                        .init(color: FlipGlassTheme.toastTopHighlight, location: 0.0),
+                        .init(color: .clear, location: 0.22),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 1.0
+            )
+            shape.strokeBorder(tone.rimColor, lineWidth: 1.0)
+        }
+        .shadow(color: FlipGlassTheme.toastShadow, radius: 11, y: 8)
+    }
+}
+
+private struct StatusDot: View {
+    let tone: ToastTone
+
+    var body: some View {
+        Circle()
+            .fill(tone.dotColor)
+            .frame(width: 7, height: 7)
+            .shadow(color: tone.dotColor.opacity(0.85), radius: 4)
+    }
+}
+
+private struct ConfirmationBubble: View {
     let toast: Toast
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: toast.systemImage)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(Color.accentColor))
-            VStack(alignment: .leading, spacing: 1) {
+        let tone = ToastTone.classify(toast)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 7) {
+                StatusDot(tone: tone)
+                Image(systemName: toast.systemImage)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.74))
                 Text(toast.title)
                     .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(FlipGlassTheme.idleForeground)
                     .lineLimit(1)
-                if let subtitle = toast.subtitle {
-                    Text(subtitle)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: 220, alignment: .leading)
-                }
+            }
+            if let subtitle = toast.subtitle {
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(FlipGlassTheme.mutedForeground)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 220, alignment: .leading)
+                    .padding(.leading, 14)
             }
         }
-        .padding(.leading, 9)
-        .padding(.trailing, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .frame(minWidth: 196, alignment: .leading)
         .background {
-            Capsule()
-                .fill(.regularMaterial)
-                .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
-                .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+            GlassBubbleBackground(tone: tone)
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-private struct ProgressCard: View {
+private struct ProgressBubble: View {
     let toast: Toast
     let onCancel: (() -> Void)?
+    @State private var isHoveringClose = false
 
     /// The determinate fraction, or nil while busy with nothing measurable to show.
     private var fraction: Double? {
@@ -201,54 +251,88 @@ private struct ProgressCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .top, spacing: 9) {
-                Button {
-                    onCancel?()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8, weight: .bold))
-                        .frame(width: 16, height: 16)
-                        .background(Circle().fill(.primary.opacity(0.1)))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Cancel")
-                .accessibilityLabel("Cancel")
-
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 7) {
+                StatusDot(tone: .progress)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(toast.title)
                         .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(FlipGlassTheme.idleForeground)
                         .lineLimit(1)
                     if let subtitle = toast.subtitle {
                         Text(subtitle)
                             .font(.system(size: 11).monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(FlipGlassTheme.mutedForeground)
                             .lineLimit(1)
                     }
                 }
-            }
-            Group {
-                if let fraction {
-                    ProgressView(value: min(max(fraction, 0), 1))
-                        .animation(.easeOut(duration: 0.2), value: fraction)
-                } else {
-                    // Busy, with nothing measurable to show: a moving bar
-                    // beats one frozen at whatever fraction it last saw.
-                    ProgressView()
+                Spacer(minLength: 8)
+                Button {
+                    onCancel?()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundStyle(isHoveringClose ? FlipGlassTheme.idleForeground : FlipGlassTheme.mutedForeground)
+                        .frame(width: 18, height: 18)
+                        .background(Circle().fill(Color.white.opacity(isHoveringClose ? 0.16 : 0.06)))
                 }
+                .buttonStyle(.plain)
+                .onHover { isHoveringClose = $0 }
+                .help("Cancel")
+                .accessibilityLabel("Cancel")
             }
-            .progressViewStyle(.linear)
-            .tint(.accentColor)
+
+            GlassProgressBar(fraction: fraction)
         }
-        .frame(width: 244)
-        .padding(12)
+        .frame(width: 248)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 11)
         .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.regularMaterial)
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
-                .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
+            GlassBubbleBackground(tone: .progress)
         }
         .accessibilityElement(children: .contain)
         .accessibilityValue(fraction.map { "\(Int($0 * 100)) percent" } ?? "In progress")
+    }
+}
+
+/// Thin luminous glass progress track matching flipfile's progress aesthetic.
+private struct GlassProgressBar: View {
+    let fraction: Double?
+    @State private var shimmerPhase: CGFloat = -0.35
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.white.opacity(0.12))
+                if let fraction {
+                    Capsule()
+                        .fill(Color.white.opacity(0.92))
+                        .frame(width: max(4, width * min(max(fraction, 0), 1)))
+                        .shadow(color: .white.opacity(0.35), radius: 3)
+                        .animation(.easeOut(duration: 0.22), value: fraction)
+                } else {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [.white.opacity(0.2), .white.opacity(0.92), .white.opacity(0.2)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: max(36, width * 0.34))
+                        .offset(x: shimmerPhase * width)
+                        .onAppear {
+                            guard !reduceMotion else { return }
+                            withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
+                                shimmerPhase = 0.66
+                            }
+                        }
+                }
+            }
+            .clipShape(Capsule())
+        }
+        .frame(height: 3.5)
     }
 }

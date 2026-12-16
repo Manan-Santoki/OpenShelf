@@ -33,28 +33,28 @@ struct WedgeLabelTests {
 
     @Test func aLongNameWrapsAtSpacesBeforeItShrinks() {
         let width = Self.narrowest.labelWidth
-        #expect(WedgeLabel.lines("Remove Blank Lines", size: 9.5, width: width)?.count == 2)
-        #expect(WedgeLabel.fontSize(for: "Trim", base: 9.5, width: width) == 9.5)
+        #expect(WedgeLabel.lines("Remove Blank Lines", size: 9, width: width)?.count == 2)
+        #expect(WedgeLabel.fontSize(for: "Trim", base: 9, width: width) == 9)
         // A sub-wheel's ▸ stays with the word before it.
-        #expect(WedgeLabel.lines("Join & Split ▸", size: 9.5, width: width) == ["JOIN &", "SPLIT\u{00A0}▸"])
-        #expect(WedgeLabel.lines("Check Safety", size: 9.5, width: width) == ["CHECK", "SAFETY"])
-        #expect(WedgeLabel.fontSize(for: "Check Safety", base: 9.5, width: width) == 9.5)
+        #expect(WedgeLabel.lines("Join & Split ▸", size: 9, width: width) == ["JOIN &", "SPLIT\u{00A0}▸"])
+        #expect(WedgeLabel.lines("Check Safety", size: 9, width: width) == ["CHECK", "SAFETY"])
+        #expect(WedgeLabel.fontSize(for: "Check Safety", base: 9, width: width) == 9)
         // The second line is held a little narrower, so "BLANK LINES" shrinks a step.
-        let blank = WedgeLabel.fontSize(for: "Remove Blank Lines", base: 9.5, width: width)
-        #expect(blank.map { $0 < 9.5 && $0 >= 9.5 * WedgeLabel.minimumScale } == true)
+        let blank = WedgeLabel.fontSize(for: "Remove Blank Lines", base: 9, width: width)
+        #expect(blank.map { $0 < 9 && $0 >= 9 * WedgeLabel.minimumScale } == true)
         // One word too wide for the wedge shrinks instead.
-        let constant = WedgeLabel.fontSize(for: "CONSTANT_CASE", base: 9.5, width: width)
-        #expect(constant.map { $0 < 9.5 && $0 >= 9.5 * WedgeLabel.minimumScale } == true)
+        let constant = WedgeLabel.fontSize(for: "CONSTANT_CASE", base: 9, width: width)
+        #expect(constant.map { $0 < 9 && $0 >= 9 * WedgeLabel.minimumScale } == true)
         // One word too wide even at the smallest size doesn't fit.
-        #expect(WedgeLabel.fontSize(for: "Supercalifragilistic", base: 9.5, width: width) == nil)
+        #expect(WedgeLabel.fontSize(for: "Supercalifragilistic", base: 9, width: width) == nil)
         // Three lines' worth doesn't fit either.
-        #expect(WedgeLabel.fontSize(for: "Aaaa Bbbb Cccc Dddd Eeee Ffff Gggg", base: 9.5, width: width) == nil)
+        #expect(WedgeLabel.fontSize(for: "Aaaa Bbbb Cccc Dddd Eeee Ffff Gggg", base: 9, width: width) == nil)
     }
 
-    /// Halfway out across the petal, where its chord less the gap is 73.6 pt.
-    @Test func theSevenWedgeLabelSitsMidPetalAndIs73PointsWide() {
-        #expect(Self.narrowest.labelRadius == 94)
-        #expect(abs(Self.narrowest.labelWidth - 73.57) < 0.01)
+    /// Halfway out across the flipfile-sized petal (radius 87.8, chord less margin ~68.2 pt).
+    @Test func theSevenWedgeLabelSitsMidPetalAndFitsFlipfileWidth() {
+        #expect(abs(Self.narrowest.labelRadius - 87.8) < 0.01)
+        #expect(abs(Self.narrowest.labelWidth - 68.19) < 0.05)
     }
 
     /// The search bar with a query as long as the name it finds shows
