@@ -5,16 +5,16 @@ import AppKit
 /// it that fits the wedge. The view and the tests both use this, so a test
 /// can say which names don't fit.
 enum WedgeLabel {
-    static let tracking: CGFloat = 0.4
+    static let tracking: CGFloat = 0.25
     static let lineLimit = 2
-    /// 7.1 pt for a 9.5 pt label.
+    /// 6.75 pt for a 9 pt label.
     static let minimumScale: CGFloat = 0.75
     /// A second line sits nearer the hub, where the wedge is narrower.
-    static let secondLineInset: CGFloat = 8
+    static let secondLineInset: CGFloat = 7
 
-    /// Format names stand alone, so they get a larger label.
+    /// Format names stand alone at 11 pt; icon+label wedges sit slightly tighter.
     static func baseSize(for item: WheelItem) -> CGFloat {
-        item.systemImage != nil ? 9.5 : item.appIconPath != nil ? 11 : 13
+        item.systemImage != nil ? 9 : item.appIconPath != nil ? 10 : 11
     }
 
     /// The size to draw `title` at in a label `width` wide, or nil if it

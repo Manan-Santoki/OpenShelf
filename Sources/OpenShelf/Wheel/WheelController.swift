@@ -29,6 +29,11 @@ final class WheelModel {
     /// Whether ⌘ is held on a keyboard wheel, showing each wedge's number key.
     var showsBadges = false
     var isPresented = false
+    /// Drives the next-frame bloom animation separately from synchronous `isPresented` state
+    /// so `WheelController.present()` always renders one unbloomed frame before expanding,
+    /// while direct unit/render tests that only set `isPresented = true` render fully open.
+    var bloomOverride: Bool?
+    var isBloomed: Bool { bloomOverride ?? isPresented }
     /// What has been typed to search the wheel; nil while not searching.
     var search: WheelSearchQuery?
     /// Each search result's label, with the wheels it sits under.
@@ -76,8 +81,10 @@ final class WheelController {
 
     let model = WheelModel()
     private let dropView = WheelDropView()
+    private let glassBackdrop = NativeGlassBackdrop()
     private lazy var panel = makePanel()
     private var dismissTask: Task<Void, Never>?
+    private var bloomTask: Task<Void, Never>?
     private var summarizedURLs: [URL] = []
     /// The wedge under the pointer at the last hover update. AppKit repeats
     /// hover updates while the pointer rests, so only a change of wedge moves the
@@ -143,6 +150,7 @@ final class WheelController {
     /// Either way the wheel starts on its first page.
     func present(_ items: [WheelItem], at location: NSPoint) {
         dismissTask?.cancel()
+        bloomTask?.cancel()
         let isSwitching = panel.isVisible && model.isPresented
         model.show(items)
         model.highlightedSlot = nil
@@ -154,16 +162,45 @@ final class WheelController {
         endAbsorbingDrop()
         cancelDwell()
         updateDropTargets()
-        guard !isSwitching else { return }
+
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if isSwitching {
+            glassBackdrop.snapOpen()
+            scheduleBloom(reduceMotion: reduceMotion)
+            return
+        }
 
         let side = WheelGeometry.panelSide
         var frame = NSRect(x: location.x - side / 2, y: location.y - side / 2, width: side, height: side)
         if let screen = NSScreen.screens.first(where: { $0.frame.contains(location) }) {
             frame = frame.clamped(to: screen.frame)
         }
+        model.bloomOverride = reduceMotion ? true : false
+        model.isPresented = true
         panel.setFrame(frame, display: false)
         panel.orderFrontRegardless()
-        model.isPresented = true
+        panel.layoutIfNeeded()
+        glassBackdrop.animateOpen(reduceMotion: reduceMotion)
+        if !reduceMotion {
+            scheduleBloom(reduceMotion: false)
+        }
+    }
+
+    /// Commits one unbloomed frame before triggering the staggered rotational bloom,
+    /// so SwiftUI reliably animates every fresh open and wheel switch.
+    private func scheduleBloom(reduceMotion: Bool) {
+        bloomTask?.cancel()
+        if reduceMotion {
+            model.bloomOverride = true
+            return
+        }
+        model.bloomOverride = false
+        bloomTask = Task { @MainActor [weak self] in
+            // One short tick lets NSHostingView flush the initial scaled/rotated slice state.
+            try? await Task.sleep(for: .milliseconds(16))
+            guard let self, !Task.isCancelled, model.isPresented else { return }
+            model.bloomOverride = true
+        }
     }
 
     /// Hides the wheel. The short default delay lets a drop that coincides with
@@ -175,14 +212,19 @@ final class WheelController {
         PromisedFiles.shared.wheelDidClose()
         guard panel.isVisible else { return }
         dismissTask?.cancel()
+        bloomTask?.cancel()
         dismissTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard let self, !Task.isCancelled else { return }
+            let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            model.bloomOverride = false
             model.isPresented = false
             model.highlightedSlot = nil
             endAbsorbingDrop()
-            try? await Task.sleep(for: .milliseconds(160))
+            glassBackdrop.animateClose(reduceMotion: reduceMotion)
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 120 : 250))
             guard !Task.isCancelled else { return }
+            glassBackdrop.hideImmediately()
             panel.orderOut(nil)
         }
     }
@@ -662,6 +704,7 @@ final class WheelController {
     }
 
     private func makePanel() -> WheelPanel {
+        WindowActiveAppearance.preserveActiveLook(for: WheelPanel.self)
         let side = WheelGeometry.panelSide
         let panel = WheelPanel(
             contentRect: NSRect(x: 0, y: 0, width: side, height: side),
@@ -732,6 +775,8 @@ final class WheelController {
         hostingView.frame = dropView.bounds
         hostingView.autoresizingMask = [.width, .height]
         dropView.addSubview(hostingView)
+        // Single native clear Liquid Glass circle directly below SwiftUI.
+        glassBackdrop.install(in: dropView, below: hostingView)
         panel.contentView = dropView
         return panel
     }
