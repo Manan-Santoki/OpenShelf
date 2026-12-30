@@ -25,7 +25,7 @@ struct HiddenWheelToolsTests {
         hidden.setHidden(true, .removeBackground, for: .image)
         let tools = wheel(hidden, [photo])
         #expect(!tools.contains(.edit) && !tools.contains(.removeBackground))
-        #expect(Array(tools.prefix(WheelPaging.itemsPerPage)) == [.compress, .crop, .resize, .annotate, .metadata, .redact])
+        #expect(Array(tools.prefix(WheelPaging.itemsPerPage)) == [.compress, .crop, .resize, .splitImage, .annotate, .metadata])
         // PDFs keep their own tools.
         #expect(wheel(hidden, [report]) == wheel(HiddenWheelTools(), [report]))
     }
