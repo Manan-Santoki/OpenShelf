@@ -157,7 +157,8 @@ The wheel only offers formats that make sense for what you're dragging, and
 never the format it's already in. The result is saved **next to the original**
 and nothing is ever overwritten (`Photo.jpg` → `Photo.png`, `Photo 2.png`, …).
 Files dragged from Photos, Mail or Safari have no folder of their own, so their
-results are saved to the Desktop.
+results are saved to the Desktop. A screenshot or recording dragged from its
+floating thumbnail is saved where macOS keeps your screenshots.
 A small card next to the pointer shows progress; click its **×** to cancel.
 
 <p align="center"><img src="docs/images/progress.png" alt="Progress card next to the pointer" width="300"></p>

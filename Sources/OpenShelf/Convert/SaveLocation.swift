@@ -2,13 +2,16 @@ import Foundation
 
 /// Where results are saved when "next to the original" won't do.
 ///
-/// Results normally go in the original's folder. Two kinds of folder are
+/// Results normally go in the original's folder. Three kinds of folder are
 /// never written to: another app's private storage (inside a Photos library,
 /// an app's container, Mail's own folders), which a drag can point into and
-/// which macOS guards with a permission prompt; and the folders OpenShelf
+/// which macOS guards with a permission prompt; the folders OpenShelf
 /// receives promised files into (see `PromisedFiles`), which are cleaned away
-/// or hidden in Application Support. Results for files there go to the
-/// Desktop instead, or to Downloads when the Desktop can't be written to.
+/// or hidden in Application Support; and the system's folders for temporary
+/// items, where a screenshot or recording is while its floating thumbnail
+/// shows. Results for files there go to the Desktop instead, or to Downloads
+/// when the Desktop can't be written to. A screenshot's go where macOS saves
+/// screenshots, if that can be written to.
 enum SaveLocation {
     /// The folders involved, swappable for tests.
     struct Places: Sendable {
@@ -17,12 +20,16 @@ enum SaveLocation {
         var received: [URL]
         /// Where those results go, the first one that can be written to.
         var fallbacks: [URL]
+        /// Where macOS saves screenshots: tried first for results of one
+        /// dragged from its floating thumbnail.
+        var screenshots: URL?
 
         static var current: Places {
             Places(
                 home: FileManager.default.homeDirectoryForCurrentUser,
                 received: [PromisedFiles.receivingFolder, PromisedFiles.keptFolder],
-                fallbacks: [URL.desktopDirectory, URL.downloadsDirectory, PromisedFiles.keptFolder]
+                fallbacks: [URL.desktopDirectory, URL.downloadsDirectory, PromisedFiles.keptFolder],
+                screenshots: ScreenshotLocation.current()
             )
         }
     }
@@ -31,7 +38,8 @@ enum SaveLocation {
     /// unless it mustn't be written to (see the type's notes).
     static func folder(forResultsIn folder: URL, places: Places = .current, fileManager: FileManager = .default) -> URL {
         guard redirects(folder, places: places) else { return folder }
-        return places.fallbacks.first { fileManager.isWritableFile(atPath: $0.path) }
+        let choices = (isScreenshotThumbnailFolder(folder) ? [places.screenshots].compactMap { $0 } : []) + places.fallbacks
+        return choices.first { fileManager.isWritableFile(atPath: $0.path) }
             ?? places.fallbacks.last
             ?? folder
     }
@@ -39,6 +47,7 @@ enum SaveLocation {
     /// Whether results for files in `folder` are saved somewhere else.
     static func redirects(_ folder: URL, places: Places = .current) -> Bool {
         isAnotherAppsStorage(folder, home: places.home)
+            || isTemporaryItems(folder)
             || places.received.contains { isInside(folder, $0) }
     }
 
@@ -54,6 +63,23 @@ enum SaveLocation {
         return ["Containers", "Group Containers", "Mail"].contains { name in
             isInside(url, library.appendingPathComponent(name, isDirectory: true))
         }
+    }
+
+    /// Whether `url` is in a system folder for temporary items
+    /// (`/var/folders/…/T/TemporaryItems`), which is awkward to open and is
+    /// cleared out. Only that folder: OpenShelf's own scratch folders are
+    /// beside it, and save next to their files as usual.
+    static func isTemporaryItems(_ url: URL) -> Bool {
+        // `standardizedFileURL` drops "/private" only from paths that exist.
+        var components = url.standardizedFileURL.pathComponents
+        if components.starts(with: ["/", "private"]) { components.remove(at: 1) }
+        return components.starts(with: ["/", "var", "folders"]) && components.contains("TemporaryItems")
+    }
+
+    /// Whether `url` is in the folder macOS keeps a screenshot or recording
+    /// in while its floating thumbnail shows.
+    static func isScreenshotThumbnailFolder(_ url: URL) -> Bool {
+        isTemporaryItems(url) && url.pathComponents.contains { $0.hasPrefix("NSIRD_screencaptureui") }
     }
 
     /// Whether `url` is `folder` or anything in it.

@@ -311,6 +311,51 @@ struct PromisedFilesTests {
         #expect(SaveLocation.folder(forResultsIn: library, places: unwritable) == downloads)
     }
 
+    /// The folder a screenshot is in while its floating thumbnail shows (#71).
+    private static let thumbnailFolder = URL(
+        fileURLWithPath: "/var/folders/ab/cd1234/T/TemporaryItems/NSIRD_screencaptureui_x1Y2z3", isDirectory: true
+    )
+
+    @Test func temporaryItemsAreRecognised() {
+        #expect(SaveLocation.isTemporaryItems(Self.thumbnailFolder))
+        #expect(SaveLocation.isTemporaryItems(URL(fileURLWithPath: "/private" + Self.thumbnailFolder.path)))
+        #expect(SaveLocation.isScreenshotThumbnailFolder(Self.thumbnailFolder))
+        let otherApp = URL(fileURLWithPath: "/var/folders/ab/cd1234/T/TemporaryItems/NSIRD_Preview_x1Y2z3")
+        #expect(SaveLocation.isTemporaryItems(otherApp))
+        #expect(!SaveLocation.isScreenshotThumbnailFolder(otherApp))
+        // OpenShelf's own scratch folders, and a person's folder of that name.
+        #expect(!SaveLocation.isTemporaryItems(IntentFiles.temporaryFolder))
+        #expect(!SaveLocation.isTemporaryItems(URL(fileURLWithPath: "/Users/someone/TemporaryItems")))
+    }
+
+    @Test func screenshotThumbnailResultsGoWhereScreenshotsAreSaved() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent("openshelf-shots-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: base) }
+        let desktop = base.appendingPathComponent("Desktop")
+        let screenshots = base.appendingPathComponent("Screenshots")
+        try fm.createDirectory(at: desktop, withIntermediateDirectories: true)
+        try fm.createDirectory(at: screenshots, withIntermediateDirectories: true)
+
+        var places = SaveLocation.Places(home: Self.home, received: [], fallbacks: [desktop], screenshots: screenshots)
+        #expect(SaveLocation.folder(forResultsIn: Self.thumbnailFolder, places: places) == screenshots)
+        // Only screenshots go there; anything else redirected goes to the Desktop.
+        let otherApp = Self.thumbnailFolder.deletingLastPathComponent().appendingPathComponent("NSIRD_Preview_x1Y2z3")
+        #expect(SaveLocation.folder(forResultsIn: otherApp, places: places) == desktop)
+        #expect(SaveLocation.folder(forResultsIn: Self.photosDerivative.deletingLastPathComponent(), places: places) == desktop)
+
+        // A screenshot folder that's gone, or none known: the Desktop.
+        places.screenshots = base.appendingPathComponent("Missing")
+        #expect(SaveLocation.folder(forResultsIn: Self.thumbnailFolder, places: places) == desktop)
+        places.screenshots = nil
+        #expect(SaveLocation.folder(forResultsIn: Self.thumbnailFolder, places: places) == desktop)
+    }
+
+    @Test func outputNamingNeverPicksAScreenshotsTemporaryFolder() {
+        let screenshot = Self.thumbnailFolder.appendingPathComponent("Screenshot.png")
+        #expect(!SaveLocation.isTemporaryItems(OutputNaming.destination(for: screenshot, pathExtension: "jpg")))
+    }
+
     @Test func outputNamingNeverPicksAPhotosLibrary() {
         let destination = OutputNaming.destination(for: Self.photosDerivative, pathExtension: "png")
         #expect(!SaveLocation.isAnotherAppsStorage(destination))
