@@ -114,6 +114,9 @@ image in Safari), and **keep holding** while you tap a key.
    - **⇧ Shift** opens the **Convert** wheel
    - **⇧⌥ Shift-Option** opens the **Tools** wheel (or add ⌥ after ⇧ to switch)
    - **⌃ Control** opens the **Actions** wheel
+
+   Any one of them is enough: the ring under the wheel names all three with
+   their keys, and resting on a section switches to that wheel.
 3. Move onto a wedge. It lights up and the label above the wheel shows what will
    happen; before you hover, it shows the file's size.
 4. Let go on the wedge. Releasing anywhere else, or pressing **Esc**, cancels.
