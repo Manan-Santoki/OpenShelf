@@ -66,7 +66,7 @@ enum WheelCommand: Hashable {
 }
 
 /// One wedge on a wheel.
-struct WheelItem: Identifiable, Hashable {
+struct WheelItem: Identifiable, Hashable, Sendable {
     let command: WheelCommand
     let title: String
     /// Text-only wedges (output formats) show a larger label instead of an icon.
