@@ -119,17 +119,12 @@ final class InterfaceSound: @unchecked Sendable {
     }
 }
 
-/// Settings → Wheels: the click's toggle.
-struct WheelSoundSection: View {
+/// Settings → Wheels: the click's toggle, a row among the wheels' keys.
+struct WheelSoundToggle: View {
     @Bindable var preferences: Preferences
 
     var body: some View {
-        Section {
-            Toggle("Play a click when moving to another wedge", isOn: $preferences.playsWheelClicks)
-        } footer: {
-            Text("Follows the alert volume and interface sound effects set in System Settings → Sound.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
+        Toggle("Play a click when moving to another wedge", isOn: $preferences.playsWheelClicks)
+            .help("Follows the alert volume and interface sound effects set in System Settings → Sound.")
     }
 }

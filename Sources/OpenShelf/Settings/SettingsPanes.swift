@@ -72,6 +72,7 @@ struct WheelsSettingsPane: View {
                 ForEach(WheelKind.allCases, id: \.self) { kind in
                     TriggerRow(kind: kind, preferences: preferences)
                 }
+                WheelSoundToggle(preferences: preferences)
             } header: {
                 Text("While dragging")
             } footer: {
@@ -90,7 +91,6 @@ struct WheelsSettingsPane: View {
                     .foregroundStyle(.secondary)
             }
 
-            WheelSoundSection(preferences: preferences)
             // One section for both wheels, so the pane keeps its height.
             if trimmedWheel == .tools {
                 ToolsWheelSection(preferences: preferences, wheel: $trimmedWheel)
