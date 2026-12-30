@@ -17,6 +17,8 @@ final class Preferences {
         static let showsMenuBarIcon = "showsMenuBarIcon"
         static let hiddenWheelFormats = "hiddenConvertWheelFormats"
         static let hiddenWheelTools = "hiddenToolsWheelTools"
+        static let playsWheelClicks = "playsWheelClicks"
+        static let transparency = "transparency"
 
         static func trigger(_ kind: WheelKind) -> String {
             switch kind {
@@ -79,6 +81,16 @@ final class Preferences {
         didSet { defaults.set(hiddenWheelTools.stored, forKey: Key.hiddenWheelTools) }
     }
 
+    /// Click as the wheel's highlight moves to another wedge (Settings → Wheels).
+    var playsWheelClicks: Bool {
+        didSet { defaults.set(playsWheelClicks, forKey: Key.playsWheelClicks) }
+    }
+
+    /// Whether wheels, shelves and messages are see-through (Settings → General).
+    var transparency: TransparencySetting {
+        didSet { defaults.set(transparency.rawValue, forKey: Key.transparency) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         var triggers: [WheelKind: NSEvent.ModifierFlags] = [:]
@@ -96,6 +108,8 @@ final class Preferences {
         output = OutputSettings.decode(defaults.string(forKey: Key.output))
         hiddenWheelFormats = HiddenWheelFormats.decode(defaults.string(forKey: Key.hiddenWheelFormats))
         hiddenWheelTools = HiddenWheelTools.decode(defaults.string(forKey: Key.hiddenWheelTools))
+        transparency = defaults.string(forKey: Key.transparency).flatMap(TransparencySetting.init) ?? .system
+        playsWheelClicks = defaults.bool(forKey: Key.playsWheelClicks)
         showsMenuBarIcon = defaults.object(forKey: Key.showsMenuBarIcon) as? Bool ?? true
     }
 

@@ -55,7 +55,7 @@ final class EdgeTab {
 
         let trigger = EdgeTabTriggerView(frame: NSRect(origin: .zero, size: EdgeHiding.tabSize))
         trigger.onReveal = { [weak self] in self?.onReveal?() }
-        let hostingView = NSHostingView(rootView: EdgeTabView(model: model))
+        let hostingView = NSHostingView(rootView: EdgeTabView(model: model).followsTransparencySetting())
         hostingView.sizingOptions = []
         hostingView.frame = trigger.bounds
         hostingView.autoresizingMask = [.width, .height]
@@ -102,7 +102,7 @@ private final class EdgeTabTriggerView: NSView {
     }
 }
 
-private struct EdgeTabView: View {
+struct EdgeTabView: View {
     let model: EdgeTabModel
 
     var body: some View {

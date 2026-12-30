@@ -39,6 +39,7 @@ struct GeneralSettingsPane: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            TransparencySection(preferences: preferences)
             StorageSection(storage: storage)
         }
         .settingsPane()
@@ -91,6 +92,7 @@ struct WheelsSettingsPane: View {
                     .foregroundStyle(.secondary)
             }
 
+            WheelSoundSection(preferences: preferences)
             // One section for both wheels, so the pane keeps its height.
             if trimmedWheel == .tools {
                 ToolsWheelSection(preferences: preferences, wheel: $trimmedWheel)

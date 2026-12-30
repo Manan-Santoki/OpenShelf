@@ -59,6 +59,15 @@ this spec; it does not contain or derive from any other app's code or assets.
 - Hovering a wedge highlights it (with a haptic tick on Force Touch trackpads)
   and shows its name in the hub; the hub otherwise shows the dragged file's size
   ("1.2 MB"), or count and total size for several files ("3 · 4.2 MB").
+- Optional click (Settings → Wheels, default off) each time the highlight moves
+  to a different wedge, by pointer or keys. Silent when leaving the wheel or
+  coming back to the same wedge, and for a wedge the wheel highlights itself
+  (opening, switching wheels, searching). Clicks are at least 70 ms apart and
+  play off the main thread. It's a sound that ships with macOS (the Slow Keys
+  tick, else Tink) played as an interface sound with
+  `AudioServicesPlaySystemSoundWithCompletion`: the system sound server uses
+  the alert volume and skips it while "Play user interface sound effects" is
+  off.
 - Dropping on a wedge runs its action with all dragged files. Dropping on the
   hub or outside the wheel does nothing.
 - Keyboard, while still dragging: ←/↑ and →/↓ move the highlight round the
@@ -575,10 +584,11 @@ room for the seven labels), takes each tab's
 height (scrolling when the screen is shorter) and opens on the tab used last.
 
 - General: open at login; show in menu bar (default on, §4); take the tour,
-  or start it over (§6); Storage (§5.1).
+  or start it over (§6); Transparency (below); Storage (§5.1).
 - Wheels: trigger keys per wheel (any combination of ⌃ ⌥ ⇧ ⌘, at least one),
-  the shortcut for Finder's selection, and the formats on the Convert wheel
-  for each kind of file (all shown by default; §2.3).
+  the shortcut for Finder's selection, a click when moving to another wedge
+  (default off; §2), and the formats on the Convert wheel for each kind of file
+  (all shown by default; §2.3).
 - Shelves: remove files from a shelf after dragging them out (default off);
   restore shelves when OpenShelf opens (default on); hide docked shelves to the
   screen edge (default on); add conversion and tool results back to the shelf
@@ -598,6 +608,15 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
 - About: app icon, name and version; links to the website, the source on
   GitHub and the MIT license (`AboutPanel.website`, `AboutPanel.source`). The
   menu's About OpenShelf still opens the standard About panel.
+
+**Transparency** (General): Same as System (default) / Always On / Always Off.
+Covers everything drawn on a material: the wheel with its label and search bar,
+shelves and their edge tab, toasts and progress cards, editor windows and the
+tour's sidebar. Solid, SwiftUI draws those materials as plain colours for light
+or dark mode with no backdrop layer, so nothing behind is sampled or blurred.
+Same as System leaves this to macOS's Reduce transparency; the other two
+override it in the environment at each window's root
+(`followsTransparencySetting`). Changes apply at once, also to open windows.
 
 ### 5.1 Storage
 

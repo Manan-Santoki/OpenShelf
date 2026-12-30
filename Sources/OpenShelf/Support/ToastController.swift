@@ -127,7 +127,7 @@ final class ToastController {
     }
 }
 
-private struct ToastView: View {
+struct ToastView: View {
     let model: ToastModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

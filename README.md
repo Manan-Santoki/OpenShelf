@@ -513,10 +513,15 @@ tab you used last:
 - **General:** open OpenShelf at login, show or hide the menu bar icon, and
   take the tour again or start it over (also in the menu as **Take the
   Tour…**). With the icon hidden, open OpenShelf again from Finder or
-  Spotlight to get back to Settings. **Storage** lists what OpenShelf keeps
+  Spotlight to get back to Settings. **Transparency** makes wheels, shelves and
+  messages solid (Always Off), which some Macs draw faster, or see-through
+  (Always On); Same as System follows macOS's Reduce transparency.
+  **Storage** lists what OpenShelf keeps
   on your Mac and how much room it takes (see [Removing OpenShelf](#removing-openshelf))
 - **Wheels:** the keys that open each wheel while dragging, the shortcut
-  for Finder or shelf selections, and which formats the Convert wheel shows
+  for Finder or shelf selections, a soft click each time you move to another
+  wedge (off unless you turn it on; it follows the alert volume and macOS's
+  "Play user interface sound effects"), and which formats the Convert wheel shows
   for each kind of file (untick AVIF for images, say). ZIP always stays, a
   wheel always keeps at least one conversion, and Shortcuts and watched
   folders still convert to hidden formats

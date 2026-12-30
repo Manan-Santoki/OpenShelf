@@ -52,7 +52,7 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
         window.delegate = self
         window.contentView = NSHostingView(rootView: TourView(model: model, progress: .shared) { [weak window] in
             window?.performClose(nil)
-        })
+        }.followsTransparencySetting())
         if !window.setFrameUsingName("OpenShelfTour") {
             window.center()
         }
