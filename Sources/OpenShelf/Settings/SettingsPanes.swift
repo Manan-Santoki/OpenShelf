@@ -69,8 +69,8 @@ struct GeneralSettingsPane: View {
 }
 
 /// Settings → Wheels: the keys that open each wheel during a drag, and the
-/// shortcuts that open one for selected files, add files to a shelf, and show
-/// or hide shelves.
+/// shortcuts that open one for selected files, repeat the last conversion, add
+/// files to a shelf, and show or hide shelves.
 struct WheelsSettingsPane: View {
     @Bindable private var preferences = Preferences.shared
     /// Which wheel's wedges the last section trims: Convert or Tools.
@@ -86,7 +86,7 @@ struct WheelsSettingsPane: View {
             } header: {
                 Text("While dragging")
             } footer: {
-                Text("Start dragging any file, then tap the keys to open a wheel. Drop on a wedge to run it, or press Esc to cancel.")
+                Text("Tap the keys while dragging a file, then drop on a wedge. Esc cancels.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -96,7 +96,7 @@ struct WheelsSettingsPane: View {
             } header: {
                 Text("Without dragging")
             } footer: {
-                Text("Select files in Finder or on a shelf and press the wheel shortcut. Arrows choose, Return runs, Tab switches wheels, Esc closes. Hold Command to see number shortcuts. Finder's right-click menu can open a wheel too: Services → Open OpenShelf Wheel.")
+                Text("Select files in Finder or on a shelf first. In the wheel, arrows choose, Return runs, Tab switches wheels and Esc closes.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -144,7 +144,7 @@ private struct ConvertWheelFormatsSection: View {
             TrimmedWheelPicker(wheel: $wheel)
         } footer: {
             HStack(alignment: .firstTextBaseline) {
-                Text("Untick formats you never use to shorten the wheel. ZIP always stays, and Shortcuts and Watched Folders still offer every format.")
+                Text("Untick formats you never use. Shortcuts and Watched Folders keep them all.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()

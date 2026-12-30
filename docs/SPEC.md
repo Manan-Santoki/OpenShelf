@@ -101,6 +101,14 @@ this spec; it does not contain or derive from any other app's code or assets.
   to fit above the wheel. Starting a drag closes it. If no shelf selection is
   available and Finder is not in front or has no selection, a toast says
   "Select files in Finder first".
+- *Repeat Last Conversion: JPG*, in the menu-bar menu and as a global shortcut
+  (without keys until recorded), converts the same selection to the last format
+  chosen on a wheel or in an options window, with that conversion's own ⌥
+  options if it had any, else Settings → Output (`RepeatConversion`). Files that
+  aren't offered the format, or are in it already, are skipped and counted
+  ("3 saved · 1 skipped"); when all are, a toast says so. One video to GIF opens
+  the trimmer as from the wheel. Tools, watched folders and Shortcuts don't
+  count as the last conversion, and it's forgotten when OpenShelf quits.
 - From the Services menu: *Open OpenShelf Wheel* (`NSServices` in Info.plist,
   message `openWheel`, `public.item` files and folders only) opens the same
   keyboard wheel at the pointer for the files Finder, or another app, sends.
@@ -661,8 +669,9 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
   (default off, §4); take the tour,
   or start it over (§6); Transparency (below); Storage (§5.1).
 - Wheels: trigger keys per wheel (any combination of ⌃ ⌥ ⇧ ⌘, at least one),
-  the shortcuts (open a wheel for selected files, default ⌃⌥Space; add files
-  selected in Finder to a shelf and show or hide shelves, both off), a click
+  the shortcuts (open a wheel for selected files, default ⌃⌥Space; repeat the
+  last conversion, add files
+  selected in Finder to a shelf and show or hide shelves, all off), a click
   when moving to another wedge (default off; §2), and the formats on the Convert
   wheel for each kind of file (all shown by default; §2.3).
 - Shelves: remove files from a shelf after dragging them out (default off);

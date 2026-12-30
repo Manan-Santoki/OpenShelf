@@ -15,6 +15,9 @@ Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 - **Reveal and Undo after saving.** The "Saved" message now has two buttons:
   **Reveal** shows the new files in Finder, and **Undo** moves them to the
   Trash. Your originals, and results you've changed since, stay where they are.
+- **Repeat the last conversion.** Select files and choose **Repeat Last
+  Conversion** in the menu-bar menu to convert them the way you did last time.
+  Settings → Wheels can give it a shortcut.
 
 ## [1.12.0] - 2026-12-30
 

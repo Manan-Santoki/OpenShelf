@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         GlobalHotKeys.shared.onPress = { [weak self] action in
             switch action {
             case .openWheel: self?.openWheelForSelection()
+            case .repeatConversion: self?.repeatLastConversion()
             case .addToShelf: self?.addFinderSelectionToShelf()
             case .toggleShelves: self?.shelves.toggleHiddenOrOpenShelf()
             }
@@ -136,6 +137,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Opens a keyboard-driven wheel for the selected shelf items or, when no
     /// shelf has focus with a selection, the files selected in Finder.
     func openWheelForSelection() {
+        let location = NSEvent.mouseLocation
+        guard let selection = selection(for: .openWheel, near: location) else { return }
+        openKeyboardWheel(for: selection.urls, at: location, sourceShelfID: selection.shelfID)
+    }
+
+    /// Does the last conversion again, to the same selection a wheel would
+    /// open for.
+    func repeatLastConversion() {
+        let location = NSEvent.mouseLocation
+        let repeating = RepeatConversion.shared
+        guard repeating.last != nil else {
+            // No need to ask Finder, or for permission to.
+            if case .refuse(let toast) = repeating.plan(for: [], tools: .current) {
+                ToastController.shared.show(toast, near: location, for: .seconds(2))
+            }
+            return
+        }
+        guard let selection = selection(for: .repeatConversion, near: location) else { return }
+        switch repeating.plan(for: selection.urls, tools: .current) {
+        case .refuse(let toast):
+            ToastController.shared.show(toast, near: location, for: .seconds(2))
+        case .convert(let urls, let choice, let skipped):
+            // Another video has its own start and end, so ask as the wheel does.
+            if GIFTrimView.opens(for: urls, to: choice.format, option: false, asksFirst: Preferences.shared.trimsVideoBeforeGIF) {
+                GIFTrimView.present(urls[0], near: location, sourceShelfID: selection.shelfID)
+                return
+            }
+            ConversionRunner.shared.convert(urls, to: choice.format, settings: choice.settings, skipped: skipped, near: location, sourceShelfID: selection.shelfID)
+        }
+    }
+
+    /// The selected shelf items, with the shelf they're on, or, when no shelf
+    /// has focus with a selection, the files selected in Finder; nil after
+    /// saying why there are none.
+    private func selection(for action: ShortcutAction, near location: NSPoint) -> (urls: [URL], shelfID: Shelf.ID?)? {
         let keySelection = shelves.keyShelfSelection
         let source = WheelSelectionSource.choose(
             keyShelfSelection: keySelection,
@@ -143,20 +179,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             isOpenShelfFrontmost: NSApp.isActive
         )
         guard case .shelf(let urls) = source else {
-            openWheelForFinderSelection()
-            return
+            return finderSelection(for: action, near: location).map { ($0, nil) }
         }
-        emptyShortcutPresses[.openWheel]?.reset()
+        emptyShortcutPresses[action]?.reset()
         // Whichever selection `choose` picked names the shelf it came from.
         let sourceShelf = (keySelection == urls) ? shelves.keyShelf : shelves.recentShelf
-        openKeyboardWheel(for: urls, at: NSEvent.mouseLocation, sourceShelfID: sourceShelf?.id)
-    }
-
-    /// Opens a keyboard-driven wheel for the files selected in Finder.
-    func openWheelForFinderSelection() {
-        let location = NSEvent.mouseLocation
-        guard let urls = finderSelection(for: .openWheel, near: location) else { return }
-        openKeyboardWheel(for: urls, at: location)
+        return (urls, sourceShelf?.id)
     }
 
     private func openKeyboardWheel(for urls: [URL], at location: NSPoint, sourceShelfID: Shelf.ID? = nil) {

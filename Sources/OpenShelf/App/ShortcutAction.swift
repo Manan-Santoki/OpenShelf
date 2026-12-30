@@ -4,6 +4,7 @@ import Foundation
 /// Settings → Wheels, or none.
 enum ShortcutAction: String, CaseIterable, Sendable {
     case openWheel
+    case repeatConversion
     case addToShelf
     case toggleShelves
 
@@ -11,6 +12,7 @@ enum ShortcutAction: String, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .openWheel: "Open a wheel for selected files"
+        case .repeatConversion: "Repeat the last conversion"
         case .addToShelf: "Add files selected in Finder to a shelf"
         case .toggleShelves: "Show or hide shelves"
         }
@@ -20,6 +22,7 @@ enum ShortcutAction: String, CaseIterable, Sendable {
     var defaultsKey: String {
         switch self {
         case .openWheel: "openWheelShortcut"
+        case .repeatConversion: "repeatConversionShortcut"
         case .addToShelf: "addToShelfShortcut"
         case .toggleShelves: "toggleShelvesShortcut"
         }
@@ -37,6 +40,7 @@ enum ShortcutAction: String, CaseIterable, Sendable {
         case .openWheel: 1
         case .addToShelf: 2
         case .toggleShelves: 3
+        case .repeatConversion: 4
         }
     }
 
@@ -49,6 +53,7 @@ enum ShortcutAction: String, CaseIterable, Sendable {
     func conflictMessage(for combo: KeyCombo) -> String {
         switch self {
         case .openWheel: "\(combo.displayString) already opens a wheel. Try another."
+        case .repeatConversion: "\(combo.displayString) already repeats the last conversion. Try another."
         case .addToShelf: "\(combo.displayString) already adds files to a shelf. Try another."
         case .toggleShelves: "\(combo.displayString) already shows and hides shelves. Try another."
         }

@@ -139,6 +139,13 @@ editor is in front, OpenShelf uses the most recently used shelf's selection.
 Otherwise it reads Finder's selection, asking for Automation permission the
 first time. Change or turn off the shortcut in Settings → Wheels.
 
+**The same again:** after converting something, select more files and choose
+**Repeat Last Conversion** in the menu-bar menu. It uses the same format, and
+the same options if you picked any with ⌥. Files that can't become that format
+are skipped, and the "Saved" message counts them. Record a shortcut for it in
+Settings → Wheels to skip the menu. OpenShelf forgets the last conversion when
+it quits.
+
 **From the right-click menu:** select files or folders in Finder, right-click
 and choose **Services → Open OpenShelf Wheel**. The same wheel opens at the
 pointer, and OpenShelf doesn't have to be running: macOS opens it first, and it
@@ -560,8 +567,8 @@ tab you used last:
   **Storage** lists what OpenShelf keeps
   on your Mac and how much room it takes (see [Removing OpenShelf](#removing-openshelf))
 - **Wheels:** the keys that open each wheel while dragging, the shortcuts
-  that open a wheel for Finder or shelf selections, add Finder's selection to
-  a shelf, and show or hide shelves, a soft click each time you move to another
+  that open a wheel for Finder or shelf selections, repeat the last
+  conversion, add Finder's selection to a shelf, and show or hide shelves, a soft click each time you move to another
   wedge (off unless you turn it on; it follows the alert volume and macOS's
   "Play user interface sound effects"), and which formats and tools the Convert
   and Tools wheels show for each kind of file (untick AVIF for images, say). ZIP
