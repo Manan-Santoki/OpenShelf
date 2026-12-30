@@ -13,6 +13,8 @@ final class Preferences {
         static let hidesDockedShelves = "hidesDockedShelves"
         static let addsConversionResultsToShelf = "addsConversionResultsToShelf"
         static let output = "outputSettings"
+        static let removesMetadataWhenSharing = "removesMetadataWhenSharing"
+        static let trimsVideoBeforeGIF = "trimsVideoBeforeGIF"
         static let showsMenuBarIcon = "showsMenuBarIcon"
         static let hiddenWheelFormats = "hiddenConvertWheelFormats"
         static let hiddenWheelTools = "hiddenToolsWheelTools"
@@ -69,6 +71,17 @@ final class Preferences {
         didSet { defaults.set(output.stored, forKey: Key.output) }
     }
 
+    /// Share copies of images without their metadata (see `ShareCleaning`).
+    var removesMetadataWhenSharing: Bool {
+        didSet { defaults.set(removesMetadataWhenSharing, forKey: Key.removesMetadataWhenSharing) }
+    }
+
+    /// Choose the part of a video to use before the wheel makes a GIF of it
+    /// (see `GIFTrimView`).
+    var trimsVideoBeforeGIF: Bool {
+        didSet { defaults.set(trimsVideoBeforeGIF, forKey: Key.trimsVideoBeforeGIF) }
+    }
+
     /// Formats left off the Convert wheel, by kind of file (Settings → Wheels).
     var hiddenWheelFormats: HiddenWheelFormats {
         didSet { defaults.set(hiddenWheelFormats.stored, forKey: Key.hiddenWheelFormats) }
@@ -106,6 +119,8 @@ final class Preferences {
             shortcuts[action] = Self.decode(defaults.string(forKey: action.defaultsKey), default: action.defaultCombo)
         }
         output = OutputSettings.decode(defaults.string(forKey: Key.output))
+        removesMetadataWhenSharing = defaults.bool(forKey: Key.removesMetadataWhenSharing)
+        trimsVideoBeforeGIF = defaults.object(forKey: Key.trimsVideoBeforeGIF) as? Bool ?? true
         hiddenWheelFormats = HiddenWheelFormats.decode(defaults.string(forKey: Key.hiddenWheelFormats))
         hiddenWheelTools = HiddenWheelTools.decode(defaults.string(forKey: Key.hiddenWheelTools))
         transparency = defaults.string(forKey: Key.transparency).flatMap(TransparencySetting.init) ?? .system

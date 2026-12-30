@@ -79,7 +79,8 @@ this spec; it does not contain or derive from any other app's code or assets.
 - Actions confirm themselves with a small toast next to the pointer ("Copied
   path", "Moved 2 files to Desktop"), announced to VoiceOver. Actions that open
   their own UI (shelf, Share, Terminal) don't toast; a share service that
-  fails (not one the user cancels) says so in a toast.
+  fails (not one the user cancels) says so in a toast, as does an image that
+  couldn't be cleaned for sharing.
 - Stays on top of everything, on every Space, including full-screen apps.
 
 - Without a drag: a global shortcut (default ⌃⌥Space, set or turned off in
@@ -157,6 +158,16 @@ The Actions wheel stays within one page of seven wedges, so it never shows
 More mid-drag. AirDrop is reached through Share (first in the picker) rather
 than a wedge of its own. The picker is anchored to a tiny invisible panel at
 the pointer because the wheel's panel has gone by the time a wedge runs.
+
+With Settings → Output → Remove metadata "When sharing" on (off by default),
+Share, here and in a shelf's menu, hands the picker clean copies of images made
+as Clean Metadata does, under the originals' names, in a temporary "OpenShelf
+Shared" folder; an image with nothing to remove is copied too, without its
+extended attributes. A format macOS can't write (RAW) goes as PNG, and an SVG
+as it is. Other files, folders included, are shared as they are. If any image
+can't be cleaned, nothing is shared and a toast names it. A "Removing metadata"
+toast with × shows after 0.3 s. Copies are deleted a day later, at launch or at
+the next share.
 
 ### 2.3 Convert wheel
 
@@ -268,8 +279,20 @@ AVIF at 0.9 with metadata (WebP 88, PDF pages 0.92), GIFs 720 px wide at 12 fps.
 | Largest size: Original / 4K / 1080p / 720p / 480p | Fitted inside 3840×2160, 1920×1080, 1280×720 or 854×480 either way round, never enlarged, even sides | The same as a `scale` filter |
 | Audio bitrate: Automatic / 96–320 kb/s | AAC at that rate for every sound track (mono at most 256 kb/s); M4A is written with AVAssetWriter instead of the preset | `-b:a` for MP3, AAC, Opus, Vorbis and WMA (mono Opus at most 256, mono Vorbis 192) |
 | Image quality, one per format (JPEG, HEIC, AVIF, WebP): Automatic / 100, 98, 95, 90, 85, 80, 75, 70, 60, 50, 40% | Each format at its own; PDF pages as JPEG follow JPEG's (Automatic keeps their 0.92). Stored as `{"qualities": {"jpeg": 0.9, …}}`; an older single `"quality"` is read as that value for every format | cwebp `-q`, ffmpeg `-quality` for WebP, from WebP's |
-| Keep metadata (on) | Off writes ImageIO formats without the source's properties | — |
+| Remove metadata: When converting (off) | On writes image outputs without the source's properties, then checks the file as Metadata does; anything left fails the conversion. Orientation is baked in; colour profile and transparency stay where the format has them. Stored inverted, as `keepsMetadata` (true) | WebP never has any |
 | GIF width 480 / 720 / 1080 / original up to 1920 px; 10 / 12 / 15 / 24 fps | `VideoGIF.plan` | `fps=…,scale='min(…,iw)':-2` |
+
+One video dropped on GIF (or run from the keyboard wheel) opens "Convert to
+GIF" first (`GIFTrimView`): Trim's preview, filmstrip and time fields, with the
+whole video selected, and the GIF's width, frame rate and "Use as default",
+filled in from Settings → Output. Return converts, even before the video has
+been read (then all of it); Reset selects everything again at 720 px and 12
+fps. Settings → Output → "Choose start and end first" (on by default) turns the
+window off; ⌥ opens it either way, in place of the options window below.
+Several videos never open it, and Shortcuts and watched folders convert
+straight away. Natively the part is read with the asset reader's time range;
+ffmpeg seeks to at most 30 s before the start and stops reading at the end, so
+the palette comes from the part alone.
 
 Stream copies (MP4/MOV remux, MKV copy-all) are skipped when video or audio
 settings ask for a re-encode.
@@ -278,7 +301,7 @@ Holding ⌥ as a format's wedge runs (drop, click or Return) opens a small windo
 first, for lossy outputs only: MP4, MOV, MKV, WebM, AVI, WMV (video and audio
 rows; the codec only for MP4/MOV/MKV), M4A, MP3, OGG, Opus, WMA (audio), JPEG,
 HEIC, AVIF (that format's quality and metadata; JPEG from PDF pages, quality only), WebP
-(quality) and GIF from video (width, frame rate). It's prefilled from Settings
+(quality) and GIF from several videos (width, frame rate). It's prefilled from Settings
 → Output; video shows an estimated size (summed over the files, "Estimating…"
 while they're read; with constant quality "Size varies with constant
 quality", or that it needs ffmpeg). Settings → Output and the ⌥ window
@@ -320,8 +343,9 @@ a cancelled or failed PDF save leaves no partial output. Copies are saved next t
 the originals with an OCR suffix. No extra tools or permissions are required.
 
 **Images:** Compress · Metadata · Edit · Annotate · Add BG · Crop · Resize ·
-Split · Remove BG · Redact · Read QR · OCR (+ Combine for several files, + Loop for
-GIFs, always last so no other tool moves: page 3)
+Split · Remove BG · Redact · Read QR · OCR · Clean Metadata, except for GIFs
+(+ Combine for several files, + Loop for GIFs, both last so no other tool moves:
+page 3)
 
 - **Crop:** dimmed outside area, 8 handles, aspect presets (Free, 1:1, 16:9,
   9:16, 4:3, 3:4), live W × H fields in px. Reset / Apply. **Crop to Subject**
@@ -351,6 +375,11 @@ GIFs, always last so no other tool moves: page 3)
   so Content Credentials, text chunks or an EXIF thumbnail can't survive;
   anything that can't be removed stops the copy with a message. Animations
   and multi-page TIFFs keep every frame, their timing and loop count.
+- **Clean Metadata** (one click): the same clean copy, "Name Clean", without
+  the editor; orientation and colour profile are always kept. Images with
+  nothing to remove are left alone and counted ("3 cleaned · 1 already
+  clean"). Not offered when every file is a GIF, which has no camera, date or
+  location.
 - **Resize:** by percent, longest side (presets 1080, 1920, 3840 px) or exact
   W × H with proportions locked or free; never enlarges unless "Allow
   enlarging" is on; Lanczos scaling; same format, metadata kept with the new
@@ -616,7 +645,7 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
   screen edge (default on); add conversion and tool results back to the shelf
   (default on); watched folders (§3.1, none by default).
 - Output: video codec, quality (or a constant quality CRF, or a custom bitrate) and largest size; audio
-  bitrate; image quality per format (a Quality menu with a submenu each) and metadata; GIF width and frame rate (§2.3.1), all
+  bitrate; image quality per format (a Quality menu with a submenu each); removing image metadata when converting and when sharing; GIF width and frame rate, and whether one video opens the GIF window (§2.3.1), all
   Automatic by default, with Reset to Automatic. Each picker's tooltip (also
   in the ⌥ window) says what Automatic does (`OutputHelp`). Stored as one JSON value;
   anything unreadable falls back to Automatic, setting by setting.

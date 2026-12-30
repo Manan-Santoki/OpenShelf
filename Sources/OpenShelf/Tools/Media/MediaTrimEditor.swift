@@ -43,66 +43,7 @@ struct MediaTrimEditor: View {
             onPrimary: save
         ) {
             VStack(spacing: 12) {
-                MediaPreviewCard {
-                    if let error = model.loadError {
-                        Label(error, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.secondary)
-                    } else if model.isVideo && model.isPlayable {
-                        PlayerSurface(player: model.player)
-                    } else if model.isVideo {
-                        // No playback; the filmstrip frame under the playhead stands in.
-                        if let frame = model.stillFrame {
-                            Image(decorative: frame, scale: 1)
-                                .resizable()
-                                .scaledToFit()
-                                .accessibilityLabel("Preview frame")
-                        }
-                    } else {
-                        VStack(spacing: 8) {
-                            Image(systemName: "waveform")
-                                .font(.system(size: 34, weight: .light))
-                            Text(model.url.lastPathComponent)
-                                .font(.system(size: 12))
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
-                        .foregroundStyle(.secondary)
-                    }
-                }
-                .frame(height: model.isVideo ? 250 : 120)
-
-                TrimRangeControl(model: model)
-                    .frame(height: model.isVideo ? 58 : 110)
-
-                HStack(spacing: 10) {
-                    Button(action: model.togglePlayback) {
-                        Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                            .frame(width: 18)
-                    }
-                    .help("Play the selection (Space)")
-                    .accessibilityLabel(model.isPlaying ? "Pause" : "Play selection")
-                    .keyboardShortcut(.space, modifiers: [])
-                    .disabled(!model.isReady || !model.isPlayable)
-
-                    Text("Start").foregroundStyle(.secondary)
-                    TimeField(label: "Start time", seconds: model.startBinding)
-                    Text("End").foregroundStyle(.secondary)
-                    TimeField(label: "End time", seconds: model.endBinding)
-                    Spacer(minLength: 0)
-                    if model.isCutAway {
-                        Text("Shorter than these cuts")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.orange)
-                            .help("Nothing would be left of this file, so it isn’t trimmed.")
-                    } else {
-                        Text("Length \(MediaTime.format(MediaTime.length(from: model.start, to: model.end)))")
-                            .font(.system(size: 11).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .font(.system(size: 12))
-                // Fields start afresh on each file, so typing can't carry over.
-                .id(index)
+                TrimControls(model: model)
 
                 if isBatch {
                     EditorFilmstrip(
@@ -192,6 +133,78 @@ struct MediaTrimEditor: View {
             let (url, start, end) = jobs[index]
             let range = CMTimeRange(start: MediaTime.cmTime(start), end: MediaTime.cmTime(end))
             return [try await MediaTools.trim(url, range: range, progress: progress)]
+        }
+    }
+}
+
+/// One file being trimmed: its preview, the range on a filmstrip or waveform,
+/// and the times. Used by Trim and by the GIF window (`GIFTrimView`).
+struct TrimControls: View {
+    let model: TrimModel
+    var videoHeight: CGFloat = 250
+
+    var body: some View {
+        VStack(spacing: 12) {
+            MediaPreviewCard {
+                if let error = model.loadError {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary)
+                } else if model.isVideo && model.isPlayable {
+                    PlayerSurface(player: model.player)
+                } else if model.isVideo {
+                    // No playback; the filmstrip frame under the playhead stands in.
+                    if let frame = model.stillFrame {
+                        Image(decorative: frame, scale: 1)
+                            .resizable()
+                            .scaledToFit()
+                            .accessibilityLabel("Preview frame")
+                    }
+                } else {
+                    VStack(spacing: 8) {
+                        Image(systemName: "waveform")
+                            .font(.system(size: 34, weight: .light))
+                        Text(model.url.lastPathComponent)
+                            .font(.system(size: 12))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            }
+            .frame(height: model.isVideo ? videoHeight : 120)
+
+            TrimRangeControl(model: model)
+                .frame(height: model.isVideo ? 58 : 110)
+
+            HStack(spacing: 10) {
+                Button(action: model.togglePlayback) {
+                    Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                        .frame(width: 18)
+                }
+                .help("Play the selection (Space)")
+                .accessibilityLabel(model.isPlaying ? "Pause" : "Play selection")
+                .keyboardShortcut(.space, modifiers: [])
+                .disabled(!model.isReady || !model.isPlayable)
+
+                Text("Start").foregroundStyle(.secondary)
+                TimeField(label: "Start time", seconds: model.startBinding, updatesWhileTyping: true)
+                Text("End").foregroundStyle(.secondary)
+                TimeField(label: "End time", seconds: model.endBinding, updatesWhileTyping: true)
+                Spacer(minLength: 0)
+                if model.isCutAway {
+                    Text("Shorter than these cuts")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .help("Nothing would be left of this file, so it isn’t trimmed.")
+                } else {
+                    Text("Length \(MediaTime.format(MediaTime.length(from: model.start, to: model.end)))")
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .font(.system(size: 12))
+            // Fields start afresh on each file, so typing can't carry over.
+            .id(ObjectIdentifier(model))
         }
     }
 }

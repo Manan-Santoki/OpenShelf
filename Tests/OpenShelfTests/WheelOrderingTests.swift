@@ -33,13 +33,21 @@ struct WheelOrderingTests {
     @Test func imageToolsLeadWithTheEverydayOnes() {
         #expect(tools(urls("a.jpg")) == [
             .compress, .crop, .resize, .splitImage, .annotate, .removeBackground, .edit,
-            .metadata, .redact, .addBackground, .readQR, .ocr,
+            .metadata, .cleanMetadata, .redact, .addBackground, .ocr, .readQR,
         ])
+    }
+
+    /// GIFs hold no camera, date or location, so they have Loop instead.
+    @Test func cleanMetadataIsBesideMetadataExceptForGIFs() {
+        let one = tools(urls("a.jpg"))
+        #expect(one.firstIndex(of: .cleanMetadata) == one.firstIndex(of: .metadata).map { $0 + 1 })
+        #expect(tools(urls("a.gif")) == one.filter { $0 != .cleanMetadata } + [.gifLoop])
+        #expect(tools(urls("a.jpg", "b.gif")) == one + [.combinePDF])
     }
 
     @Test func severalImagesAddCombineAtTheEnd() {
         let tools = tools(urls("a.jpg", "b.png"))
-        #expect(tools.count == 13)
+        #expect(tools.count == 14)
         #expect(firstPage(tools) == [.compress, .crop, .resize, .splitImage, .annotate, .removeBackground])
         #expect(tools.last == .combinePDF)
     }

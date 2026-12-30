@@ -230,14 +230,16 @@ enum MetadataStripper {
     /// allows. Otherwise, or if anything sensitive survives the copy, the
     /// upright pixels are re-encoded with no metadata at all (in sRGB unless the
     /// profile is kept). The result is always checked before it's returned.
-    static func strip(_ image: EditableImage, keepsOrientationAndProfile: Bool) throws -> URL {
+    /// - Parameter folder: Where to save the copy instead, under the
+    ///   original's own name (for Share).
+    static func strip(_ image: EditableImage, keepsOrientationAndProfile: Bool, in folder: URL? = nil) throws -> URL {
         if keepsOrientationAndProfile, !reencodedTypes.contains(image.type.identifier),
-           let url = losslessCopy(of: image) {
+           let url = losslessCopy(of: image, in: folder) {
             if leftoverMetadata(at: url).isEmpty { return url }
             try? FileManager.default.removeItem(at: url)
         }
         let type = EditableImage.writableTypes.contains(image.type) ? image.type : .png
-        let url = OutputNaming.destination(for: image.url, suffix: MetadataSuffix.removed, pathExtension: image.pathExtension(for: type))
+        let url = destination(for: image, as: type, in: folder)
         // An animation or a multi-page TIFF keeps every frame and its timing.
         var savedFrames = false
         if let source = CGImageSourceCreateWithURL(image.url as CFURL, nil), CGImageSourceGetCount(source) > 1 {
@@ -250,12 +252,42 @@ enum MetadataStripper {
             }
             try EditableImage.write(pixels, to: url, type: type, quality: 0.95, metadata: [:])
         }
-        let leftovers = leftoverMetadata(at: url)
-        guard leftovers.isEmpty else {
-            try? FileManager.default.removeItem(at: url)
-            throw StripError.couldNotRemove(file: image.url.lastPathComponent, fields: leftovers)
-        }
+        try verify(url, madeFrom: image.url)
         return url
+    }
+
+    /// Deletes `output` and throws if any identifying metadata is left in it.
+    static func verify(_ output: URL, madeFrom source: URL) throws {
+        let leftovers = leftoverMetadata(at: output)
+        guard leftovers.isEmpty else {
+            try? FileManager.default.removeItem(at: output)
+            throw StripError.couldNotRemove(file: source.lastPathComponent, fields: leftovers)
+        }
+    }
+
+    /// A copy of the image at `url` without its metadata, as it shows: the
+    /// orientation, colour profile, transparency and frames are kept. Nil,
+    /// writing nothing, when there's nothing to remove. An image that can't
+    /// be read to tell throws rather than passing for clean; an SVG, which
+    /// is a drawing with none of a photo's metadata, has nothing to remove.
+    static func cleanCopy(of url: URL, in folder: URL? = nil) throws -> URL? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              CGImageSourceGetType(source) != nil,
+              CGImageSourceCopyPropertiesAtIndex(source, 0, nil) != nil
+        else {
+            if UTType(filenameExtension: url.pathExtension)?.conforms(to: .svg) == true { return nil }
+            throw EditableImageError.unreadable(url)
+        }
+        guard hasIdentifyingMetadata(at: url) else { return nil }
+        return try strip(try EditableImage.load(url), keepsOrientationAndProfile: true, in: folder)
+    }
+
+    private static func destination(for image: EditableImage, as type: UTType, in folder: URL?) -> URL {
+        let pathExtension = image.pathExtension(for: type)
+        guard let folder else {
+            return OutputNaming.destination(for: image.url, suffix: MetadataSuffix.removed, pathExtension: pathExtension)
+        }
+        return OutputNaming.uniqueURL(in: folder, baseName: image.url.deletingPathExtension().lastPathComponent, pathExtension: pathExtension)
     }
 
     /// Where GIF, APNG and WebP keep a frame's delay and the loop count.
@@ -364,9 +396,26 @@ enum MetadataStripper {
     /// Names of identifying metadata still present in the file at `url`:
     /// location, camera, dates, maker notes, IPTC or XMP descriptions.
     static func leftoverMetadata(at url: URL) -> [String] {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any]
-        else { return [] }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return [] }
+        var found: [String] = []
+        // Each picture in a HEIC or TIFF has its own; an animation's frames share one.
+        let type = (CGImageSourceGetType(source) as String?).flatMap { UTType($0) }
+        let isAnimation = timingKeys.contains { type?.conforms(to: $0.type) == true }
+        for index in 0..<(isAnimation ? 1 : CGImageSourceGetCount(source)) {
+            found += leftoverMetadata(in: source, at: index)
+        }
+        // What ImageIO doesn't show: C2PA, PNG text chunks, comments.
+        if let data = try? Data(contentsOf: url, options: .alwaysMapped) {
+            found += MetadataContainers.leftovers(in: data)
+        }
+        var unique: [String] = []
+        for item in found where !unique.contains(item) { unique.append(item) }
+        return unique
+    }
+
+    /// The same for one picture in `source`, as far as ImageIO tells.
+    private static func leftoverMetadata(in source: CGImageSource, at index: Int) -> [String] {
+        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [String: Any] else { return [] }
         var found: [String] = []
         for key in identifyingDictionaries {
             if let dictionary = properties[key] as? [String: Any], !dictionary.isEmpty {
@@ -382,7 +431,7 @@ enum MetadataStripper {
             found.append("camera details")
         }
         // XMP can repeat any of the above; only the EXIF/TIFF basics are allowed.
-        if let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil),
+        if let metadata = CGImageSourceCopyMetadataAtIndex(source, index, nil),
            let tags = CGImageMetadataCopyTags(metadata) as? [CGImageMetadataTag] {
             let allowed: Set<String> = ["exif", "tiff"]
             for tag in tags {
@@ -393,20 +442,14 @@ enum MetadataStripper {
                 }
             }
         }
-        // What ImageIO doesn't show: C2PA, PNG text chunks, comments.
-        if let data = try? Data(contentsOf: url, options: .alwaysMapped) {
-            found += MetadataContainers.leftovers(in: data)
-        }
-        var unique: [String] = []
-        for item in found where !unique.contains(item) { unique.append(item) }
-        return unique
+        return found
     }
 
-    private static func losslessCopy(of image: EditableImage) -> URL? {
+    private static func losslessCopy(of image: EditableImage, in folder: URL?) -> URL? {
         guard let source = CGImageSourceCreateWithURL(image.url as CFURL, nil),
               let typeIdentifier = CGImageSourceGetType(source)
         else { return nil }
-        let url = OutputNaming.destination(for: image.url, suffix: MetadataSuffix.removed, pathExtension: image.pathExtension(for: image.type))
+        let url = destination(for: image, as: image.type, in: folder)
         guard (try? SaveError.checkWritable(url)) != nil,
               let destination = CGImageDestinationCreateWithURL(url as CFURL, typeIdentifier, 1, nil)
         else { return nil }

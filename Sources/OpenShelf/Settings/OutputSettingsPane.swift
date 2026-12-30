@@ -13,7 +13,7 @@ struct OutputSettingsPane: View {
             } header: {
                 Text("Video")
             } footer: {
-                footnote("Automatic converts as OpenShelf always has. The codec is for MP4, MOV and MKV; HDR videos stay HEVC to keep their colours. Constant quality needs ffmpeg and applies to MP4, MOV and MKV.")
+                footnote("Automatic converts as OpenShelf always has. The codec is for MP4, MOV and MKV; HDR videos stay HEVC. Constant quality needs ffmpeg, and is for the same three.")
             }
 
             Section {
@@ -26,15 +26,20 @@ struct OutputSettingsPane: View {
 
             Section {
                 ImageQualitiesMenu(image: $preferences.output.image, formats: Self.imageFormats(canEncodeWebP: installer.tools.canEncodeWebP))
-                Toggle("Keep metadata", isOn: $preferences.output.image.keepsMetadata)
+                RemoveMetadataRow(
+                    whenConverting: $preferences.output.image.removesMetadata,
+                    whenSharing: $preferences.removesMetadataWhenSharing
+                )
             } header: {
                 Text("Images")
             } footer: {
-                footnote("Each of JPEG, HEIC, AVIF and WebP has its own quality; PDF pages saved as JPEG follow JPEG’s.")
+                footnote("Metadata is the camera, date, location and captions. Originals always keep theirs.")
             }
 
             Section {
                 GIFOutputControls(gif: $preferences.output.gif)
+                Toggle("Choose start and end first", isOn: $preferences.trimsVideoBeforeGIF)
+                    .help(OutputHelp.trimsVideoBeforeGIF)
             } header: {
                 Text("GIFs from Videos")
             } footer: {
@@ -197,6 +202,26 @@ struct ImageQualitiesMenu: View {
     }
 }
 
+/// When images lose their metadata: one row, to keep the pane's height.
+struct RemoveMetadataRow: View {
+    @Binding var whenConverting: Bool
+    @Binding var whenSharing: Bool
+
+    var body: some View {
+        LabeledContent("Remove metadata") {
+            HStack(spacing: 14) {
+                Toggle("When converting", isOn: $whenConverting)
+                    .help(OutputHelp.removesMetadata)
+                    .accessibilityLabel("Remove metadata when converting")
+                Toggle("When sharing", isOn: $whenSharing)
+                    .help(OutputHelp.removesMetadataWhenSharing)
+                    .accessibilityLabel("Remove metadata when sharing")
+            }
+            .toggleStyle(.checkbox)
+        }
+    }
+}
+
 /// One image format's quality. Automatic shows the percentage it stands for.
 struct ImageQualityPicker: View {
     let format: OutputSettings.Image.Format
@@ -287,6 +312,15 @@ enum OutputHelp {
         let pages = format == .jpeg ? ", and PDF pages at \(percent(OutputSettings.Image.usualPageQuality)); a chosen quality applies to both" : ""
         return "\(usual)\(pages). Higher keeps more detail in a bigger file."
     }
+
+    /// `ImageConversion`, which checks the result with `MetadataStripper`.
+    static let removesMetadata = "Leaves the camera, date, location and captions out of converted images. The way up, colours, transparency and the original file stay as they are."
+
+    /// `ShareCleaning`.
+    static let removesMetadataWhenSharing = "Share and AirDrop get temporary copies of images without the camera, date, location and captions. If one can’t be cleaned, nothing is shared. Videos and other files are shared as they are."
+
+    /// `GIFTrimView.opens`.
+    static let trimsVideoBeforeGIF = "Dropping one video on GIF opens a small window to choose the part to use, its width and frame rate. Several videos, Shortcuts and watched folders convert straight away."
 
     /// 0.9 as "90%".
     static func percent(_ quality: Double) -> String {

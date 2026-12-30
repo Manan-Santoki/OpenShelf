@@ -19,6 +19,24 @@ Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 - **Switch wheels from a ring.** Every wheel now has a ring under it naming
   Convert, Tools and Actions. Rest a drag on one and that wheel opens in place,
   so any one of the keys reaches all three. Thanks to cosmoplastic.
+- **Choose the part of a video to make a GIF of.** Dropping one video on
+  **GIF** opens a small window to set the start, end, width and frame rate.
+  Press Return for the whole video, or turn the window off in Settings →
+  Output.
+- **Clean Metadata.** A new image tool saves a copy without the camera, date,
+  location and captions in one step.
+- **Remove metadata when converting or sharing.** Settings → Output can leave
+  it out of every converted image, and give Share and AirDrop clean copies of
+  images. If one can't be cleaned, nothing is shared.
+- **Shortcuts for shelves.** Settings → Wheels has two more shortcuts, both off
+  until you set them: one adds the files selected in Finder to a shelf, the
+  other shows or hides your shelves.
+- **Open the wheel from Finder's right-click menu.** Select files, right-click
+  and choose Services → **Open OpenShelf Wheel**.
+- **A click as you move around the wheel.** An optional soft tick each time you
+  reach another wedge, in Settings → Wheels.
+- **Solid backgrounds instead of blur.** Settings → General → **Transparency**
+  makes wheels, shelves and messages solid, which some Macs draw faster.
 
 ### Fixed and improved
 
@@ -31,6 +49,9 @@ Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
   installed, a `.rar` file was offered archive formats rather than **Unzip**.
   RAR and 7-Zip files without an extension are recognised too. Thanks to
   Lwuisyy.
+- **Metadata is found and removed in every picture of a HEIC or TIFF**, not only
+  the first.
+- **Times typed in Trim count as you type them**, without leaving the field.
 
 ## [1.11.0] - 2026-12-09
 

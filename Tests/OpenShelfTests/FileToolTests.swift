@@ -10,11 +10,12 @@ struct FileToolTests {
     }
 
     @Test func imagesOfferImageToolsAndOCR() {
-        #expect(FileTool.available(for: urls("a.jpg")) == [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr, .splitImage])
+        #expect(FileTool.available(for: urls("a.jpg")) == [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr, .splitImage, .cleanMetadata])
     }
 
     @Test func severalImagesCanBeCombined() {
-        #expect(FileTool.available(for: urls("a.jpg", "b.png")).last == .combinePDF)
+        #expect(FileTool.available(for: urls("a.jpg", "b.png")).contains(.combinePDF))
+        #expect(!FileTool.available(for: urls("a.jpg")).contains(.combinePDF))
     }
 
     @Test func singlePDFGetsPageTools() {

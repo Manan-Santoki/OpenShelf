@@ -17,16 +17,19 @@ enum ConversionError: LocalizedError {
 /// Converts one file into another format, saving the result next to it.
 enum Converter {
     /// Returns the files written (several when, e.g., a multi-page PDF becomes images).
-    /// - Parameter settings: How audio, video and images are encoded.
+    /// - Parameters:
+    ///   - settings: How audio, video and images are encoded.
+    ///   - clip: The part of a video to make a GIF of (see `MediaConversion`).
     static func convert(
         _ source: URL,
         to format: OutputFormat,
         tools: ExternalTools,
         settings: OutputSettings = .automatic,
+        clip: ClosedRange<Double>? = nil,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [URL] {
         do {
-            return try await run(source, to: format, tools: tools, settings: settings, progress: progress)
+            return try await run(source, to: format, tools: tools, settings: settings, clip: clip, progress: progress)
         } catch {
             throw FailureMessage.describe(error, source: source)
         }
@@ -37,6 +40,7 @@ enum Converter {
         to format: OutputFormat,
         tools: ExternalTools,
         settings: OutputSettings,
+        clip: ClosedRange<Double>?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [URL] {
         switch format {
@@ -76,7 +80,7 @@ enum Converter {
             if Transcription.handles(format) {
                 return [try await Transcription.convert(source, to: format, tools: tools, progress: progress)]
             }
-            return [try await MediaConversion.convert(source, to: format, tools: tools, settings: settings, progress: progress)]
+            return [try await MediaConversion.convert(source, to: format, tools: tools, settings: settings, clip: clip, progress: progress)]
         case .subtitle:
             return [try await SubtitleConversion.convert(source, to: format, tools: tools)]
         case .ebook:

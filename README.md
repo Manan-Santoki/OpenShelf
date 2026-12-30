@@ -33,8 +33,9 @@ the file on a wedge and it's done, saved right next to the original.
   MKV, WebM, GIF, ICNS, ASS, ZIP, TAR.GZ, 7Z, …), with the codec, quality, size and
   bitrate yours to choose
 - **⇧⌥ Tools wheel:** for images — Crop, Resize, Split, Remove Background,
-  Add Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR, and
-  Loop for GIFs; for PDFs — Combine, Pages, Split, Images, Compress, Metadata, OCR;
+  Add Background, Annotate, Redact, Edit, Compress, Metadata, Clean Metadata,
+  Read QR, OCR, and Loop for GIFs; for PDFs — Combine, Pages, Split, Images,
+  Compress, Metadata, OCR;
   for video and audio — Trim, Speed, Crop, Rotate, Split, Merge, Compress, Fit
   Size, Mute, Still Frame, Volume, Metadata, Mono, Tags
 - **⌃ Actions wheel:** Shelf · Add to Shelf · Share · Copy · Move · Copy Path · Terminal
@@ -314,17 +315,29 @@ open **Settings → Output**:
 - **Audio:** a fixed bitrate, 96–320 kb/s, for MP3, M4A, OGG, Opus and WMA and
   for the sound in converted videos. Automatic follows the original's quality.
 - **Images:** a quality for each of JPEG, HEIC, AVIF and WebP (say HEIC 98%,
-  JPEG 90%, WebP 75%), chosen from the Quality menu's submenus, and whether
-  the camera, date and location are kept. PDF pages saved as JPEG follow
-  JPEG's quality.
+  JPEG 90%, WebP 75%), chosen from the Quality menu's submenus. PDF pages
+  saved as JPEG follow JPEG's quality.
+- **Remove metadata:** leave the camera, date, location and captions out of
+  images, **When converting**, **When sharing**, or both (off by default). Your
+  original files are never changed. Sharing, AirDrop included, hands over a
+  temporary clean copy; if an image can't be cleaned, nothing is shared and
+  OpenShelf says so. Videos and other files are shared as they are.
 - **GIFs from videos:** the width (480, 720 or 1080 px, or the video's own up
-  to 1920) and the frame rate (10–24 fps).
+  to 1920) and the frame rate (10–24 fps), and whether to **choose start and
+  end first** (see below).
 
 [How OpenShelf saves files](docs/SAVING.md) covers where results go, taken
 names, what OCR keeps, PDF compression and the quality of each format.
 
 Automatic, the default for each, converts exactly as before. **Reset to
 Automatic** goes back to it.
+
+**Part of a video as a GIF:** drop one video on **GIF** and a small window
+opens with all of it selected. Drag the ends of the filmstrip (or type the
+times), pick the width and frame rate, and press Return; pressing Return
+straight away converts the whole video. To skip the window, turn off **Choose
+start and end first** in Settings → Output; **⌥** then opens it when you want
+it. Several videos at once, Shortcuts and watched folders convert without it.
 
 **Just this once:** hold **⌥ Option** as you drop on a format, or press
 **⌥Return** (or ⌥-click) in the keyboard wheel. A small window shows the
@@ -337,8 +350,8 @@ WAV, ZIP, …) convert right away.
 
 | Drag a… | Tools |
 |---|---|
-| Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Split** (into 2, 4, 6 or 8 strips) · **Remove BG** · **Redact** · **Read QR** · **OCR** |
-| GIF | The image tools, then **Loop** |
+| Image | **Compress** · **Metadata** · **Clean Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Split** (into 2, 4, 6 or 8 strips) · **Remove BG** · **Redact** · **Read QR** · **OCR** |
+| GIF | The image tools, with **Loop** in place of Clean Metadata |
 | Several images or PDFs | **Combine** into one PDF |
 | PDF | **Pages** (reorder, rotate, delete) · **Split** · **Images** (chosen pages as PNG or JPEG, 72–600 dpi) · **Compress** · **Metadata** · **OCR** |
 | Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** · **Volume**† (louder, quieter, or evened out) · **Metadata**† (remove) |
@@ -381,6 +394,11 @@ limiter so loud parts don't distort, or **Even Out** their loudness to
 −16 LUFS, the level podcasts and streaming use. Saved as `Song Louder.mp3`,
 `Song Quieter.mp3` or `Song Normalized.mp3`; a video's picture is copied.
 
+**Clean Metadata** (images): a copy without the camera, date, location and
+captions, like `Photo Clean.jpg`, in one step. The way up, colours and
+transparency stay, and images with nothing to remove are left alone.
+**Metadata** shows what's in there first.
+
 **Metadata** (video): a copy without its title, dates, location, chapters,
 cover or encoder tag, like `Clip Clean.mp4`; picture and sound are copied,
 not re-encoded.
@@ -404,8 +422,8 @@ and why.
 Most tools open a small editor. Make your changes and press the button at the
 bottom right (or Return); a copy is saved next to the original with a suffix,
 like `Photo Cropped.jpg`, so you can drag the result straight back into another
-wheel. **Read QR**, **Combine**, **Mute**, **Mono** and video **Metadata** run
-immediately without an editor.
+wheel. **Read QR**, **Combine**, **Clean Metadata**, **Mute**, **Mono** and
+video **Metadata** run immediately without an editor.
 
 Every editor works on several files at once. Drop five photos on **Crop**, set
 the crop once, and **Same for all** applies it to every one (the top half stays
@@ -536,10 +554,10 @@ tab you used last:
   that open a wheel for Finder or shelf selections, add Finder's selection to
   a shelf, and show or hide shelves, a soft click each time you move to another
   wedge (off unless you turn it on; it follows the alert volume and macOS's
-  "Play user interface sound effects"), and which formats the Convert wheel shows
-  for each kind of file (untick AVIF for images, say). ZIP always stays, a
-  wheel always keeps at least one conversion, and Shortcuts and watched
-  folders still convert to hidden formats
+  "Play user interface sound effects"), and which formats and tools the Convert
+  and Tools wheels show for each kind of file (untick AVIF for images, say). ZIP
+  always stays, a wheel always keeps at least one choice, and Shortcuts and
+  watched folders still offer everything hidden
 - **Shelves:** remove files from a shelf after dragging them out, restore
   shelves at launch, hide docked shelves at the screen edge, add conversion
   results back to the shelf, and [watched folders](#watched-folders)

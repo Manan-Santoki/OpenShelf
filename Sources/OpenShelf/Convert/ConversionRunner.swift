@@ -24,8 +24,9 @@ final class ConversionRunner {
     /// - Parameters:
     ///   - settings: How to encode; nil for Settings → Output's, read now so
     ///     a change mid-batch doesn't mix two kinds of output.
+    ///   - clip: The part of a video to make a GIF of (see `MediaConversion`).
     ///   - sourceShelfID: The shelf `urls` were dragged or selected from, if any.
-    func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
+    func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, clip: ClosedRange<Double>? = nil, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
         let tools = ExternalTools.current
         let settings = settings ?? Preferences.shared.output
         let isArchive = ConversionCatalog.archiveFormats.contains(format)
@@ -40,16 +41,19 @@ final class ConversionRunner {
         let jobs: [[URL]] = isArchive ? [urls] : urls.map { [$0] }
         run(title: title, jobs: jobs, savedSubtitle: format == .extract ? nil : "as \(format.title)", near: location, sourceShelfID: sourceShelfID) { sources, progress in
             if isArchive { return [try await ArchiveConversion.pack(sources, as: format)] }
-            return try await Converter.convert(sources[0], to: format, tools: tools, settings: settings, progress: progress)
+            return try await Converter.convert(sources[0], to: format, tools: tools, settings: settings, clip: clip, progress: progress)
         }
     }
 
     /// Queues `jobs` behind any batch already running.
+    /// - Parameter outcome: The words for the confirmation. A job that
+    ///   returns no files left its own alone, and is counted as unchanged.
     func run(
         title: String,
         jobs: [[URL]],
         savedSubtitle: String? = nil,
         keepsFormat: Bool = false,
+        outcome: SaveOutcome = SaveOutcome(saved: []),
         near location: NSPoint = NSEvent.mouseLocation,
         sourceShelfID: Shelf.ID? = nil,
         operation: @escaping Operation
@@ -62,7 +66,7 @@ final class ConversionRunner {
         current = Task { [weak self] in
             // Batches queue behind each other so their toasts don't collide.
             await previous?.value
-            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, near: location, sourceShelfID: sourceShelfID, operation: operation)
+            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, outcome: outcome, near: location, sourceShelfID: sourceShelfID, operation: operation)
             PromisedFiles.shared.release(sources)
         }
     }
@@ -72,6 +76,7 @@ final class ConversionRunner {
         jobs: [[URL]],
         savedSubtitle: String?,
         keepsFormat: Bool,
+        outcome: SaveOutcome,
         near location: NSPoint,
         sourceShelfID: Shelf.ID?,
         operation: @escaping Operation
@@ -81,6 +86,7 @@ final class ConversionRunner {
         let onJobSaved = onJobSaved
         let job = Task {
             var saved: [URL] = []
+            var unchanged = 0
             var failures: [String] = []
             var notAllowed: AutomationNotAllowed?
             for (index, sources) in jobs.enumerated() {
@@ -91,6 +97,7 @@ final class ConversionRunner {
                         Task { @MainActor in step.report(fraction) }
                     }
                     saved += outputs
+                    if outputs.isEmpty { unchanged += 1 }
                     onJobSaved?(outputs)
                 } catch is CancellationError {
                     step.cancel()
@@ -105,13 +112,13 @@ final class ConversionRunner {
                 }
                 step.finish(subtitle: "\(index + 1) of \(total) saved")
             }
-            return (saved, failures, notAllowed)
+            return (saved, unchanged, failures, notAllowed)
         }
 
         toasts.showProgress(Toast(systemImage: "arrow.triangle.2.circlepath", title: title, subtitle: "0 of \(total) saved", progress: .determinate(0)), near: location) {
             job.cancel()
         }
-        let (saved, failures, notAllowed) = await job.value
+        let (saved, unchanged, failures, notAllowed) = await job.value
         if !saved.isEmpty { onSaved?(saved, sourceShelfID) }
 
         if job.isCancelled {
@@ -134,7 +141,13 @@ final class ConversionRunner {
             // "to Desktop" when there was nowhere to save next to the originals.
             let note = keepsFormat ? zip(jobs.map { $0[0] }, saved).lazy.compactMap { KeepFormat.note(source: $0, output: $1) }.first : nil
             let folderName = SaveLocation.redirectedFolderName(sources: jobs.flatMap { $0 }, saved: saved)
-            toasts.show(SaveOutcome(saved: saved, detail: savedSubtitle, folderName: folderName, formatNote: note).toast)
+            var outcome = outcome
+            outcome.saved = saved
+            outcome.unchanged = unchanged
+            outcome.detail = savedSubtitle
+            outcome.folderName = folderName
+            outcome.formatNote = note
+            toasts.show(outcome.toast)
         }
     }
 }

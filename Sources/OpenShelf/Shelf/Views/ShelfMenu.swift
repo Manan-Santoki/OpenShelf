@@ -16,7 +16,7 @@ enum ShelfMenu {
         menu.addItem(ClosureMenuItem(isPlural ? "Copy Paths" : "Copy Path") { FileActions.copyPaths(urls) })
         menu.addItem(ClosureMenuItem("Share…") { [weak anchor] in
             guard let anchor else { return }
-            NSSharingServicePicker(items: urls).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+            SharePicker.shared.show(urls, from: anchor)
         })
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(isPlural ? "Remove \(items.count) Files from Shelf" : "Remove from Shelf") {

@@ -70,11 +70,13 @@ enum VideoGIF {
     }
 
     /// Writes `source` as a looping GIF at `destination`, through a hidden
-    /// partial file that only appears once it's complete.
+    /// partial file that only appears once it's complete. `clip` is the part
+    /// to use, in seconds; nil for all of it.
     static func write(
         _ source: URL,
         to destination: URL,
         settings: OutputSettings.GIF = OutputSettings.GIF(),
+        clip: ClosedRange<Double>? = nil,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws {
         let asset = AVURLAsset(url: source)
@@ -82,7 +84,9 @@ enum VideoGIF {
             throw ConversionError.failed("“\(source.lastPathComponent)” has no video to make a GIF from.")
         }
         let (naturalSize, transform) = try await track.load(.naturalSize, .preferredTransform)
-        let duration = try await asset.load(.duration).seconds
+        let length = try await asset.load(.duration).seconds
+        let start: Double = clip?.lowerBound ?? 0
+        let duration: Double = clip.map { min($0.upperBound, length) - start } ?? length
         let oriented = CGRect(origin: .zero, size: naturalSize).applying(transform)
         let plan = plan(
             displayWidth: abs(oriented.width),
@@ -93,7 +97,7 @@ enum VideoGIF {
         )
 
         let partial = MediaTools.partialURL(for: destination)
-        let job = GIFJob(asset: asset, track: track, naturalSize: naturalSize, transform: transform, plan: plan, output: partial, progress: progress)
+        let job = GIFJob(asset: asset, track: track, naturalSize: naturalSize, transform: transform, clip: clip, plan: plan, output: partial, progress: progress)
         do {
             try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -145,6 +149,8 @@ private final class GIFJob: @unchecked Sendable {
     private let asset: AVAsset
     private let track: AVAssetTrack
     private let naturalSize: CGSize
+    /// The seconds of the video to use; nil for all of it.
+    private let clip: ClosedRange<Double>?
     private let plan: VideoGIF.Plan
     private let output: URL
     private let progress: @Sendable (Double) -> Void
@@ -159,6 +165,7 @@ private final class GIFJob: @unchecked Sendable {
         track: AVAssetTrack,
         naturalSize: CGSize,
         transform: CGAffineTransform,
+        clip: ClosedRange<Double>?,
         plan: VideoGIF.Plan,
         output: URL,
         progress: @escaping @Sendable (Double) -> Void
@@ -166,6 +173,7 @@ private final class GIFJob: @unchecked Sendable {
         self.asset = asset
         self.track = track
         self.naturalSize = naturalSize
+        self.clip = clip
         self.plan = plan
         self.output = output
         self.progress = progress
@@ -185,6 +193,11 @@ private final class GIFJob: @unchecked Sendable {
 
     func run() throws {
         let reader = try AVAssetReader(asset: asset)
+        if let clip {
+            reader.timeRange = CMTimeRange(start: MediaTime.cmTime(clip.lowerBound), end: MediaTime.cmTime(clip.upperBound))
+        }
+        // Frames carry the video's own times; the GIF starts with the clip.
+        let start: Double = clip?.lowerBound ?? 0
         let trackOutput = AVAssetReaderTrackOutput(track: track, outputSettings: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
         ])
@@ -219,7 +232,7 @@ private final class GIFJob: @unchecked Sendable {
             guard !cancelled else { throw CancellationError() }
             guard let buffer = CMSampleBufferGetImageBuffer(sample) else { continue }
             try autoreleasepool {
-                try writeHeld(upTo: CMSampleBufferGetPresentationTimeStamp(sample).seconds)
+                try writeHeld(upTo: CMSampleBufferGetPresentationTimeStamp(sample).seconds - start)
             }
             held = buffer
         }

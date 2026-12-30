@@ -45,17 +45,18 @@ struct GIFLoopTests {
         #expect(FileTool.gifLoop.title == "Loop")
     }
 
-    /// Loop never moves another tool: it takes the last wedge.
+    /// Loop never moves another tool: it takes the last wedge. Only
+    /// Clean Metadata, which GIFs don't need, makes way.
     @Test func loopComesLastOnTheWheel() {
         let one = WheelOrdering.tools(FileTool.available(for: gifURLs("a.gif")))
         #expect(one.count == 13 && one.last == .gifLoop)
         #expect(WheelPaging.pageCount(forItemCount: one.count) == 3)
         let photo = WheelOrdering.tools(FileTool.available(for: gifURLs("a.jpg")))
-        #expect(Array(one.dropLast()) == photo)
+        #expect(Array(one.dropLast()) == photo.filter { $0 != .cleanMetadata })
 
         let several = WheelOrdering.tools(FileTool.available(for: gifURLs("a.gif", "b.gif")))
         let photos = WheelOrdering.tools(FileTool.available(for: gifURLs("a.jpg", "b.jpg")))
-        #expect(Array(several.dropLast()) == photos && several.last == .gifLoop)
+        #expect(Array(several.dropLast()) == photos.filter { $0 != .cleanMetadata } && several.last == .gifLoop)
     }
 
     @Test func setsHowManyTimesAGIFPlays() throws {

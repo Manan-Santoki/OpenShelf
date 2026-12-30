@@ -76,7 +76,8 @@ struct ConvertOptionsView: View {
                         ImageQualityPicker(format: format, image: $model.settings.image, title: "Quality", forPDFPages: model.isPDFPages)
                     }
                     if options.imageMetadata {
-                        Toggle("Keep metadata", isOn: $model.settings.image.keepsMetadata)
+                        Toggle("Remove metadata", isOn: $model.settings.image.removesMetadata)
+                            .help(OutputHelp.removesMetadata)
                     }
                     if options.gif {
                         GIFOutputControls(gif: $model.settings.gif)

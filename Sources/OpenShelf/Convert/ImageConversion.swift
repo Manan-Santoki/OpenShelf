@@ -35,6 +35,10 @@ enum ImageConversion {
             let metadata = settings.keepsMetadata ? image.properties : nil
             try EditableImage.write(image.cgImage, to: destination, type: type, quality: settings.quality(for: format), metadata: metadata)
         }
+        // Asked to go without, a picture that still has any isn't kept.
+        if !settings.keepsMetadata, format == .webp || format.imageIOType != nil {
+            try MetadataStripper.verify(destination, madeFrom: source)
+        }
         return destination
     }
 

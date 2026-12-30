@@ -244,6 +244,12 @@ struct OutputSettings: Codable, Equatable, Sendable {
         /// Copy the source's metadata (camera, date, location) into the copy.
         var keepsMetadata = true
 
+        /// The same, as Settings and the ⌥ window put it.
+        var removesMetadata: Bool {
+            get { !keepsMetadata }
+            set { keepsMetadata = !newValue }
+        }
+
         /// `format`'s chosen quality, or nil for Automatic.
         subscript(quality format: Format) -> Double? {
             get { qualities[format] }

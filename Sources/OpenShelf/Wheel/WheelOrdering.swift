@@ -6,11 +6,11 @@ import Foundation
 /// order their catalog gives them, and the Actions wheel is never reordered.
 enum WheelOrdering {
     /// Image tools; Combine only appears for several files, Loop only for
-    /// GIFs. Loop comes last so it never moves another tool: a GIF's wheel
-    /// has it on page 3, as do several GIFs'.
+    /// GIFs, and Clean Metadata, beside Metadata on page 2, only for the rest.
+    /// Combine and Loop come last so they never move another tool: page 3.
     static let imageTools: [FileTool] = [
         .compress, .crop, .resize, .splitImage, .annotate, .removeBackground, .edit,
-        .metadata, .redact, .addBackground, .readQR, .ocr, .combinePDF, .gifLoop,
+        .metadata, .cleanMetadata, .redact, .addBackground, .ocr, .readQR, .combinePDF, .gifLoop,
     ]
 
     /// Video tools; Merge only appears for several files.

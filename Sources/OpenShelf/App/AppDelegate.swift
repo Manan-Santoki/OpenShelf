@@ -82,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             shelves.restoreSavedShelves()
         }
         PromisedFiles.shared.start(shelved: shelves.openShelves.flatMap { $0.items.map(\.url) })
+        ShareCleaning.sweep()
         WatchedFolders.shared.start()
         TourWindowController.tidyUpPracticeFiles()
         firstRunWindows.launched(
@@ -240,7 +241,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Runs a wedge. With ⌥ held, a format with output settings opens them
-    /// for this conversion first (see `ConvertOptionsView`).
+    /// for this conversion first (see `ConvertOptionsView`). One video to
+    /// GIF opens its trimmer, which has them too (see `GIFTrimView`).
     /// - Parameter sourceShelfID: The shelf `urls` were dragged or selected
     ///   from, if any; a conversion or tool's results are added back to it.
     private func perform(_ command: WheelCommand, on urls: [URL], modifiers: NSEvent.ModifierFlags, sourceShelfID: Shelf.ID?) {
@@ -266,7 +268,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .action(let action):
             perform(action, on: urls)
         case .convert(let format):
-            if modifiers.contains(.option), ConvertOptionsView.present(urls, to: format, sourceShelfID: sourceShelfID) { return }
+            let option = modifiers.contains(.option)
+            if GIFTrimView.opens(for: urls, to: format, option: option, asksFirst: Preferences.shared.trimsVideoBeforeGIF) {
+                GIFTrimView.present(urls[0], sourceShelfID: sourceShelfID)
+                return
+            }
+            if option, ConvertOptionsView.present(urls, to: format, sourceShelfID: sourceShelfID) { return }
             ConversionRunner.shared.convert(urls, to: format, sourceShelfID: sourceShelfID)
         case .tool(let tool):
             ToolLauncher.open(tool, with: urls, sourceShelfID: sourceShelfID)
