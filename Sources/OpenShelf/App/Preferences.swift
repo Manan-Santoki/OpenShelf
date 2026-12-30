@@ -12,7 +12,6 @@ final class Preferences {
         static let restoresShelves = "restoresShelves"
         static let hidesDockedShelves = "hidesDockedShelves"
         static let addsConversionResultsToShelf = "addsConversionResultsToShelf"
-        static let openWheelShortcut = "openWheelShortcut"
         static let output = "outputSettings"
         static let showsMenuBarIcon = "showsMenuBarIcon"
         static let hiddenWheelFormats = "hiddenConvertWheelFormats"
@@ -55,10 +54,9 @@ final class Preferences {
         didSet { defaults.set(addsConversionResultsToShelf, forKey: Key.addsConversionResultsToShelf) }
     }
 
-    /// The global shortcut that opens a wheel for Finder's selection; nil is off.
-    var openWheelShortcut: KeyCombo? {
-        didSet { defaults.set(Self.encode(openWheelShortcut), forKey: Key.openWheelShortcut) }
-    }
+    /// The global shortcuts that are on (Settings → Wheels); change them with
+    /// `setShortcut`.
+    private(set) var shortcuts: [ShortcutAction: KeyCombo]
 
     /// Show OpenShelf's icon in the menu bar. With it hidden, Settings is
     /// reached by opening OpenShelf again from Finder or Spotlight.
@@ -104,7 +102,9 @@ final class Preferences {
         restoresShelves = defaults.object(forKey: Key.restoresShelves) as? Bool ?? true
         hidesDockedShelves = defaults.object(forKey: Key.hidesDockedShelves) as? Bool ?? true
         addsConversionResultsToShelf = defaults.object(forKey: Key.addsConversionResultsToShelf) as? Bool ?? true
-        openWheelShortcut = Self.decode(defaults.string(forKey: Key.openWheelShortcut))
+        shortcuts = ShortcutAction.allCases.reduce(into: [:]) { shortcuts, action in
+            shortcuts[action] = Self.decode(defaults.string(forKey: action.defaultsKey), default: action.defaultCombo)
+        }
         output = OutputSettings.decode(defaults.string(forKey: Key.output))
         hiddenWheelFormats = HiddenWheelFormats.decode(defaults.string(forKey: Key.hiddenWheelFormats))
         hiddenWheelTools = HiddenWheelTools.decode(defaults.string(forKey: Key.hiddenWheelTools))
@@ -119,14 +119,33 @@ final class Preferences {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Nothing stored (or something unreadable) means the default shortcut.
-    nonisolated static func decode(_ stored: String?) -> KeyCombo? {
-        guard let stored else { return .defaultOpenWheel }
+    /// Nothing stored (or something unreadable) means the default shortcut,
+    /// which is none for all but the wheel's.
+    nonisolated static func decode(_ stored: String?, default standard: KeyCombo? = .defaultOpenWheel) -> KeyCombo? {
+        guard let stored else { return standard }
         guard stored != "off" else { return nil }
         guard let combo = try? JSONDecoder().decode(KeyCombo.self, from: Data(stored.utf8)), combo.isValid else {
-            return .defaultOpenWheel
+            return standard
         }
         return combo
+    }
+
+    /// The global shortcut that opens a wheel for Finder's selection; nil is off.
+    var openWheelShortcut: KeyCombo? { shortcut(for: .openWheel) }
+
+    func shortcut(for action: ShortcutAction) -> KeyCombo? {
+        shortcuts[action]
+    }
+
+    /// Stores `combo` for `action`; nil turns its shortcut off.
+    func setShortcut(_ combo: KeyCombo?, for action: ShortcutAction) {
+        shortcuts[action] = combo
+        defaults.set(Self.encode(combo), forKey: action.defaultsKey)
+    }
+
+    /// The other shortcut that already has this combination, if any.
+    func shortcut(using combo: KeyCombo, otherThan action: ShortcutAction) -> ShortcutAction? {
+        ShortcutAction.allCases.first { $0 != action && shortcuts[$0]?.isSameKeys(as: combo) == true }
     }
 
     static func defaultTrigger(for kind: WheelKind) -> NSEvent.ModifierFlags {

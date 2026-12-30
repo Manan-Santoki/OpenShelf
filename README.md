@@ -138,6 +138,16 @@ editor is in front, OpenShelf uses the most recently used shelf's selection.
 Otherwise it reads Finder's selection, asking for Automation permission the
 first time. Change or turn off the shortcut in Settings → Wheels.
 
+**From the right-click menu:** select files or folders in Finder, right-click
+and choose **Services → Open OpenShelf Wheel**. The same wheel opens at the
+pointer, and OpenShelf doesn't have to be running: macOS opens it first, and it
+stays in the menu bar until you quit it. This asks for no Automation
+permission. macOS decides where the item goes; with only a few services it
+sits in the right-click menu itself. If it isn't there, turn on **Open
+OpenShelf Wheel** in System Settings → Keyboard → **Keyboard Shortcuts…** →
+**Services**, under Files and Folders, where you can also give it a shortcut
+of its own. If you've just installed OpenShelf, open it once first.
+
 **Quick keyboard choices:** hold **⌘ Command** to show each wedge's number,
 then press that number to run it. **⌘0** turns More or Back. Numbering starts
 again on each page; **⌘⌥number** opens conversion settings where available.
@@ -447,6 +457,10 @@ any time, and drag them out to any app or folder when you need them.
   the menu also brings them back. Files from watched folders and conversion
   results join hidden shelves out of sight. Shelves are saved as usual while
   hidden, and all show again after a relaunch.
+- Two more shortcuts, off until you record keys for them in Settings →
+  Wheels: **Show or hide shelves** does the same as the menu item, and opens a
+  new empty shelf at the pointer when none is open; **Add files selected in
+  Finder to a shelf** puts them on the shelf you used last, or on a new one.
 
 #### Watched folders
 
@@ -518,8 +532,9 @@ tab you used last:
   (Always On); Same as System follows macOS's Reduce transparency.
   **Storage** lists what OpenShelf keeps
   on your Mac and how much room it takes (see [Removing OpenShelf](#removing-openshelf))
-- **Wheels:** the keys that open each wheel while dragging, the shortcut
-  for Finder or shelf selections, a soft click each time you move to another
+- **Wheels:** the keys that open each wheel while dragging, the shortcuts
+  that open a wheel for Finder or shelf selections, add Finder's selection to
+  a shelf, and show or hide shelves, a soft click each time you move to another
   wedge (off unless you turn it on; it follows the alert volume and macOS's
   "Play user interface sound effects"), and which formats the Convert wheel shows
   for each kind of file (untick AVIF for images, say). ZIP always stays, a

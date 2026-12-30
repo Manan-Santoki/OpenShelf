@@ -18,6 +18,7 @@ struct OpenShelfApp: App {
             Button("New Shelf") { appDelegate.shelves.newShelf() }
                 .keyboardShortcut("n")
             Button(appDelegate.shelves.areHidden ? "Show Shelves" : "Hide Shelves") { appDelegate.shelves.toggleHidden() }
+                .globalShortcut(.toggleShelves)
                 .disabled(!appDelegate.shelves.hasShelves)
             Button("Close All Shelves") { appDelegate.shelves.closeAll() }
                 .disabled(!appDelegate.shelves.hasShelves)
@@ -29,7 +30,8 @@ struct OpenShelfApp: App {
                 }
             }
             Divider()
-            openWheelButton
+            Button("Open Wheel for Selection") { appDelegate.openWheelForSelection() }
+                .globalShortcut(.openWheel)
             Button("Take the Tour…") { TourWindowController.present() }
             Button("Settings…") { SettingsWindowController.shared.show() }
                 .keyboardShortcut(",")
@@ -42,14 +44,17 @@ struct OpenShelfApp: App {
             Image(nsImage: Updater.shared.availableVersion == nil ? MenuBarIcon.image : MenuBarIcon.updateAvailableImage)
         }
     }
+}
 
-    /// Shows the global shortcut next to the item when it can be expressed.
-    @ViewBuilder private var openWheelButton: some View {
-        let button = Button("Open Wheel for Selection") { appDelegate.openWheelForSelection() }
-        if let combo = Preferences.shared.openWheelShortcut, let key = combo.keyEquivalent {
-            button.keyboardShortcut(key, modifiers: combo.eventModifiers)
+private extension View {
+    /// Shows `action`'s global shortcut next to a menu item, when it's on and
+    /// can be expressed.
+    @MainActor @ViewBuilder
+    func globalShortcut(_ action: ShortcutAction) -> some View {
+        if let combo = Preferences.shared.shortcut(for: action), let key = combo.keyEquivalent {
+            keyboardShortcut(key, modifiers: combo.eventModifiers)
         } else {
-            button
+            self
         }
     }
 }

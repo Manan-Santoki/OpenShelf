@@ -100,6 +100,17 @@ this spec; it does not contain or derive from any other app's code or assets.
   to fit above the wheel. Starting a drag closes it. If no shelf selection is
   available and Finder is not in front or has no selection, a toast says
   "Select files in Finder first".
+- From the Services menu: *Open OpenShelf Wheel* (`NSServices` in Info.plist,
+  message `openWheel`, `public.item` files and folders only) opens the same
+  keyboard wheel at the pointer for the files Finder, or another app, sends.
+  macOS opens OpenShelf first when it's closed. The provider
+  (`WheelService`) is registered at the end of launch, reads only file URLs
+  that exist, returns at once and opens the wheel after; a request never does
+  anything to a file by itself. Needs no Automation permission. When a request
+  opened OpenShelf, the tour waits for the next launch and Sparkle's updater
+  (and its question) starts a minute later (`FirstRunWindows`). Where the item
+  appears is up to macOS; it's switched in System Settings → Keyboard →
+  Keyboard Shortcuts… → Services → Files and Folders.
 - Search, in a keyboard wheel only (⌃⌥Space, or a wheel held open after a
   drop on More or Back): those have the keyboard. A wheel shown during a drag
   never receives keys, so no permission is involved. A plain letter or digit
@@ -566,6 +577,16 @@ Take the Tour… · Settings… · Check for Updates… · About OpenShelf · Qu
   shelf, or a new one, out of sight with the rest, and a docked shelf's tab
   stays away until Show Shelves. The wheel shortcut ignores hidden shelves'
   selections and uses Finder's.
+- **Shelf shortcuts:** two global shortcuts, both without keys until recorded
+  in Settings → Wheels. *Show or hide shelves* does what the menu item does,
+  or opens a new empty shelf at the pointer when none is open; the menu item
+  shows its keys. *Add files selected in Finder to a shelf* reads Finder's
+  selection as the wheel shortcut does, with the same messages (and Settings
+  on a second empty press), and adds the files to the most recently used
+  shelf, or to a new one at the pointer; it never uses a shelf's selection.
+  While one shortcut is being recorded all of them are paused; keys another
+  OpenShelf shortcut has are refused with a line saying which, and recording
+  goes on.
 
 Settings → General → Show in menu bar (default on) hides the icon; so does
 ⌘-dragging it out of the menu bar, which turns the setting off.
@@ -586,9 +607,10 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
 - General: open at login; show in menu bar (default on, §4); take the tour,
   or start it over (§6); Transparency (below); Storage (§5.1).
 - Wheels: trigger keys per wheel (any combination of ⌃ ⌥ ⇧ ⌘, at least one),
-  the shortcut for Finder's selection, a click when moving to another wedge
-  (default off; §2), and the formats on the Convert wheel for each kind of file
-  (all shown by default; §2.3).
+  the shortcuts (open a wheel for selected files, default ⌃⌥Space; add files
+  selected in Finder to a shelf and show or hide shelves, both off), a click
+  when moving to another wedge (default off; §2), and the formats on the Convert
+  wheel for each kind of file (all shown by default; §2.3).
 - Shelves: remove files from a shelf after dragging them out (default off);
   restore shelves when OpenShelf opens (default on); hide docked shelves to the
   screen edge (default on); add conversion and tool results back to the shelf
