@@ -11,14 +11,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startUpdater: { Updater.shared.start() },
         showTour: { TourWindowController.presentIfNeeded() }
     )
-    private lazy var wheelService = WheelService { [weak self] urls in
-        self?.firstRunWindows.serviceRequested()
-        self?.openKeyboardWheel(for: urls, at: NSEvent.mouseLocation)
-    }
+    private lazy var wheelService = WheelService { [weak self] urls in self?.openRequestedWheel(for: urls) }
+    /// Files that arrived before the launch had finished; nil once it has.
+    private var filesToOpenAfterLaunch: [URL]? = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Keeps the app out of the Dock when launched without the bundle's LSUIElement (e.g. `swift run`).
-        NSApp.setActivationPolicy(.accessory)
+        // Set either way: launched without the bundle's LSUIElement (e.g.
+        // `swift run`), the app would be in the Dock.
+        NSApp.setActivationPolicy(DockIcon.policy(shown: Preferences.shared.showsDockIcon))
 
         wheel.onDrop = { [weak self] item, urls, modifiers, sourceShelfID in
             self?.perform(item.command, on: urls, modifiers: modifiers, sourceShelfID: sourceShelfID)
@@ -93,13 +93,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.servicesProvider = wheelService
         // macOS otherwise lists a new or updated app's services at the next login.
         NSUpdateDynamicServices()
+        let files = filesToOpenAfterLaunch ?? []
+        filesToOpenAfterLaunch = nil
+        if !files.isEmpty { openRequestedWheel(for: files) }
+    }
+
+    /// Files dropped on OpenShelf's icon, in the Dock or in Finder, open a
+    /// wheel for them at the pointer. macOS opens OpenShelf when it isn't
+    /// running, and then hands them over before the launch has finished.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let files = WheelService.existingFiles(in: urls)
+        guard !files.isEmpty else { return }
+        if filesToOpenAfterLaunch != nil {
+            filesToOpenAfterLaunch?.append(contentsOf: files)
+        } else {
+            openRequestedWheel(for: files)
+        }
+    }
+
+    /// Opens a wheel for files that Finder or the Dock sent, which may also be
+    /// what opened OpenShelf.
+    private func openRequestedWheel(for urls: [URL]) {
+        firstRunWindows.serviceRequested()
+        openKeyboardWheel(for: urls, at: NSEvent.mouseLocation)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         shelves.saveNow()
     }
 
-    /// Opening OpenShelf again (from Finder, Spotlight or Launchpad) shows
+    /// Opening OpenShelf again (from Finder, Spotlight or the Dock) shows
     /// Settings, so it can be reached when the menu bar icon is out of sight:
     /// behind the notch or in the menu bar's overflow.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

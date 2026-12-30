@@ -149,6 +149,11 @@ OpenShelf Wheel** in System Settings → Keyboard → **Keyboard Shortcuts…** 
 **Services**, under Files and Folders, where you can also give it a shortcut
 of its own. If you've just installed OpenShelf, open it once first.
 
+**From the Dock:** turn on Settings → General → **Show in Dock**, then drop
+files or folders on OpenShelf's icon. The same wheel opens just above the Dock.
+Choose Options → **Keep in Dock** from the icon's right-click menu and it also
+works while OpenShelf is closed: macOS opens it first.
+
 **Quick keyboard choices:** hold **⌘ Command** to show each wedge's number,
 then press that number to run it. **⌘0** turns More or Back. Numbering starts
 again on each page; **⌘⌥number** opens conversion settings where available.
@@ -542,8 +547,8 @@ from the menu bar, or turn automatic checks and installs on or off in Settings.
 Click the OpenShelf wheel in the menu bar → **Settings…** (⌘,). It opens on the
 tab you used last:
 
-- **General:** open OpenShelf at login, show or hide the menu bar icon, and
-  take the tour again or start it over (also in the menu as **Take the
+- **General:** open OpenShelf at login, show or hide the menu bar icon, show
+  OpenShelf in the Dock (off unless you turn it on), and take the tour again or start it over (also in the menu as **Take the
   Tour…**). With the icon hidden, open OpenShelf again from Finder or
   Spotlight to get back to Settings. **Transparency** makes wheels, shelves and
   messages solid (Always Off), which some Macs draw faster, or see-through

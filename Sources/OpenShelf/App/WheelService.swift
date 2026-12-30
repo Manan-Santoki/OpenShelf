@@ -34,7 +34,11 @@ final class WheelService: NSObject {
     /// Reading them as URLs also takes up any access to the files that the
     /// sending app passes along with them.
     static func files(on pasteboard: NSPasteboard) -> [URL] {
-        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        existingFiles(in: pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? [])
+    }
+
+    /// The files and folders among `urls` that exist, in order and once each.
+    static func existingFiles(in urls: [URL]) -> [URL] {
         var seen: Set<URL> = []
         return urls.compactMap { url in
             // Finder can name a file by its ID (file:///.file/id=…).

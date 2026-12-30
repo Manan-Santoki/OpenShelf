@@ -1,7 +1,7 @@
 import ServiceManagement
 import SwiftUI
 
-/// Settings → General: opening at login, the menu bar icon, the guided tour,
+/// Settings → General: opening at login, the menu bar and Dock icons, the guided tour,
 /// and what OpenShelf keeps on disk.
 struct GeneralSettingsPane: View {
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
@@ -21,8 +21,18 @@ struct GeneralSettingsPane: View {
                         setOpensAtLogin(enabled)
                     }
                 Toggle("Show in menu bar", isOn: $preferences.showsMenuBarIcon)
+                Toggle("Show in Dock", isOn: $preferences.showsDockIcon)
+                    .onChange(of: preferences.showsDockIcon) { _, shown in
+                        DockIcon.apply(shown: shown)
+                        // macOS deactivates an app that joins or leaves the
+                        // Dock, just after the change: bring Settings back.
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(250))
+                            SettingsWindowController.shared.show()
+                        }
+                    }
             } footer: {
-                Text("Menu bar icon hidden or out of sight, behind the notch or in the menu bar's overflow? Open OpenShelf again from Finder or Spotlight to come back here, or press the wheel shortcut twice with no files selected.")
+                Text("In the Dock, drop files on OpenShelf's icon to open a wheel for them.\n\nMenu bar icon hidden or out of sight, behind the notch or in the menu bar's overflow? Open OpenShelf again from Finder or Spotlight to come back here, or press the wheel shortcut twice with no files selected.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

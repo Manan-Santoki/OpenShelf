@@ -43,6 +43,20 @@ struct OpenShelfApp: App {
         } label: {
             Image(nsImage: Updater.shared.availableVersion == nil ? MenuBarIcon.image : MenuBarIcon.updateAvailableImage)
         }
+        // The menu bar's own menus, seen when OpenShelf is in the Dock.
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About OpenShelf") { AboutPanel.show() }
+                Button("Check for Updates…") { Updater.shared.checkForUpdates() }
+            }
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { SettingsWindowController.shared.show() }
+                    .keyboardShortcut(",")
+            }
+            CommandGroup(replacing: .help) {
+                Link("OpenShelf Help", destination: AboutPanel.source)
+            }
+        }
     }
 }
 

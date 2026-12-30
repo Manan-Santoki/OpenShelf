@@ -620,6 +620,15 @@ Take the Tour… · Settings… · Check for Updates… · About OpenShelf · Qu
 Settings → General → Show in menu bar (default on) hides the icon; so does
 ⌘-dragging it out of the menu bar, which turns the setting off.
 
+Settings → General → Show in Dock (default off) makes OpenShelf a regular app
+instead of an accessory one, straight away: it gets a Dock icon, a place in
+⌘Tab, and its own menus while it's in front. Clicking the icon shows Settings.
+Files and folders dropped on it (or on the app in Finder, whatever the setting)
+open the keyboard wheel at the pointer, moved up to fit the screen; if that
+launches OpenShelf, the tour waits as it does for a service request (§6).
+`CFBundleDocumentTypes` accepts every file with `LSHandlerRank` None, so
+OpenShelf isn't in Open With and never becomes a file's default app.
+
 When the icon is hidden or can't be reached (behind the notch, or in the
 macOS 27 menu bar's overflow), opening the app again from Finder or Spotlight shows
 Settings, and so does pressing the wheel shortcut again while "Select files in
@@ -633,7 +642,8 @@ Output · Extra Formats · Updates · About. The window keeps its width (520 pt,
 room for the seven labels), takes each tab's
 height (scrolling when the screen is shorter) and opens on the tab used last.
 
-- General: open at login; show in menu bar (default on, §4); take the tour,
+- General: open at login; show in menu bar (default on, §4); show in Dock
+  (default off, §4); take the tour,
   or start it over (§6); Transparency (below); Storage (§5.1).
 - Wheels: trigger keys per wheel (any combination of ⌃ ⌥ ⇧ ⌘, at least one),
   the shortcuts (open a wheel for selected files, default ⌃⌥Space; add files
