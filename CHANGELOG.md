@@ -6,6 +6,20 @@ tags `v<version>` and publishes a GitHub release with that section as notes.
 
 Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 
+## [Unreleased]
+
+### Fixed and improved
+
+- **Converted screenshots no longer end up in a hidden folder.** Converting a
+  screenshot or screen recording dragged from its floating thumbnail saved the
+  result in a temporary folder that macOS clears out. It now goes where macOS
+  saves your screenshots, or to the Desktop. Thanks to phantranthehuy for the
+  report.
+- **RAR files are always recognised.** On a Mac without another unarchiver
+  installed, a `.rar` file was offered archive formats rather than **Unzip**.
+  RAR and 7-Zip files without an extension are recognised too. Thanks to
+  Lwuisyy.
+
 ## [1.11.0] - 2026-12-09
 
 Search the wheels, share from them, and edit sound and video further; files
