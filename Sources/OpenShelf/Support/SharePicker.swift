@@ -24,6 +24,7 @@ final class SharePicker: NSObject {
         guard !urls.isEmpty else { return }
         waitTask?.cancel()
         waitTask = Task { [weak self] in
+            guard let files = await ShareCleaning.files(toShare: urls) else { return }
             let clock = ContinuousClock()
             let deadline = clock.now + Self.releaseTimeout
             // Always lets the current drop or key event finish first.
@@ -31,7 +32,19 @@ final class SharePicker: NSObject {
                 try? await Task.sleep(for: .milliseconds(30))
                 if Task.isCancelled || clock.now > deadline { return }
             } while NSEvent.pressedMouseButtons & 1 != 0
-            self?.present(urls, at: NSEvent.mouseLocation)
+            self?.present(files, at: NSEvent.mouseLocation)
+        }
+    }
+
+    /// Shows the picker beside `anchor`, for a shelf's context menu.
+    func show(_ urls: [URL], from anchor: NSView) {
+        guard !urls.isEmpty else { return }
+        waitTask?.cancel()
+        waitTask = Task { [weak anchor] in
+            guard let files = await ShareCleaning.files(toShare: urls), !Task.isCancelled,
+                  let anchor, anchor.window != nil
+            else { return }
+            NSSharingServicePicker(items: files).show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         }
     }
 

@@ -63,6 +63,7 @@ enum SettingsTab: String, CaseIterable, Sendable {
     }
 
     /// The state that changes this pane's height (a conflict warning, a
+    /// refused shortcut's message, a
     /// custom bitrate's row, a failed install's message and buttons, the
     /// watched folders, what's in Storage), read
     /// through Observation so the window can follow it. Empty for panes that
@@ -72,6 +73,7 @@ enum SettingsTab: String, CaseIterable, Sendable {
         switch self {
         case .wheels:
             Preferences.shared.conflictingWheels.map(\.title).sorted()
+                + ShortcutRecording.shared.problems.values.sorted()
         case .output:
             // The custom bitrate's or CRF's row comes and goes, and the CRF
             // row says when ffmpeg is missing.

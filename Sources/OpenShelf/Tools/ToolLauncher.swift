@@ -1,7 +1,7 @@
 import AppKit
 
 /// Runs a Tools-wheel entry: opens its editor, or runs it straight away for
-/// one-click tools (Combine, Mute, Metadata on media, Read QR).
+/// one-click tools (Combine, Mute, Clean Metadata, Metadata on media, Read QR).
 @MainActor
 enum ToolLauncher {
     /// - Parameter sourceShelfID: The shelf `urls` were dragged or selected
@@ -52,6 +52,12 @@ enum ToolLauncher {
         case .mediaMetadata:
             runner.run(title: "Removing metadata", jobs: urls.map { [$0] }, keepsFormat: true, near: location, sourceShelfID: sourceShelfID) { sources, progress in
                 [try await MediaTools.stripMetadata(sources[0], progress: progress)]
+            }
+
+        case .cleanMetadata:
+            let words = SaveOutcome(saved: [], savedLabel: "cleaned", unchangedLabel: "already clean")
+            runner.run(title: "Removing metadata", jobs: urls.map { [$0] }, outcome: words, near: location, sourceShelfID: sourceShelfID) { sources, _ in
+                try MetadataStripper.cleanCopy(of: sources[0]).map { [$0] } ?? []
             }
 
         case .mono:

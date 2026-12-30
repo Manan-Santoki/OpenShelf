@@ -107,7 +107,9 @@ final class WheelController {
     var onSwitchWheel: ((WheelKind, [URL]) -> Void)?
 
     let model = WheelModel()
-    private let dropView = WheelDropView()
+    /// The optional click as the highlight moves; tests listen in on it.
+    var clickSound = WheelClickSound()
+    let dropView = WheelDropView()
     private lazy var panel = makePanel()
     private var dismissTask: Task<Void, Never>?
     private var summarizedURLs: [URL] = []
@@ -191,6 +193,7 @@ final class WheelController {
         model.availableKinds = Set(available)
         summarizedURLs = []
         hasHoverReading = false
+        clickSound.wheelOpened()
         endAbsorbingDrop()
         cancelDwell()
         updateDropTargets()
@@ -513,7 +516,7 @@ final class WheelController {
         updateSummary(for: session.urls)
         model.wheelName = kind.shortTitle
         // Start on the first wedge so Return does something straight away.
-        setHighlight(items.isEmpty ? nil : 0)
+        setHighlight(items.isEmpty ? nil : 0, isMove: false)
         // On switching to it with Tab or a tap; the hint the wheel opened
         // with already mentions ⌥Return.
         if location == nil, hasOptions(kind) {
@@ -644,7 +647,7 @@ final class WheelController {
             model.searchLabels = Dictionary(results.map { ($0.item.command, $0.label) }, uniquingKeysWith: { first, _ in first })
         }
         updateDropTargets()
-        setHighlight(model.items.isEmpty ? nil : 0)
+        setHighlight(model.items.isEmpty ? nil : 0, isMove: false)
     }
 
     /// Closes the search and puts the wheel back as it was.
@@ -660,7 +663,7 @@ final class WheelController {
         session.beforeSearch = nil
         keyboardSession = session
         updateDropTargets()
-        setHighlight(before?.highlight ?? (model.items.isEmpty ? nil : 0))
+        setHighlight(before?.highlight ?? (model.items.isEmpty ? nil : 0), isMove: false)
     }
 
     /// ⌘ and a wedge's number: runs it as Return would, or turns the page for 0.
@@ -720,7 +723,8 @@ final class WheelController {
     }
 
     /// Highlights the wedge at `slot`; an empty wedge or nil clears the highlight.
-    private func setHighlight(_ slot: Int?) {
+    /// `isMove` is false when the wheel picks the wedge rather than the user, which never clicks.
+    private func setHighlight(_ slot: Int?, isMove: Bool = true) {
         let slot = slot.flatMap { model.slots[safe: $0]?.isEmpty == false ? $0 : nil }
         // Two different wedges can both resolve to the same highlight (e.g.
         // two empty placeholders both map to nil), and `@Observable` notifies
@@ -731,6 +735,7 @@ final class WheelController {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
         model.highlightedSlot = slot
+        clickSound.highlightMoved(to: slot, isMove: isMove)
     }
 
     /// Summarises the dragged files for the hub: the size of a single file (or of
@@ -769,9 +774,11 @@ final class WheelController {
             updateSummary(for: urls)
             updateDwell(pointerSlot: wedge)
             guard !hasHoverReading || wedge != lastHoverWedge else { return }
+            // The first reading is where the wheel opened or changed under the pointer.
+            let isMove = hasHoverReading
             hasHoverReading = true
             lastHoverWedge = wedge
-            setHighlight(wedge)
+            setHighlight(wedge, isMove: isMove)
         }
         dropView.onDrop = { [weak self] wedge, urls in
             guard let self, let slot = model.slots[safe: wedge] else { return }
@@ -827,7 +834,7 @@ final class WheelController {
 
         // Size the container first: autoresizing can't grow a subview from a zero-sized superview.
         dropView.frame = NSRect(x: 0, y: 0, width: side, height: side)
-        let hostingView = NSHostingView(rootView: WheelView(model: model))
+        let hostingView = NSHostingView(rootView: WheelView(model: model).followsTransparencySetting())
         hostingView.sizingOptions = []
         hostingView.frame = dropView.bounds
         hostingView.autoresizingMask = [.width, .height]

@@ -6,11 +6,14 @@ import Foundation
 enum MediaConversion {
     private static let afconvert = URL(fileURLWithPath: "/usr/bin/afconvert")
 
+    /// - Parameter clip: The seconds of a video to make a GIF of, from its
+    ///   start; nil for all of it. Only GIFs take one.
     static func convert(
         _ source: URL,
         to format: OutputFormat,
         tools: ExternalTools,
         settings: OutputSettings = .automatic,
+        clip: ClosedRange<Double>? = nil,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         guard let pathExtension = format.fileExtension else {
@@ -28,16 +31,16 @@ enum MediaConversion {
         }
         do {
             if usesFFmpeg(to: format, isNative: isNative, settings: settings, tools: tools) {
-                try await convertWithFFmpeg(source, to: format, destination: destination, tools: tools, settings: settings, progress: progress)
+                try await convertWithFFmpeg(source, to: format, destination: destination, tools: tools, settings: settings, clip: clip, progress: progress)
             } else {
                 // A file named like one AVFoundation reads may not be one (an
                 // MPEG-TS stream saved as .mp4); ffmpeg gets a go at those.
                 try await MediaFallback.run(source, tools: tools) {
-                    try await convertNatively(source, to: format, destination: destination, settings: settings, progress: progress)
+                    try await convertNatively(source, to: format, destination: destination, settings: settings, clip: clip, progress: progress)
                 } fallback: { _ in
                     // AVFoundation may have started the file before giving up.
                     try? FileManager.default.removeItem(at: destination)
-                    try await convertWithFFmpeg(source, to: format, destination: destination, tools: tools, settings: settings, progress: progress)
+                    try await convertWithFFmpeg(source, to: format, destination: destination, tools: tools, settings: settings, clip: clip, progress: progress)
                 }
             }
         } catch {
@@ -64,6 +67,7 @@ enum MediaConversion {
         to format: OutputFormat,
         destination: URL,
         settings: OutputSettings,
+        clip: ClosedRange<Double>?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws {
         switch format {
@@ -91,7 +95,7 @@ enum MediaConversion {
         case .flac:
             try await ProcessRunner.run(afconvert, ["-f", "flac", "-d", "flac", source.path, destination.path])
         case .gif:
-            try await VideoGIF.write(source, to: destination, settings: settings.gif, progress: progress)
+            try await VideoGIF.write(source, to: destination, settings: settings.gif, clip: clip, progress: progress)
         default:
             throw ConversionError.unsupported("media to \(format.title)")
         }
@@ -103,12 +107,18 @@ enum MediaConversion {
         destination: URL,
         tools: ExternalTools,
         settings: OutputSettings,
+        clip: ClosedRange<Double>?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws {
         guard let ffmpeg = tools.ffmpeg else {
             throw MissingToolError(name: "ffmpeg")
         }
         let encoders = FFmpegEncoders.available(in: ffmpeg)
+        if format == .gif, let clip {
+            let arguments = FFmpegArguments.gif(settings.gif, of: source, clip: clip)
+            try await FFmpegJob.export(ffmpeg, arguments, to: destination, duration: clip.upperBound - clip.lowerBound, progress: progress)
+            return
+        }
         let duration = await duration(of: source, tools: tools)
         let audio = await sourceAudio(of: source, tools: tools)
         let input: [String] = ["-i", source.path]
@@ -249,13 +259,28 @@ enum FFmpegArguments {
         case .wmv:
             return scale + ["-c:v", "wmv2"] + quantizer(video) + ["-c:a", "wmav2"] + bitRate(.wma)
         case .gif:
-            // Two-pass palette for clean colours. By default capped at 720 px
-            // wide and 12 fps to keep files small.
-            let gif = settings.gif
-            return ["-vf", "fps=\(gif.frameRate),scale='min(\(gif.width.maxWidth),iw)':-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse", "-loop", "0"]
+            return ["-vf", gifFilter(settings.gif), "-loop", "0"]
         default:
             return []
         }
+    }
+
+    /// Two-pass palette for clean colours. By default capped at 720 px wide
+    /// and 12 fps to keep files small.
+    static func gifFilter(_ gif: OutputSettings.GIF) -> String {
+        "fps=\(gif.frameRate),scale='min(\(gif.width.maxWidth),iw)':-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"
+    }
+
+    /// Everything for a GIF of the seconds `clip` of `source`. ffmpeg jumps
+    /// close to the start (see `FFmpegEdits.seekMargin`) and stops reading at
+    /// the end, so the palette is made from the clip alone and a short piece
+    /// of a long video is quick; `trim` makes the start exact.
+    static func gif(_ gif: OutputSettings.GIF, of source: URL, clip: ClosedRange<Double>) -> [String] {
+        let near: Double = max(clip.lowerBound - FFmpegEdits.seekMargin, 0)
+        let seek: [String] = near > 0 ? ["-ss", FFmpegEdits.seconds(near)] : []
+        let input: [String] = ["-t", FFmpegEdits.seconds(clip.upperBound - near), "-i", source.path]
+        let trim = "trim=start=\(FFmpegEdits.seconds(clip.lowerBound - near)),setpts=PTS-STARTPTS"
+        return seek + input + ["-vf", "\(trim),\(gifFilter(gif))", "-loop", "0"]
     }
 
     /// The picture in MP4, MOV and MKV: H.264 with x264 unless HEVC is

@@ -34,6 +34,12 @@ struct KeyCombo: Equatable, Codable, Sendable {
         !modifiers.intersection([.control, .option, .command]).isEmpty
     }
 
+    /// Whether pressing one presses the other. The names can differ, since
+    /// they depend on the keyboard layout at the time of recording.
+    func isSameKeys(as other: KeyCombo) -> Bool {
+        keyCode == other.keyCode && modifierFlags == other.modifierFlags
+    }
+
     /// In the order macOS menus use: ⌃⌥⇧⌘ then the key.
     var displayString: String {
         let symbols: [(NSEvent.ModifierFlags, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
@@ -100,48 +106,56 @@ struct KeyCombo: Equatable, Codable, Sendable {
     }
 }
 
-/// One system-wide shortcut, registered with Carbon's hot-key API, which needs
+/// The system-wide shortcuts, registered with Carbon's hot-key API, which needs
 /// no Accessibility or Input Monitoring permission.
 @MainActor
-final class GlobalHotKey {
-    static let shared = GlobalHotKey()
+final class GlobalHotKeys {
+    static let shared = GlobalHotKeys()
 
-    var onPress: (() -> Void)?
+    var onPress: ((ShortcutAction) -> Void)?
 
-    private var hotKeyRef: EventHotKeyRef?
+    private var hotKeyRefs: [EventHotKeyRef] = []
     private var handlerRef: EventHandlerRef?
     private static let signature: OSType = 0x4F53_484B  // "OSHK"
 
-    /// Replaces the registered shortcut; nil turns it off. Returns false when
-    /// macOS refuses the combination (usually because another app owns it).
+    /// Replaces the registered shortcuts; an empty dictionary turns them all
+    /// off. Returns the ones macOS refuses (usually because another app owns
+    /// the combination).
     @discardableResult
-    func register(_ combo: KeyCombo?) -> Bool {
-        unregister()
-        guard let combo, combo.isValid else { return combo == nil }
-        installHandlerIfNeeded()
-        let id = EventHotKeyID(signature: Self.signature, id: 1)
-        let status = RegisterEventHotKey(combo.keyCode, combo.carbonModifiers, id, GetApplicationEventTarget(), 0, &hotKeyRef)
-        if status != noErr {
-            hotKeyRef = nil
-            return false
+    func register(_ shortcuts: [ShortcutAction: KeyCombo]) -> Set<ShortcutAction> {
+        for ref in hotKeyRefs { UnregisterEventHotKey(ref) }
+        hotKeyRefs = []
+        var refused: Set<ShortcutAction> = []
+        for action in ShortcutAction.allCases {
+            guard let combo = shortcuts[action] else { continue }
+            installHandlerIfNeeded()
+            let id = EventHotKeyID(signature: Self.signature, id: action.hotKeyID)
+            var ref: EventHotKeyRef?
+            let status = combo.isValid
+                ? RegisterEventHotKey(combo.keyCode, combo.carbonModifiers, id, GetApplicationEventTarget(), 0, &ref)
+                : OSStatus(paramErr)
+            if status == noErr, let ref {
+                hotKeyRefs.append(ref)
+            } else {
+                refused.insert(action)
+            }
         }
-        return true
-    }
-
-    private func unregister() {
-        if let hotKeyRef {
-            UnregisterEventHotKey(hotKeyRef)
-        }
-        hotKeyRef = nil
+        return refused
     }
 
     private func installHandlerIfNeeded() {
         guard handlerRef == nil else { return }
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+            var id = EventHotKeyID()
+            let status = GetEventParameter(
+                event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                nil, MemoryLayout<EventHotKeyID>.size, nil, &id
+            )
+            guard status == noErr, let action = ShortcutAction(hotKeyID: id.id) else { return OSStatus(eventNotHandledErr) }
             // Carbon delivers hot-key events on the main thread.
             MainActor.assumeIsolated {
-                GlobalHotKey.shared.onPress?()
+                GlobalHotKeys.shared.onPress?(action)
             }
             return noErr
         }, 1, &spec, nil, &handlerRef)

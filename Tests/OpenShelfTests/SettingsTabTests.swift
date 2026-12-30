@@ -47,7 +47,7 @@ struct SettingsTabTests {
     @Test func panesHaveAHeightToFit() {
         for tab in [SettingsTab.wheels, .shelves, .output, .extraFormats, .about] {
             let height = NSHostingView(rootView: tab.pane().fixedSize(horizontal: false, vertical: true)).fittingSize.height
-            #expect(height > 80 && height < 700, "\(tab): \(height)")
+            #expect(height > 80 && height < 760, "\(tab): \(height)")
         }
     }
 }

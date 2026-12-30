@@ -18,21 +18,30 @@ final class Updater: NSObject {
     private(set) var availableVersion: String?
 
     @ObservationIgnored private var controller: SPUStandardUpdaterController!
+    @ObservationIgnored private var isStarted = false
 
     private override init() {
         super.init()
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: self)
+        controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: self)
     }
 
-    var updater: SPUUpdater { controller.updater }
+    /// For Settings. Sparkle's settings want a started updater.
+    var updater: SPUUpdater {
+        start()
+        return controller.updater
+    }
 
-    /// Starts the updater; call once at launch so scheduled checks run.
+    /// Starts the updater at launch, so scheduled checks run and Sparkle can
+    /// ask about them (see `FirstRunWindows`).
     func start() {
-        _ = controller
+        guard !isStarted else { return }
+        isStarted = true
+        controller.startUpdater()
     }
 
     /// Checks now, or shows the update a background check already found.
     func checkForUpdates() {
+        start()
         NSApp.activate()
         controller.checkForUpdates(nil)
     }

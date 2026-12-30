@@ -73,6 +73,16 @@ final class ShelfManager {
         areHidden ? unhideAll() : hideAll()
     }
 
+    /// The Show or Hide Shelves shortcut: the menu's item, or a new, empty
+    /// shelf at the pointer when there is none to show.
+    func toggleHiddenOrOpenShelf(near location: NSPoint = NSEvent.mouseLocation) {
+        if hasShelves {
+            toggleHidden()
+        } else {
+            newShelf(near: location)
+        }
+    }
+
     /// Showing one shelf, from the menu, brings the others back too.
     func show(_ shelf: Shelf) {
         unhideAll()

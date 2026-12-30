@@ -300,7 +300,7 @@ enum IWorkConversion {
             throw ConversionError.unsupported("\(iWork.appName) to \(format.title)")
         }
         let destination = OutputNaming.destination(for: source, pathExtension: pathExtension)
-        if format == .jpg {
+        if format == .jpg, settings.image.keepsMetadata || !MetadataStripper.hasIdentifyingMetadata(at: extracted) {
             try FileManager.default.copyItem(at: extracted, to: destination)
         } else {
             try EditableImage.write(EditableImage.load(extracted).cgImage, to: destination, type: type)

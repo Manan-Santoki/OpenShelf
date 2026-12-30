@@ -59,6 +59,15 @@ this spec; it does not contain or derive from any other app's code or assets.
 - Hovering a wedge highlights it (with a haptic tick on Force Touch trackpads)
   and shows its name in the hub; the hub otherwise shows the dragged file's size
   ("1.2 MB"), or count and total size for several files ("3 · 4.2 MB").
+- Optional click (Settings → Wheels, default off) each time the highlight moves
+  to a different wedge, by pointer or keys. Silent when leaving the wheel or
+  coming back to the same wedge, and for a wedge the wheel highlights itself
+  (opening, switching wheels, searching). Clicks are at least 70 ms apart and
+  play off the main thread. It's a sound that ships with macOS (the Slow Keys
+  tick, else Tink) played as an interface sound with
+  `AudioServicesPlaySystemSoundWithCompletion`: the system sound server uses
+  the alert volume and skips it while "Play user interface sound effects" is
+  off.
 - Dropping on a wedge runs its action with all dragged files. Dropping on the
   hub or outside the wheel does nothing.
 - Keyboard, while still dragging: ←/↑ and →/↓ move the highlight round the
@@ -70,7 +79,8 @@ this spec; it does not contain or derive from any other app's code or assets.
 - Actions confirm themselves with a small toast next to the pointer ("Copied
   path", "Moved 2 files to Desktop"), announced to VoiceOver. Actions that open
   their own UI (shelf, Share, Terminal) don't toast; a share service that
-  fails (not one the user cancels) says so in a toast.
+  fails (not one the user cancels) says so in a toast, as does an image that
+  couldn't be cleaned for sharing.
 - Stays on top of everything, on every Space, including full-screen apps.
 
 - Without a drag: a global shortcut (default ⌃⌥Space, set or turned off in
@@ -91,6 +101,17 @@ this spec; it does not contain or derive from any other app's code or assets.
   to fit above the wheel. Starting a drag closes it. If no shelf selection is
   available and Finder is not in front or has no selection, a toast says
   "Select files in Finder first".
+- From the Services menu: *Open OpenShelf Wheel* (`NSServices` in Info.plist,
+  message `openWheel`, `public.item` files and folders only) opens the same
+  keyboard wheel at the pointer for the files Finder, or another app, sends.
+  macOS opens OpenShelf first when it's closed. The provider
+  (`WheelService`) is registered at the end of launch, reads only file URLs
+  that exist, returns at once and opens the wheel after; a request never does
+  anything to a file by itself. Needs no Automation permission. When a request
+  opened OpenShelf, the tour waits for the next launch and Sparkle's updater
+  (and its question) starts a minute later (`FirstRunWindows`). Where the item
+  appears is up to macOS; it's switched in System Settings → Keyboard →
+  Keyboard Shortcuts… → Services → Files and Folders.
 - Search, in a keyboard wheel only (⌃⌥Space, or a wheel held open after a
   drop on More or Back): those have the keyboard. A wheel shown during a drag
   never receives keys, so no permission is involved. A plain letter or digit
@@ -137,6 +158,16 @@ The Actions wheel stays within one page of seven wedges, so it never shows
 More mid-drag. AirDrop is reached through Share (first in the picker) rather
 than a wedge of its own. The picker is anchored to a tiny invisible panel at
 the pointer because the wheel's panel has gone by the time a wedge runs.
+
+With Settings → Output → Remove metadata "When sharing" on (off by default),
+Share, here and in a shelf's menu, hands the picker clean copies of images made
+as Clean Metadata does, under the originals' names, in a temporary "OpenShelf
+Shared" folder; an image with nothing to remove is copied too, without its
+extended attributes. A format macOS can't write (RAW) goes as PNG, and an SVG
+as it is. Other files, folders included, are shared as they are. If any image
+can't be cleaned, nothing is shared and a toast names it. A "Removing metadata"
+toast with × shows after 0.3 s. Copies are deleted a day later, at launch or at
+the next share.
 
 ### 2.3 Convert wheel
 
@@ -223,6 +254,15 @@ choice for a kind can't be unticked; and if what a file would be offered (it
 depends on the tools installed) is all hidden, its wheel shows everything
 rather than ZIP alone. Shortcuts and watched folders ignore the setting.
 
+The same section's **Tools wheel** choice hides tools for images, PDFs, videos
+and audio (`HiddenWheelTools`, JSON under `hiddenToolsWheelTools`). A wheel
+never loses its last tool, and watched folders still offer hidden ones.
+
+Under every wheel, a ring names Convert, Tools and Actions with their keys
+(`WheelRing`). Resting a drag on a section for 150 ms switches to that wheel in
+place; dropping on one keeps its wheel open to finish with a click. Wheels with
+nothing for the files are dimmed and don't open.
+
 #### 2.3.1 Output settings
 
 Settings → Output (§5) chooses how conversions encode; each batch takes a copy
@@ -239,8 +279,20 @@ AVIF at 0.9 with metadata (WebP 88, PDF pages 0.92), GIFs 720 px wide at 12 fps.
 | Largest size: Original / 4K / 1080p / 720p / 480p | Fitted inside 3840×2160, 1920×1080, 1280×720 or 854×480 either way round, never enlarged, even sides | The same as a `scale` filter |
 | Audio bitrate: Automatic / 96–320 kb/s | AAC at that rate for every sound track (mono at most 256 kb/s); M4A is written with AVAssetWriter instead of the preset | `-b:a` for MP3, AAC, Opus, Vorbis and WMA (mono Opus at most 256, mono Vorbis 192) |
 | Image quality, one per format (JPEG, HEIC, AVIF, WebP): Automatic / 100, 98, 95, 90, 85, 80, 75, 70, 60, 50, 40% | Each format at its own; PDF pages as JPEG follow JPEG's (Automatic keeps their 0.92). Stored as `{"qualities": {"jpeg": 0.9, …}}`; an older single `"quality"` is read as that value for every format | cwebp `-q`, ffmpeg `-quality` for WebP, from WebP's |
-| Keep metadata (on) | Off writes ImageIO formats without the source's properties | — |
+| Remove metadata: When converting (off) | On writes image outputs without the source's properties, then checks the file as Metadata does; anything left fails the conversion. Orientation is baked in; colour profile and transparency stay where the format has them. Stored inverted, as `keepsMetadata` (true) | WebP never has any |
 | GIF width 480 / 720 / 1080 / original up to 1920 px; 10 / 12 / 15 / 24 fps | `VideoGIF.plan` | `fps=…,scale='min(…,iw)':-2` |
+
+One video dropped on GIF (or run from the keyboard wheel) opens "Convert to
+GIF" first (`GIFTrimView`): Trim's preview, filmstrip and time fields, with the
+whole video selected, and the GIF's width, frame rate and "Use as default",
+filled in from Settings → Output. Return converts, even before the video has
+been read (then all of it); Reset selects everything again at 720 px and 12
+fps. Settings → Output → "Choose start and end first" (on by default) turns the
+window off; ⌥ opens it either way, in place of the options window below.
+Several videos never open it, and Shortcuts and watched folders convert
+straight away. Natively the part is read with the asset reader's time range;
+ffmpeg seeks to at most 30 s before the start and stops reading at the end, so
+the palette comes from the part alone.
 
 Stream copies (MP4/MOV remux, MKV copy-all) are skipped when video or audio
 settings ask for a re-encode.
@@ -249,7 +301,7 @@ Holding ⌥ as a format's wedge runs (drop, click or Return) opens a small windo
 first, for lossy outputs only: MP4, MOV, MKV, WebM, AVI, WMV (video and audio
 rows; the codec only for MP4/MOV/MKV), M4A, MP3, OGG, Opus, WMA (audio), JPEG,
 HEIC, AVIF (that format's quality and metadata; JPEG from PDF pages, quality only), WebP
-(quality) and GIF from video (width, frame rate). It's prefilled from Settings
+(quality) and GIF from several videos (width, frame rate). It's prefilled from Settings
 → Output; video shows an estimated size (summed over the files, "Estimating…"
 while they're read; with constant quality "Size varies with constant
 quality", or that it needs ffmpeg). Settings → Output and the ⌥ window
@@ -291,9 +343,9 @@ a cancelled or failed PDF save leaves no partial output. Copies are saved next t
 the originals with an OCR suffix. No extra tools or permissions are required.
 
 **Images:** Compress · Metadata · Edit · Annotate · Add BG · Crop · Resize ·
-Remove BG · Redact · Read QR · OCR (+ Combine for several files, + Loop for
-GIFs, always last so no other tool moves: page 2's last wedge for one GIF,
-page 3 for several)
+Split · Remove BG · Redact · Read QR · OCR · Clean Metadata, except for GIFs
+(+ Combine for several files, + Loop for GIFs, both last so no other tool moves:
+page 3)
 
 - **Crop:** dimmed outside area, 8 handles, aspect presets (Free, 1:1, 16:9,
   9:16, 4:3, 3:4), live W × H fields in px. Reset / Apply. **Crop to Subject**
@@ -323,10 +375,19 @@ page 3 for several)
   so Content Credentials, text chunks or an EXIF thumbnail can't survive;
   anything that can't be removed stops the copy with a message. Animations
   and multi-page TIFFs keep every frame, their timing and loop count.
+- **Clean Metadata** (one click): the same clean copy, "Name Clean", without
+  the editor; orientation and colour profile are always kept. Images with
+  nothing to remove are left alone and counted ("3 cleaned · 1 already
+  clean"). Not offered when every file is a GIF, which has no camera, date or
+  location.
 - **Resize:** by percent, longest side (presets 1080, 1920, 3840 px) or exact
   W × H with proportions locked or free; never enlarges unless "Allow
   enlarging" is on; Lanczos scaling; same format, metadata kept with the new
   dimensions; several images at once ("Name Resized.jpg").
+- **Split:** cuts each image into horizontal strips. Dropping on it makes two
+  ("Name Top", "Name Bottom"); resting on it opens a small wheel of 2, 4, 6 and
+  8 with Back in the last wedge ("Name 1 of 4", …). Leftover rows are spread
+  across the strips; same format, metadata kept with the new dimensions.
 - **Remove BG:** Vision foreground segmentation cuts out the subject(s);
   before/after preview on a checkerboard; saves a transparent PNG ("Name No
   Background.png"); explains when no clear subject is found.
@@ -545,6 +606,16 @@ Take the Tour… · Settings… · Check for Updates… · About OpenShelf · Qu
   shelf, or a new one, out of sight with the rest, and a docked shelf's tab
   stays away until Show Shelves. The wheel shortcut ignores hidden shelves'
   selections and uses Finder's.
+- **Shelf shortcuts:** two global shortcuts, both without keys until recorded
+  in Settings → Wheels. *Show or hide shelves* does what the menu item does,
+  or opens a new empty shelf at the pointer when none is open; the menu item
+  shows its keys. *Add files selected in Finder to a shelf* reads Finder's
+  selection as the wheel shortcut does, with the same messages (and Settings
+  on a second empty press), and adds the files to the most recently used
+  shelf, or to a new one at the pointer; it never uses a shelf's selection.
+  While one shortcut is being recorded all of them are paused; keys another
+  OpenShelf shortcut has are refused with a line saying which, and recording
+  goes on.
 
 Settings → General → Show in menu bar (default on) hides the icon; so does
 ⌘-dragging it out of the menu bar, which turns the setting off.
@@ -563,16 +634,18 @@ room for the seven labels), takes each tab's
 height (scrolling when the screen is shorter) and opens on the tab used last.
 
 - General: open at login; show in menu bar (default on, §4); take the tour,
-  or start it over (§6); Storage (§5.1).
+  or start it over (§6); Transparency (below); Storage (§5.1).
 - Wheels: trigger keys per wheel (any combination of ⌃ ⌥ ⇧ ⌘, at least one),
-  the shortcut for Finder's selection, and the formats on the Convert wheel
-  for each kind of file (all shown by default; §2.3).
+  the shortcuts (open a wheel for selected files, default ⌃⌥Space; add files
+  selected in Finder to a shelf and show or hide shelves, both off), a click
+  when moving to another wedge (default off; §2), and the formats on the Convert
+  wheel for each kind of file (all shown by default; §2.3).
 - Shelves: remove files from a shelf after dragging them out (default off);
   restore shelves when OpenShelf opens (default on); hide docked shelves to the
   screen edge (default on); add conversion and tool results back to the shelf
   (default on); watched folders (§3.1, none by default).
 - Output: video codec, quality (or a constant quality CRF, or a custom bitrate) and largest size; audio
-  bitrate; image quality per format (a Quality menu with a submenu each) and metadata; GIF width and frame rate (§2.3.1), all
+  bitrate; image quality per format (a Quality menu with a submenu each); removing image metadata when converting and when sharing; GIF width and frame rate, and whether one video opens the GIF window (§2.3.1), all
   Automatic by default, with Reset to Automatic. Each picker's tooltip (also
   in the ⌥ window) says what Automatic does (`OutputHelp`). Stored as one JSON value;
   anything unreadable falls back to Automatic, setting by setting.
@@ -586,6 +659,15 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
 - About: app icon, name and version; links to the website, the source on
   GitHub and the MIT license (`AboutPanel.website`, `AboutPanel.source`). The
   menu's About OpenShelf still opens the standard About panel.
+
+**Transparency** (General): Same as System (default) / Always On / Always Off.
+Covers everything drawn on a material: the wheel with its label and search bar,
+shelves and their edge tab, toasts and progress cards, editor windows and the
+tour's sidebar. Solid, SwiftUI draws those materials as plain colours for light
+or dark mode with no backdrop layer, so nothing behind is sampled or blurred.
+Same as System leaves this to macOS's Reduce transparency; the other two
+override it in the environment at each window's root
+(`followsTransparencySetting`). Changes apply at once, also to open windows.
 
 ### 5.1 Storage
 

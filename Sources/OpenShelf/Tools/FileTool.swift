@@ -5,6 +5,8 @@ enum FileTool: CaseIterable, Hashable {
     // Images. `WheelOrdering` sets their order on the wheel.
     case compress
     case metadata
+    /// Images: a copy without their metadata, in one step.
+    case cleanMetadata
     case edit
     case annotate
     case addBackground
@@ -49,6 +51,7 @@ enum FileTool: CaseIterable, Hashable {
         switch self {
         case .compress: "Compress"
         case .metadata: "Metadata"
+        case .cleanMetadata: "Clean Metadata"
         case .edit: "Edit"
         case .annotate: "Annotate"
         case .addBackground: "Add BG"
@@ -87,6 +90,7 @@ enum FileTool: CaseIterable, Hashable {
         switch self {
         case .compress, .compressPDF, .compressVideo: "arrow.down.right.and.arrow.up.left"
         case .metadata, .pdfMetadata, .mediaMetadata: "tag"
+        case .cleanMetadata: "tag.slash"
         case .edit: "slider.horizontal.3"
         case .annotate: "pencil.tip.crop.circle"
         case .addBackground: "photo.on.rectangle"
@@ -171,8 +175,10 @@ enum FileTool: CaseIterable, Hashable {
         let combine: [FileTool] = urls.count > 1 && kinds.isSubset(of: [.image, .pdf]) ? [.combinePDF] : []
 
         if kinds == [.image] {
-            let gifs: [FileTool] = GIFLoop.areGIFs(urls) ? [.gifLoop] : []
-            return [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr, .splitImage] + combine + gifs
+            // GIFs hold no camera, date or location, so they get Loop
+            // rather than Clean Metadata; Metadata still clears comments.
+            let last: FileTool = GIFLoop.areGIFs(urls) ? .gifLoop : .cleanMetadata
+            return [.compress, .metadata, .edit, .annotate, .addBackground, .crop, .resize, .removeBackground, .redact, .readQR, .ocr, .splitImage] + combine + [last]
         }
         if kinds == [.pdf] {
             return combine + [.organizePages, .splitPDF, .pdfImages, .compressPDF, .pdfMetadata, .ocr]

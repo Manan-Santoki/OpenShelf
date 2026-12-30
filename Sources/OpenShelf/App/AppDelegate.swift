@@ -6,7 +6,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let wheel = WheelController()
     private let dragMonitor = DragMonitor(preferences: .shared)
     private var hasShownMoreFormatsHint = false
-    private var emptyShortcutPresses = RepeatedEmptyPress()
+    private var emptyShortcutPresses: [ShortcutAction: RepeatedEmptyPress] = [:]
+    private let firstRunWindows = FirstRunWindows(
+        startUpdater: { Updater.shared.start() },
+        showTour: { TourWindowController.presentIfNeeded() }
+    )
+    private lazy var wheelService = WheelService { [weak self] urls in
+        self?.firstRunWindows.serviceRequested()
+        self?.openKeyboardWheel(for: urls, at: NSEvent.mouseLocation)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Keeps the app out of the Dock when launched without the bundle's LSUIElement (e.g. `swift run`).
@@ -41,10 +49,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.showWheel(kind, at: NSEvent.mouseLocation, for: urls)
             self?.dragMonitor.wheelDidSwitch(to: kind)
         }
-        GlobalHotKey.shared.onPress = { [weak self] in
-            self?.openWheelForSelection()
+        GlobalHotKeys.shared.onPress = { [weak self] action in
+            switch action {
+            case .openWheel: self?.openWheelForSelection()
+            case .addToShelf: self?.addFinderSelectionToShelf()
+            case .toggleShelves: self?.shelves.toggleHiddenOrOpenShelf()
+            }
         }
-        GlobalHotKey.shared.register(Preferences.shared.openWheelShortcut)
+        GlobalHotKeys.shared.register(Preferences.shared.shortcuts)
         dragMonitor.onTrigger = { [weak self] kind, location, urls in
             self?.showWheel(kind, at: location, for: urls)
         }
@@ -66,14 +78,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // background, so the first wheel knows whether to offer WebP.
         _ = ExternalTools.current
         dragMonitor.start()
-        Updater.shared.start()
         if Preferences.shared.restoresShelves {
             shelves.restoreSavedShelves()
         }
         PromisedFiles.shared.start(shelved: shelves.openShelves.flatMap { $0.items.map(\.url) })
+        ShareCleaning.sweep()
         WatchedFolders.shared.start()
         TourWindowController.tidyUpPracticeFiles()
-        TourWindowController.presentIfNeeded()
+        firstRunWindows.launched(
+            isOrdinaryLaunch: notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
+        )
+        // Last, once everything is ready: a request that opened OpenShelf can
+        // arrive as soon as this is set.
+        NSApp.servicesProvider = wheelService
+        // macOS otherwise lists a new or updated app's services at the next login.
+        NSUpdateDynamicServices()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -101,43 +120,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openWheelForFinderSelection()
             return
         }
-        emptyShortcutPresses.reset()
+        emptyShortcutPresses[.openWheel]?.reset()
         // Whichever selection `choose` picked names the shelf it came from.
         let sourceShelf = (keySelection == urls) ? shelves.keyShelf : shelves.recentShelf
+        openKeyboardWheel(for: urls, at: NSEvent.mouseLocation, sourceShelfID: sourceShelf?.id)
+    }
+
+    /// Opens a keyboard-driven wheel for the files selected in Finder.
+    func openWheelForFinderSelection() {
         let location = NSEvent.mouseLocation
-        if wheel.presentForKeyboard(urls: urls, at: location, sourceShelfID: sourceShelf?.id) {
+        guard let urls = finderSelection(for: .openWheel, near: location) else { return }
+        openKeyboardWheel(for: urls, at: location)
+    }
+
+    private func openKeyboardWheel(for urls: [URL], at location: NSPoint, sourceShelfID: Shelf.ID? = nil) {
+        if wheel.presentForKeyboard(urls: urls, at: location, sourceShelfID: sourceShelfID) {
             TourProgress.shared.record(.keyboardWheelOpened(urls))
         } else {
             ToastController.shared.show(Toast(systemImage: "nosign", title: "Nothing to do with these files"), near: location)
         }
     }
 
-    /// Opens a keyboard-driven wheel for the files selected in Finder.
-    func openWheelForFinderSelection() {
-        let location = NSEvent.mouseLocation
+    /// Adds the files selected in Finder to the most recently used shelf, or
+    /// to a new one at the pointer when none is open.
+    func addFinderSelectionToShelf() {
+        guard let urls = finderSelection(for: .addToShelf, near: NSEvent.mouseLocation) else { return }
+        perform(shelves.hasShelves ? .addToShelf : .newShelf, on: urls)
+    }
+
+    /// The files selected in Finder, or nil after saying why there are none.
+    /// - Parameter action: The shortcut that asked. Pressing it again while
+    ///   nothing is selected opens Settings.
+    private func finderSelection(for action: ShortcutAction, near location: NSPoint) -> [URL]? {
         let outcome = FinderSelection.resolve(frontmostBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier) {
             try FinderSelection.fetchFromFinder()
         }
         if outcome != .noSelection && outcome != .finderNotFrontmost {
-            emptyShortcutPresses.reset()
-        } else if emptyShortcutPresses.record(at: .now) {
+            emptyShortcutPresses[action]?.reset()
+        } else if emptyShortcutPresses[action, default: RepeatedEmptyPress()].record(at: .now) {
             SettingsWindowController.shared.show()
-            return
+            return nil
         }
-        if case .files(let urls) = outcome {
-            if wheel.presentForKeyboard(urls: urls, at: location) {
-                TourProgress.shared.record(.keyboardWheelOpened(urls))
-            } else {
-                ToastController.shared.show(Toast(systemImage: "nosign", title: "Nothing to do with these files"), near: location)
-            }
-            return
-        }
-        if let toast = FinderSelection.toast(for: outcome, shortcut: Preferences.shared.openWheelShortcut) {
+        if case .files(let urls) = outcome { return urls }
+        if let toast = FinderSelection.toast(for: outcome, shortcut: Preferences.shared.shortcut(for: action)) {
             ToastController.shared.show(toast, near: location, for: .seconds(outcome == .notPermitted ? 5 : 2))
         }
         if outcome == .notPermitted, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
             NSWorkspace.shared.open(url)
         }
+        return nil
     }
 
     private func showWheel(_ kind: WheelKind, at location: NSPoint, for urls: [URL]) {
@@ -210,7 +241,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Runs a wedge. With ⌥ held, a format with output settings opens them
-    /// for this conversion first (see `ConvertOptionsView`).
+    /// for this conversion first (see `ConvertOptionsView`). One video to
+    /// GIF opens its trimmer, which has them too (see `GIFTrimView`).
     /// - Parameter sourceShelfID: The shelf `urls` were dragged or selected
     ///   from, if any; a conversion or tool's results are added back to it.
     private func perform(_ command: WheelCommand, on urls: [URL], modifiers: NSEvent.ModifierFlags, sourceShelfID: Shelf.ID?) {
@@ -236,7 +268,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .action(let action):
             perform(action, on: urls)
         case .convert(let format):
-            if modifiers.contains(.option), ConvertOptionsView.present(urls, to: format, sourceShelfID: sourceShelfID) { return }
+            let option = modifiers.contains(.option)
+            if GIFTrimView.opens(for: urls, to: format, option: option, asksFirst: Preferences.shared.trimsVideoBeforeGIF) {
+                GIFTrimView.present(urls[0], sourceShelfID: sourceShelfID)
+                return
+            }
+            if option, ConvertOptionsView.present(urls, to: format, sourceShelfID: sourceShelfID) { return }
             ConversionRunner.shared.convert(urls, to: format, sourceShelfID: sourceShelfID)
         case .tool(let tool):
             ToolLauncher.open(tool, with: urls, sourceShelfID: sourceShelfID)

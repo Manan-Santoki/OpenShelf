@@ -83,6 +83,33 @@ struct WebsiteAssetRenderTests {
         try await Render.editor(MediaVolumeEditor(urls: urls, actions: .none), size: MediaVolumeEditor.windowSize, to: "editor-volume")
     }
 
+    /// The window one video opens on its way to GIF, for a clip made with
+    /// ffmpeg: as it opens, and with a part of it chosen.
+    @MainActor
+    @Test(.enabled(if: folder != nil && ExternalTools.current.ffmpeg != nil))
+    func gifTrimmer() async throws {
+        let ffmpeg = try #require(ExternalTools.current.ffmpeg)
+        let folder = try Render.temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let clip = folder.appendingPathComponent("Clip.mp4")
+        try await ProcessRunner.run(ffmpeg, [
+            "-v", "error", "-f", "lavfi", "-i", "gradients=size=1280x720:rate=30:duration=8:speed=0.06:c0=0x1b2a6b:c1=0xe8735a:c2=0xf4c95d:n=3",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", clip.path,
+        ])
+        let defaults = try #require(UserDefaults(suiteName: "openshelf-render-gif"))
+        defer { defaults.removePersistentDomain(forName: "openshelf-render-gif") }
+        for isTrimmed in [false, true] {
+            let model = GIFTrimModel(url: clip, preferences: Preferences(defaults: defaults))
+            await model.trim.load()
+            if isTrimmed {
+                model.trim.setEnd(5.5)
+                model.trim.setStart(2)
+            }
+            let editor = GIFTrimView(model: model, actions: .none) { _, _ in }
+            try await Render.editor(editor, size: GIFTrimView.windowSize, to: isTrimmed ? "editor-gif-trimmed" : "editor-gif", settle: 1.5)
+        }
+    }
+
     /// A short tone made with ffmpeg, tagged and with a cover, read back by
     /// the editor as it opens.
     @MainActor
@@ -142,6 +169,12 @@ struct WebsiteAssetRenderTests {
             try await Task.sleep(for: .milliseconds(100))
         }
         try await Render.settingsWindow(.general, pane: GeneralSettingsPane(storage: storage), to: "settings-storage")
+    }
+
+    @MainActor
+    @Test(.enabled(if: folder != nil))
+    func outputSettings() async throws {
+        try await Render.settingsWindow(.output, pane: OutputSettingsPane(), to: "settings-output")
     }
 
     @MainActor

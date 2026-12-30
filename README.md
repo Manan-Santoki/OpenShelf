@@ -32,9 +32,10 @@ the file on a wedge and it's done, saved right next to the original.
   PNG, HEIC, AVIF, WEBP, PDF, DOCX, Markdown, EPUB, PPTX, XLSX, CSV, MP3, OGG,
   MKV, WebM, GIF, ICNS, ASS, ZIP, TAR.GZ, 7Z, …), with the codec, quality, size and
   bitrate yours to choose
-- **⇧⌥ Tools wheel:** for images — Crop, Resize, Remove Background, Add
-  Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR, and Loop
-  for GIFs; for PDFs — Combine, Pages, Split, Images, Compress, Metadata, OCR;
+- **⇧⌥ Tools wheel:** for images — Crop, Resize, Split, Remove Background,
+  Add Background, Annotate, Redact, Edit, Compress, Metadata, Clean Metadata,
+  Read QR, OCR, and Loop for GIFs; for PDFs — Combine, Pages, Split, Images,
+  Compress, Metadata, OCR;
   for video and audio — Trim, Speed, Crop, Rotate, Split, Merge, Compress, Fit
   Size, Mute, Still Frame, Volume, Metadata, Mono, Tags
 - **⌃ Actions wheel:** Shelf · Add to Shelf · Share · Copy · Move · Copy Path · Terminal
@@ -137,6 +138,16 @@ to close. A focused shelf's selection takes priority; when Settings or an
 editor is in front, OpenShelf uses the most recently used shelf's selection.
 Otherwise it reads Finder's selection, asking for Automation permission the
 first time. Change or turn off the shortcut in Settings → Wheels.
+
+**From the right-click menu:** select files or folders in Finder, right-click
+and choose **Services → Open OpenShelf Wheel**. The same wheel opens at the
+pointer, and OpenShelf doesn't have to be running: macOS opens it first, and it
+stays in the menu bar until you quit it. This asks for no Automation
+permission. macOS decides where the item goes; with only a few services it
+sits in the right-click menu itself. If it isn't there, turn on **Open
+OpenShelf Wheel** in System Settings → Keyboard → **Keyboard Shortcuts…** →
+**Services**, under Files and Folders, where you can also give it a shortcut
+of its own. If you've just installed OpenShelf, open it once first.
 
 **Quick keyboard choices:** hold **⌘ Command** to show each wedge's number,
 then press that number to run it. **⌘0** turns More or Back. Numbering starts
@@ -304,17 +315,29 @@ open **Settings → Output**:
 - **Audio:** a fixed bitrate, 96–320 kb/s, for MP3, M4A, OGG, Opus and WMA and
   for the sound in converted videos. Automatic follows the original's quality.
 - **Images:** a quality for each of JPEG, HEIC, AVIF and WebP (say HEIC 98%,
-  JPEG 90%, WebP 75%), chosen from the Quality menu's submenus, and whether
-  the camera, date and location are kept. PDF pages saved as JPEG follow
-  JPEG's quality.
+  JPEG 90%, WebP 75%), chosen from the Quality menu's submenus. PDF pages
+  saved as JPEG follow JPEG's quality.
+- **Remove metadata:** leave the camera, date, location and captions out of
+  images, **When converting**, **When sharing**, or both (off by default). Your
+  original files are never changed. Sharing, AirDrop included, hands over a
+  temporary clean copy; if an image can't be cleaned, nothing is shared and
+  OpenShelf says so. Videos and other files are shared as they are.
 - **GIFs from videos:** the width (480, 720 or 1080 px, or the video's own up
-  to 1920) and the frame rate (10–24 fps).
+  to 1920) and the frame rate (10–24 fps), and whether to **choose start and
+  end first** (see below).
 
 [How OpenShelf saves files](docs/SAVING.md) covers where results go, taken
 names, what OCR keeps, PDF compression and the quality of each format.
 
 Automatic, the default for each, converts exactly as before. **Reset to
 Automatic** goes back to it.
+
+**Part of a video as a GIF:** drop one video on **GIF** and a small window
+opens with all of it selected. Drag the ends of the filmstrip (or type the
+times), pick the width and frame rate, and press Return; pressing Return
+straight away converts the whole video. To skip the window, turn off **Choose
+start and end first** in Settings → Output; **⌥** then opens it when you want
+it. Several videos at once, Shortcuts and watched folders convert without it.
 
 **Just this once:** hold **⌥ Option** as you drop on a format, or press
 **⌥Return** (or ⌥-click) in the keyboard wheel. A small window shows the
@@ -327,8 +350,8 @@ WAV, ZIP, …) convert right away.
 
 | Drag a… | Tools |
 |---|---|
-| Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
-| GIF | The image tools, then **Loop** |
+| Image | **Compress** · **Metadata** · **Clean Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Split** (into 2, 4, 6 or 8 strips) · **Remove BG** · **Redact** · **Read QR** · **OCR** |
+| GIF | The image tools, with **Loop** in place of Clean Metadata |
 | Several images or PDFs | **Combine** into one PDF |
 | PDF | **Pages** (reorder, rotate, delete) · **Split** · **Images** (chosen pages as PNG or JPEG, 72–600 dpi) · **Compress** · **Metadata** · **OCR** |
 | Video | **Trim** · **Speed** · **Crop** · **Rotate** · **Split** · **Compress** · **Fit Size**† · **Mute** · **Still Frame** · **Volume**† (louder, quieter, or evened out) · **Metadata**† (remove) |
@@ -371,6 +394,11 @@ limiter so loud parts don't distort, or **Even Out** their loudness to
 −16 LUFS, the level podcasts and streaming use. Saved as `Song Louder.mp3`,
 `Song Quieter.mp3` or `Song Normalized.mp3`; a video's picture is copied.
 
+**Clean Metadata** (images): a copy without the camera, date, location and
+captions, like `Photo Clean.jpg`, in one step. The way up, colours and
+transparency stay, and images with nothing to remove are left alone.
+**Metadata** shows what's in there first.
+
 **Metadata** (video): a copy without its title, dates, location, chapters,
 cover or encoder tag, like `Clip Clean.mp4`; picture and sound are copied,
 not re-encoded.
@@ -394,8 +422,8 @@ and why.
 Most tools open a small editor. Make your changes and press the button at the
 bottom right (or Return); a copy is saved next to the original with a suffix,
 like `Photo Cropped.jpg`, so you can drag the result straight back into another
-wheel. **Read QR**, **Combine**, **Mute**, **Mono** and video **Metadata** run
-immediately without an editor.
+wheel. **Read QR**, **Combine**, **Clean Metadata**, **Mute**, **Mono** and
+video **Metadata** run immediately without an editor.
 
 Every editor works on several files at once. Drop five photos on **Crop**, set
 the crop once, and **Same for all** applies it to every one (the top half stays
@@ -447,6 +475,10 @@ any time, and drag them out to any app or folder when you need them.
   the menu also brings them back. Files from watched folders and conversion
   results join hidden shelves out of sight. Shelves are saved as usual while
   hidden, and all show again after a relaunch.
+- Two more shortcuts, off until you record keys for them in Settings →
+  Wheels: **Show or hide shelves** does the same as the menu item, and opens a
+  new empty shelf at the pointer when none is open; **Add files selected in
+  Finder to a shelf** puts them on the shelf you used last, or on a new one.
 
 #### Watched folders
 
@@ -513,13 +545,19 @@ tab you used last:
 - **General:** open OpenShelf at login, show or hide the menu bar icon, and
   take the tour again or start it over (also in the menu as **Take the
   Tour…**). With the icon hidden, open OpenShelf again from Finder or
-  Spotlight to get back to Settings. **Storage** lists what OpenShelf keeps
+  Spotlight to get back to Settings. **Transparency** makes wheels, shelves and
+  messages solid (Always Off), which some Macs draw faster, or see-through
+  (Always On); Same as System follows macOS's Reduce transparency.
+  **Storage** lists what OpenShelf keeps
   on your Mac and how much room it takes (see [Removing OpenShelf](#removing-openshelf))
-- **Wheels:** the keys that open each wheel while dragging, the shortcut
-  for Finder or shelf selections, and which formats the Convert wheel shows
-  for each kind of file (untick AVIF for images, say). ZIP always stays, a
-  wheel always keeps at least one conversion, and Shortcuts and watched
-  folders still convert to hidden formats
+- **Wheels:** the keys that open each wheel while dragging, the shortcuts
+  that open a wheel for Finder or shelf selections, add Finder's selection to
+  a shelf, and show or hide shelves, a soft click each time you move to another
+  wedge (off unless you turn it on; it follows the alert volume and macOS's
+  "Play user interface sound effects"), and which formats and tools the Convert
+  and Tools wheels show for each kind of file (untick AVIF for images, say). ZIP
+  always stays, a wheel always keeps at least one choice, and Shortcuts and
+  watched folders still offer everything hidden
 - **Shelves:** remove files from a shelf after dragging them out, restore
   shelves at launch, hide docked shelves at the screen edge, add conversion
   results back to the shelf, and [watched folders](#watched-folders)

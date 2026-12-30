@@ -31,7 +31,29 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photos you drag out of Photos are handed to OpenShelf by Photos itself. If macOS asks anyway, OpenShelf only reads the photos you drag and never changes your library.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>OpenShelf asks Finder which files are selected, so the keyboard shortcut can open a wheel for them, and asks Pages, Numbers or Keynote to save a copy of a file when you convert to their format. It never changes your files.</string>
+	<string>OpenShelf asks Finder which files are selected, so a keyboard shortcut can open a wheel for them or add them to a shelf, and asks Pages, Numbers or Keynote to save a copy of a file when you convert to their format. It never changes your files.</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Open OpenShelf Wheel</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openWheel</string>
+			<key>NSPortName</key>
+			<string>OpenShelf</string>
+			<!-- Empty, but needed: without it macOS keeps the item off until
+			     it's turned on in System Settings. -->
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License</string>
 	<key>SUFeedURL</key>

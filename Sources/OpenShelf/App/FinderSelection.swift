@@ -15,7 +15,8 @@ struct FinderSelectionError: Error, Equatable {
     let message: String
 }
 
-/// Reads the files selected in Finder, for opening a wheel without a drag.
+/// Reads the files selected in Finder, for opening a wheel or filling a shelf
+/// without a drag.
 enum FinderSelection {
     static let finderBundleID = "com.apple.finder"
     /// errAEEventNotPermitted: Automation access to Finder was denied.
@@ -105,18 +106,17 @@ enum WheelSelectionSource: Equatable {
     }
 }
 
-/// Pressing the wheel shortcut again while "Select files in Finder first" is
-/// still showing opens Settings: a way in when the menu bar icon is out of
-/// sight, behind the notch or in the menu bar's overflow.
+/// Pressing a shortcut for Finder's selection again while "Select files in
+/// Finder first" is still showing opens Settings: a way in when the menu bar
+/// icon is out of sight, behind the notch or in the menu bar's overflow.
 struct RepeatedEmptyPress {
     /// About as long as the toast stays up.
     static let window: Duration = .seconds(2)
 
     private var lastPress: ContinuousClock.Instant?
 
-    /// Records a press that found nothing to open a wheel for. Returns true
-    /// when it follows another such press within `window`; the press after
-    /// that starts over.
+    /// Records a press that found no files. Returns true when it follows
+    /// another such press within `window`; the press after that starts over.
     mutating func record(at now: ContinuousClock.Instant) -> Bool {
         if let lastPress, now - lastPress <= Self.window {
             self.lastPress = nil
@@ -126,7 +126,7 @@ struct RepeatedEmptyPress {
         return false
     }
 
-    /// Forgets the last press, e.g. once a wheel opened.
+    /// Forgets the last press, e.g. once there were files.
     mutating func reset() {
         lastPress = nil
     }

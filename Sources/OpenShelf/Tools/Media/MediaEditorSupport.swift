@@ -50,6 +50,9 @@ enum MediaTime {
 struct TimeField: View {
     let label: String
     @Binding var seconds: Double
+    /// Also set the time as it's typed, so a button that acts on it needn't
+    /// wait for the field to be left (clicking one doesn't leave it).
+    var updatesWhileTyping = false
     @State private var text = ""
     @FocusState private var isFocused: Bool
 
@@ -62,6 +65,11 @@ struct TimeField: View {
             .focused($isFocused)
             .onSubmit(commit)
             .onAppear { text = MediaTime.format(seconds) }
+            .onChange(of: text) { _, typed in
+                if updatesWhileTyping, isFocused, typed != MediaTime.format(seconds), let parsed = MediaTime.parse(typed) {
+                    seconds = parsed
+                }
+            }
             .onChange(of: seconds) { _, newValue in
                 if !isFocused { text = MediaTime.format(newValue) }
             }
