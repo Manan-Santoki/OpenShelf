@@ -34,10 +34,13 @@ this spec; it does not contain or derive from any other app's code or assets.
   `From Other Apps` beside it; at launch, folders there older than a day that
   no shelf holds are deleted. Everything else received is deleted once the
   batch, editor or tool given those files lets go of them, and at launch.
-- Results are never written inside another app's private storage (as above)
-  or the folders files are received into: they go to the Desktop instead
-  (Downloads if the Desktop can't be written to), and the toast says so
-  ("Saved", "to Desktop").
+- Results are never written inside another app's private storage (as above),
+  the folders files are received into, or the system's `TemporaryItems`
+  folders: they go to the Desktop instead (Downloads if the Desktop can't be
+  written to), and the toast says so ("Saved", "to Desktop"). Results for a
+  screenshot or recording dragged from its floating thumbnail (in
+  `TemporaryItems/NSIRD_screencaptureui_*`) go to the screenshot location
+  (§3.1) first.
 - While a file drag is in progress, pressing a configured modifier combination
   opens the matching wheel at the pointer. A *tap* is enough: the wheel stays
   open until the drag ends (drop anywhere, or Esc).
