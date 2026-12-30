@@ -32,15 +32,15 @@ struct WheelOrderingTests {
 
     @Test func imageToolsLeadWithTheEverydayOnes() {
         #expect(tools(urls("a.jpg")) == [
-            .compress, .crop, .resize, .annotate, .removeBackground, .edit,
+            .compress, .crop, .resize, .splitImage, .annotate, .removeBackground, .edit,
             .metadata, .redact, .addBackground, .readQR, .ocr,
         ])
     }
 
     @Test func severalImagesAddCombineAtTheEnd() {
         let tools = tools(urls("a.jpg", "b.png"))
-        #expect(tools.count == 12)
-        #expect(firstPage(tools) == [.compress, .crop, .resize, .annotate, .removeBackground, .edit])
+        #expect(tools.count == 13)
+        #expect(firstPage(tools) == [.compress, .crop, .resize, .splitImage, .annotate, .removeBackground])
         #expect(tools.last == .combinePDF)
     }
 

@@ -48,11 +48,35 @@ final class WheelModel {
 
     var highlighted: WheelSlot? { highlightedSlot.flatMap { slots[safe: $0] } }
 
+    /// The wheel and page a wedge's own wheel (Split's 2, 4, 6, 8) was opened from.
+    private var parent: (items: [WheelItem], page: Int)?
+    var isInSubwheel: Bool { parent != nil }
+
     /// Shows `items` from their first page.
     func show(_ items: [WheelItem]) {
+        parent = nil
         if items != self.items { itemsID += 1 }
         self.items = items
         showPage(0)
+    }
+
+    /// Swaps the wheel for `item`'s own options, with Back in the last wedge.
+    func openSubwheel(of item: WheelItem) {
+        guard !item.subItems.isEmpty, parent == nil else { return }
+        parent = (items, page)
+        itemsID += 1
+        items = item.subItems
+        page = 0
+        slots = item.subItems.map(WheelSlot.item) + [.up]
+    }
+
+    /// Returns to the wheel and page the options were opened from.
+    func closeSubwheel() {
+        guard let parent else { return }
+        self.parent = nil
+        itemsID += 1
+        items = parent.items
+        showPage(parent.page)
     }
 
     func showPage(_ page: Int) {
@@ -244,7 +268,7 @@ final class WheelController {
     /// Turns to the page that the More or Back wedge at `slot` leads to. The
     /// highlight stays on that wedge, which now shows Back or More.
     private func turnPage(from slot: Int) {
-        guard let page = model.slots[safe: slot]?.targetPage else { return }
+        guard let target = model.slots[safe: slot], target.isDwellTarget else { return }
         // More and Back share a wedge, so a pointer resting there is now on the
         // other one; it has to leave and come back to turn again.
         let isPointerOnSlot = hasHoverReading && lastHoverWedge == slot
@@ -252,7 +276,20 @@ final class WheelController {
         dwellTask?.cancel()
         dwellTask = nil
         if model.dwellingSlot != nil { model.dwellingSlot = nil }
-        model.showPage(page)
+        let wedgeCount = model.slots.count
+        switch target {
+        case .up:
+            model.closeSubwheel()
+        case .item(let item):
+            model.openSubwheel(of: item)
+        default:
+            if let page = target.targetPage { model.showPage(page) }
+        }
+        if model.slots.count != wedgeCount {
+            // The wedges moved: highlight afresh from the next pointer reading.
+            hasHoverReading = false
+            model.highlightedSlot = nil
+        }
         updateDropTargets()
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
     }
@@ -260,7 +297,7 @@ final class WheelController {
     /// Follows the pointer for the dwell on More and Back: resting there fills
     /// the wedge's ring, and the page turns once it's full.
     private func updateDwell(pointerSlot slot: Int?) {
-        let isOnPageTurn = slot.flatMap { model.slots[safe: $0]?.targetPage } != nil
+        let isOnPageTurn = slot.flatMap { model.slots[safe: $0]?.isDwellTarget } ?? false
         let wasPending = pageTurnDwell.isPending
         if pageTurnDwell.update(isOnPageTurn: isOnPageTurn, at: ContinuousClock.now), let slot {
             turnPage(from: slot)
@@ -693,7 +730,7 @@ final class WheelController {
                 noteUsed(item)
                 dismiss(after: .zero)
                 onDrop?(item, urls, NSEvent.modifierFlags, Shelf.activeDragSource?.id)
-            case .more, .back:
+            case .more, .back, .up:
                 // Nothing runs; the wheel stays open on the other page.
                 turnPage(from: wedge)
                 setHighlight(wedge)

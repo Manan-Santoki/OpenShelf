@@ -48,8 +48,8 @@ struct GIFLoopTests {
     /// Loop never moves another tool: it takes the last wedge.
     @Test func loopComesLastOnTheWheel() {
         let one = WheelOrdering.tools(FileTool.available(for: gifURLs("a.gif")))
-        #expect(one.count == 12 && one.last == .gifLoop)
-        #expect(WheelPaging.pageCount(forItemCount: one.count) == 2)
+        #expect(one.count == 13 && one.last == .gifLoop)
+        #expect(WheelPaging.pageCount(forItemCount: one.count) == 3)
         let photo = WheelOrdering.tools(FileTool.available(for: gifURLs("a.jpg")))
         #expect(Array(one.dropLast()) == photo)
 

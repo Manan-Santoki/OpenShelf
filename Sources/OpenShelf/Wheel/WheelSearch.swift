@@ -97,7 +97,7 @@ enum WheelSearch {
             [format.fileExtension, format == .jpg ? "jpeg" : nil, format == .md ? "markdown" : nil, format == .icns || format == .ico ? "icon" : nil].compactMap { $0 }
         // Share opens the menu that holds these, so typing one finds it.
         case .action(.share): ["AirDrop", "Messages", "Mail"]
-        case .action, .tool: []
+        case .action, .tool, .splitImage: []
         }
     }
 }

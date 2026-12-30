@@ -7,6 +7,8 @@ enum WheelSlot: Hashable {
     case back(toPage: Int, of: Int)
     /// A gap on a last page with fewer items, so Back stays where More was.
     case empty
+    /// Leaves a wedge's own wheel (Split's 2, 4, 6, 8) for the wheel it came from.
+    case up
 
     var item: WheelItem? {
         if case .item(let item) = self { return item }
@@ -17,7 +19,17 @@ enum WheelSlot: Hashable {
     var targetPage: Int? {
         switch self {
         case .more(let page, _), .back(let page, _): page
-        case .item, .empty: nil
+        case .item, .empty, .up: nil
+        }
+    }
+
+    /// Whether resting on this wedge changes what the wheel shows: More,
+    /// Back, Up, or an item with a wheel of its own.
+    var isDwellTarget: Bool {
+        switch self {
+        case .more, .back, .up: true
+        case .item(let item): !item.subItems.isEmpty
+        case .empty: false
         }
     }
 
@@ -27,7 +39,7 @@ enum WheelSlot: Hashable {
         switch self {
         case .item(let item): item.systemImage
         case .more: "ellipsis"
-        case .back: "arrow.uturn.backward"
+        case .back, .up: "arrow.uturn.backward"
         case .empty: nil
         }
     }
@@ -39,6 +51,7 @@ enum WheelSlot: Hashable {
         case .item(let item): item.title
         case .more(let page, let count): "More · \(page + 1) of \(count)"
         case .back(let page, let count): "Back · \(page + 1) of \(count)"
+        case .up: "Back"
         case .empty: nil
         }
     }
@@ -48,6 +61,7 @@ enum WheelSlot: Hashable {
         case .item(let item): item.title
         case .more(let page, let count): "More options, page \(page + 1) of \(count)"
         case .back(let page, let count): "Back to page \(page + 1) of \(count)"
+        case .up: "Back to all options"
         case .empty: ""
         }
     }

@@ -78,7 +78,7 @@ enum WheelBadges {
             case .item:
                 keys[index] = "\(number)"
                 number += 1
-            case .more, .back:
+            case .more, .back, .up:
                 keys[index] = "0"
             case .empty:
                 continue
