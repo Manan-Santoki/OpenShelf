@@ -37,9 +37,11 @@ final class ConversionRunner {
     ///   - settings: How to encode; nil for Settings → Output's, read now so
     ///     a change mid-batch doesn't mix two kinds of output.
     ///   - clip: The part of a video to make a GIF of (see `MediaConversion`).
+    ///   - skipped: Selected files left out of `urls`, for the confirmation.
     ///   - sourceShelfID: The shelf `urls` were dragged or selected from, if any.
-    func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, clip: ClosedRange<Double>? = nil, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
+    func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, clip: ClosedRange<Double>? = nil, skipped: Int = 0, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
         let tools = ExternalTools.current
+        if offersActions { RepeatConversion.shared.last = .init(format: format, settings: settings) }
         let settings = settings ?? Preferences.shared.output
         let isArchive = ConversionCatalog.archiveFormats.contains(format)
         let title = if isArchive {
@@ -51,7 +53,7 @@ final class ConversionRunner {
         }
         // Several files go into one archive; everything else converts per file.
         let jobs: [[URL]] = isArchive ? [urls] : urls.map { [$0] }
-        run(title: title, jobs: jobs, savedSubtitle: format == .extract ? nil : "as \(format.title)", near: location, sourceShelfID: sourceShelfID) { sources, progress in
+        run(title: title, jobs: jobs, savedSubtitle: format == .extract ? nil : "as \(format.title)", outcome: SaveOutcome(saved: [], unchanged: skipped, unchangedLabel: "skipped"), near: location, sourceShelfID: sourceShelfID) { sources, progress in
             if isArchive { return [try await ArchiveConversion.pack(sources, as: format)] }
             return try await Converter.convert(sources[0], to: format, tools: tools, settings: settings, clip: clip, progress: progress)
         }
@@ -159,7 +161,7 @@ final class ConversionRunner {
             let folderName = SaveLocation.redirectedFolderName(sources: jobs.flatMap { $0 }, saved: saved)
             var outcome = outcome
             outcome.saved = saved
-            outcome.unchanged = unchanged
+            outcome.unchanged += unchanged
             outcome.detail = savedSubtitle
             outcome.folderName = folderName
             outcome.formatNote = note

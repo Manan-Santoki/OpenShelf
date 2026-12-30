@@ -32,6 +32,9 @@ struct OpenShelfApp: App {
             Divider()
             Button("Open Wheel for Selection") { appDelegate.openWheelForSelection() }
                 .globalShortcut(.openWheel)
+            Button(RepeatConversion.shared.menuTitle) { appDelegate.repeatLastConversion() }
+                .globalShortcut(.repeatConversion)
+                .disabled(RepeatConversion.shared.last == nil)
             Button("Take the Tour…") { TourWindowController.present() }
             Button("Settings…") { SettingsWindowController.shared.show() }
                 .keyboardShortcut(",")
