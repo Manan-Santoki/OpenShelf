@@ -8,6 +8,18 @@ Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 
 ## [Unreleased]
 
+### New
+
+- **Hide tools you never use.** Settings → Wheels can now shorten the Tools
+  wheel as well as the Convert wheel: untick a tool for images, PDFs, videos or
+  audio and the rest move up. Thanks to cosmoplastic.
+- **Split images into strips.** Drop a picture on **Split** on the Tools wheel to
+  cut it into a top and a bottom half, or rest on it to choose 4, 6 or 8 strips.
+  Thanks to cosmoplastic.
+- **Switch wheels from a ring.** Every wheel now has a ring under it naming
+  Convert, Tools and Actions. Rest a drag on one and that wheel opens in place,
+  so any one of the keys reaches all three. Thanks to cosmoplastic.
+
 ### Fixed and improved
 
 - **Converted screenshots no longer end up in a hidden folder.** Converting a

@@ -32,9 +32,9 @@ the file on a wedge and it's done, saved right next to the original.
   PNG, HEIC, AVIF, WEBP, PDF, DOCX, Markdown, EPUB, PPTX, XLSX, CSV, MP3, OGG,
   MKV, WebM, GIF, ICNS, ASS, ZIP, TAR.GZ, 7Z, …), with the codec, quality, size and
   bitrate yours to choose
-- **⇧⌥ Tools wheel:** for images — Crop, Resize, Remove Background, Add
-  Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR, and Loop
-  for GIFs; for PDFs — Combine, Pages, Split, Images, Compress, Metadata, OCR;
+- **⇧⌥ Tools wheel:** for images — Crop, Resize, Split, Remove Background,
+  Add Background, Annotate, Redact, Edit, Compress, Metadata, Read QR, OCR, and
+  Loop for GIFs; for PDFs — Combine, Pages, Split, Images, Compress, Metadata, OCR;
   for video and audio — Trim, Speed, Crop, Rotate, Split, Merge, Compress, Fit
   Size, Mute, Still Frame, Volume, Metadata, Mono, Tags
 - **⌃ Actions wheel:** Shelf · Add to Shelf · Share · Copy · Move · Copy Path · Terminal
@@ -327,7 +327,7 @@ WAV, ZIP, …) convert right away.
 
 | Drag a… | Tools |
 |---|---|
-| Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Remove BG** · **Redact** · **Read QR** · **OCR** |
+| Image | **Compress** · **Metadata** · **Edit** · **Annotate** · **Add BG** · **Crop** (with Crop to Subject) · **Resize** · **Split** (into 2, 4, 6 or 8 strips) · **Remove BG** · **Redact** · **Read QR** · **OCR** |
 | GIF | The image tools, then **Loop** |
 | Several images or PDFs | **Combine** into one PDF |
 | PDF | **Pages** (reorder, rotate, delete) · **Split** · **Images** (chosen pages as PNG or JPEG, 72–600 dpi) · **Compress** · **Metadata** · **OCR** |

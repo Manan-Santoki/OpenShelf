@@ -223,6 +223,15 @@ choice for a kind can't be unticked; and if what a file would be offered (it
 depends on the tools installed) is all hidden, its wheel shows everything
 rather than ZIP alone. Shortcuts and watched folders ignore the setting.
 
+The same section's **Tools wheel** choice hides tools for images, PDFs, videos
+and audio (`HiddenWheelTools`, JSON under `hiddenToolsWheelTools`). A wheel
+never loses its last tool, and watched folders still offer hidden ones.
+
+Under every wheel, a ring names Convert, Tools and Actions with their keys
+(`WheelRing`). Resting a drag on a section for 150 ms switches to that wheel in
+place; dropping on one keeps its wheel open to finish with a click. Wheels with
+nothing for the files are dimmed and don't open.
+
 #### 2.3.1 Output settings
 
 Settings → Output (§5) chooses how conversions encode; each batch takes a copy
@@ -291,9 +300,8 @@ a cancelled or failed PDF save leaves no partial output. Copies are saved next t
 the originals with an OCR suffix. No extra tools or permissions are required.
 
 **Images:** Compress · Metadata · Edit · Annotate · Add BG · Crop · Resize ·
-Remove BG · Redact · Read QR · OCR (+ Combine for several files, + Loop for
-GIFs, always last so no other tool moves: page 2's last wedge for one GIF,
-page 3 for several)
+Split · Remove BG · Redact · Read QR · OCR (+ Combine for several files, + Loop for
+GIFs, always last so no other tool moves: page 3)
 
 - **Crop:** dimmed outside area, 8 handles, aspect presets (Free, 1:1, 16:9,
   9:16, 4:3, 3:4), live W × H fields in px. Reset / Apply. **Crop to Subject**
@@ -327,6 +335,10 @@ page 3 for several)
   W × H with proportions locked or free; never enlarges unless "Allow
   enlarging" is on; Lanczos scaling; same format, metadata kept with the new
   dimensions; several images at once ("Name Resized.jpg").
+- **Split:** cuts each image into horizontal strips. Dropping on it makes two
+  ("Name Top", "Name Bottom"); resting on it opens a small wheel of 2, 4, 6 and
+  8 with Back in the last wedge ("Name 1 of 4", …). Leftover rows are spread
+  across the strips; same format, metadata kept with the new dimensions.
 - **Remove BG:** Vision foreground segmentation cuts out the subject(s);
   before/after preview on a checkerboard; saves a transparent PNG ("Name No
   Background.png"); explains when no clear subject is found.
