@@ -6,7 +6,12 @@ tags `v<version>` and publishes a GitHub release with that section as notes.
 
 Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 
-## [Unreleased]
+## [1.12.0] - 2026-12-30
+
+Reach every wheel from a ring, hide the tools you never use, split images,
+trim a video before making a GIF, and remove metadata as you convert or share;
+plus shortcuts for shelves, OpenShelf in Finder's right-click menu, and a fix
+for converted screenshots that went missing.
 
 ### New
 
