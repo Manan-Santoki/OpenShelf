@@ -224,14 +224,7 @@ final class VideoCompressModel {
                 self?.notice = error.localizedDescription
                 actions.failed(error)
             } else {
-                actions.saved(saved)
-                if skipped > 0 {
-                    ToastController.shared.show(Toast(
-                        systemImage: "checkmark",
-                        title: "Saved \(saved.count) of \(outcomes.count)",
-                        subtitle: "\(skipped) already as small as \(skipped == 1 ? "it gets" : "they get") — not saved"
-                    ))
-                }
+                actions.finished(SaveOutcome(saved: saved, unchanged: skipped, savedLabel: "compressed", unchangedLabel: "can’t get smaller"))
             }
         }
     }

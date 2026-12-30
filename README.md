@@ -180,6 +180,10 @@ results are saved to the Desktop. A screenshot or recording dragged from its
 floating thumbnail is saved where macOS keeps your screenshots.
 A small card next to the pointer shows progress; click its **×** to cancel.
 
+The "Saved" message has two buttons: **Reveal** shows the new files in Finder,
+and **Undo** moves them to the Trash. Undo never touches your originals, or a
+result you've changed since.
+
 <p align="center"><img src="docs/images/progress.png" alt="Progress card next to the pointer" width="300"></p>
 
 | Drag a… | Convert to |
