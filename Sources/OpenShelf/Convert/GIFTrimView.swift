@@ -35,12 +35,13 @@ struct GIFTrimView: View {
     ///     plain drop.
     ///   - sourceShelfID: The shelf `url` was dragged or selected from, if
     ///     any; carried through to the conversion.
+    ///   - folder: Where to save, if not next to `url`; likewise.
     @MainActor
-    static func present(_ url: URL, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
+    static func present(_ url: URL, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil, into folder: Task<DropPlace.Folder, Never>? = nil) {
         let model = GIFTrimModel(url: url)
         EditorWindowController.present(size: windowSize, near: location, sources: [url]) { actions in
             GIFTrimView(model: model, actions: actions) { settings, clip in
-                ConversionRunner.shared.convert([url], to: .gif, settings: settings, clip: clip, near: location, sourceShelfID: sourceShelfID)
+                ConversionRunner.shared.convert([url], to: .gif, settings: settings, clip: clip, into: folder, near: location, sourceShelfID: sourceShelfID)
             }
         }
     }
