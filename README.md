@@ -185,6 +185,9 @@ and nothing is ever overwritten (`Photo.jpg` → `Photo.png`, `Photo 2.png`, …
 Files dragged from Photos, Mail or Safari have no folder of their own, so their
 results are saved to the Desktop. A screenshot or recording dragged from its
 floating thumbnail is saved where macOS keeps your screenshots.
+To choose the folder as you drag, turn on Settings → Output → **Save in the
+folder you drag over**: open the wheel over another Finder window or the desktop
+and the result is saved there.
 A small card next to the pointer shows progress; click its **×** to cancel.
 
 The "Saved" message has two buttons: **Reveal** shows the new files in Finder,
@@ -582,8 +585,8 @@ tab you used last:
 - **Shelves:** remove files from a shelf after dragging them out, restore
   shelves at launch, hide docked shelves at the screen edge, add conversion
   results back to the shelf, and [watched folders](#watched-folders)
-- **Output:** whether converted files are copied to the clipboard too, and how
-  conversions encode video, audio, images and GIFs (see
+- **Output:** whether converted files are saved in the folder you drag over and
+  copied to the clipboard, and how conversions encode video, audio, images and GIFs (see
   [Output settings](#output-settings))
 - **Extra Formats:** install or remove ffmpeg, LibreOffice and Pandoc, and
   see which [optional command-line tools](#optional-command-line-tools) are found

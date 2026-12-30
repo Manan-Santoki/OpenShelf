@@ -201,6 +201,16 @@ do this, archives included, not tools, watched folders or Shortcuts, and only
 when the whole batch went through: after a failure or Cancel the clipboard keeps
 what it had. Undo empties the clipboard if the files are still what's on it.
 
+With Settings → Output → *Save in the folder you drag over* (default off), the
+Convert wheel saves in the folder of the Finder window, or the desktop, under
+the pointer when the trigger was pressed. The window the drag started in doesn't
+count (its files may be further down a list or column view), nor does anything
+but a Finder window. The window is noted at the trigger from the window list,
+which needs no permission; its folder is asked for by Apple Event after the drop,
+since Finder doesn't answer during its own drag. Where there's no folder, or it
+can't be saved in, results go next to the originals; the toast says so when the
+folder is read-only or Automation access was refused (`DropPlace`).
+
 Such a toast stays 5 s, and while the pointer is on it (30 s at most). Its
 buttons don't activate OpenShelf. It has none for a watched folder's own
 conversions, or while the mouse button is down, so it can't get in the way of a
@@ -685,7 +695,7 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
   restore shelves when OpenShelf opens (default on); hide docked shelves to the
   screen edge (default on); add conversion and tool results back to the shelf
   (default on); watched folders (§3.1, none by default).
-- Output: copy converted files to the clipboard (default off; §2.3); video codec, quality (or a constant quality CRF, or a custom bitrate) and largest size; audio
+- Output: save in the folder dragged over, and copy converted files to the clipboard (both default off; §2.3); video codec, quality (or a constant quality CRF, or a custom bitrate) and largest size; audio
   bitrate; image quality per format (a Quality menu with a submenu each); removing image metadata when converting and when sharing; GIF width and frame rate, and whether one video opens the GIF window (§2.3.1), all
   Automatic by default, with Reset to Automatic. Each picker's tooltip (also
   in the ⌥ window) says what Automatic does (`OutputHelp`). Stored as one JSON value;

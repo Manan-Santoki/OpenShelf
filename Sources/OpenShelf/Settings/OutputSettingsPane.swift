@@ -13,15 +13,13 @@ struct OutputSettingsPane: View {
             } header: {
                 Text("Video")
             } footer: {
-                footnote("Automatic converts as OpenShelf always has. The codec is for MP4, MOV and MKV; HDR videos stay HEVC. Constant quality needs ffmpeg, and is for the same three.")
+                footnote("Codec and constant quality are for MP4, MOV and MKV. HDR stays HEVC.")
             }
 
             Section {
                 AudioBitRatePicker(kbps: $preferences.output.audio.kbps)
             } header: {
                 Text("Audio")
-            } footer: {
-                footnote("Applies to MP3, M4A, OGG, Opus and WMA, and the sound in videos.")
             }
 
             Section {
@@ -45,6 +43,8 @@ struct OutputSettingsPane: View {
             }
 
             Section {
+                Toggle("Save in the folder you drag over", isOn: $preferences.savesInFolderUnderDrag)
+                    .help(OutputHelp.savesInFolderUnderDrag)
                 Toggle("Copy converted files to the clipboard", isOn: $preferences.copiesConversions)
                     .help(OutputHelp.copiesConversions)
             } footer: {
@@ -295,7 +295,7 @@ enum OutputHelp {
     static let audioBitRate: String = {
         let ceilings = AudioBitRate.Codec.allCases.map(\.kbpsRange.ceiling)
         let range = "\(ceilings.min() ?? 0)–\(ceilings.max() ?? 0) kb/s"
-        return "Automatic matches the original’s bitrate, up to \(range) depending on the format (half that for mono), and copies sound that needs no change. When macOS exports the whole file (M4A, or MP4 and MOV with Automatic video), it picks the rate."
+        return "For MP3, M4A, OGG, Opus and WMA, and the sound in videos. Automatic matches the original’s bitrate, up to \(range) depending on the format (half that for mono), and copies sound that needs no change. When macOS exports the whole file (M4A, or MP4 and MOV with Automatic video), it picks the rate."
     }()
 
     /// Settings → Output's Quality menu, for every format at once.
@@ -325,6 +325,7 @@ enum OutputHelp {
     static let removesMetadataWhenSharing = "Share and AirDrop get temporary copies of images without the camera, date, location and captions. If one can’t be cleaned, nothing is shared. Videos and other files are shared as they are."
 
     /// `GIFTrimView.opens`.
+    static let savesInFolderUnderDrag = "Drag a file over another Finder window or the desktop, then open the Convert wheel: the result is saved there. Anywhere else, it’s saved next to the original. macOS asks once whether OpenShelf may control Finder."
     static let copiesConversions = "Converted files are saved as usual and also copied, ready to paste into a chat, a message or a folder. Tools, watched folders and Shortcuts leave the clipboard alone."
     static let trimsVideoBeforeGIF = "Dropping one video on GIF opens a small window to choose the part to use, its width and frame rate. Several videos, Shortcuts and watched folders convert straight away."
 

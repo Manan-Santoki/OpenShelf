@@ -16,6 +16,7 @@ final class Preferences {
         static let removesMetadataWhenSharing = "removesMetadataWhenSharing"
         static let trimsVideoBeforeGIF = "trimsVideoBeforeGIF"
         static let copiesConversions = "copiesConversions"
+        static let savesInFolderUnderDrag = "savesInFolderUnderDrag"
         static let showsMenuBarIcon = "showsMenuBarIcon"
         static let showsDockIcon = "showsDockIcon"
         static let hiddenWheelFormats = "hiddenConvertWheelFormats"
@@ -95,6 +96,12 @@ final class Preferences {
         didSet { defaults.set(copiesConversions, forKey: Key.copiesConversions) }
     }
 
+    /// Whether a file dragged over another Finder window, or the desktop, is
+    /// converted into that folder rather than next to the original.
+    var savesInFolderUnderDrag: Bool {
+        didSet { defaults.set(savesInFolderUnderDrag, forKey: Key.savesInFolderUnderDrag) }
+    }
+
     /// Formats left off the Convert wheel, by kind of file (Settings → Wheels).
     var hiddenWheelFormats: HiddenWheelFormats {
         didSet { defaults.set(hiddenWheelFormats.stored, forKey: Key.hiddenWheelFormats) }
@@ -135,6 +142,7 @@ final class Preferences {
         removesMetadataWhenSharing = defaults.bool(forKey: Key.removesMetadataWhenSharing)
         trimsVideoBeforeGIF = defaults.object(forKey: Key.trimsVideoBeforeGIF) as? Bool ?? true
         copiesConversions = defaults.bool(forKey: Key.copiesConversions)
+        savesInFolderUnderDrag = defaults.bool(forKey: Key.savesInFolderUnderDrag)
         hiddenWheelFormats = HiddenWheelFormats.decode(defaults.string(forKey: Key.hiddenWheelFormats))
         hiddenWheelTools = HiddenWheelTools.decode(defaults.string(forKey: Key.hiddenWheelTools))
         transparency = defaults.string(forKey: Key.transparency).flatMap(TransparencySetting.init) ?? .system

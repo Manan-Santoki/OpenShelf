@@ -21,6 +21,9 @@ Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 - **Convert and paste.** Turn on Settings → Output → **Copy converted files to
   the clipboard**, or tick **Copy to clipboard** after ⌥-choosing a format, and
   the result is ready to paste into a chat or an email. It's still saved too.
+- **Save where you drag.** Turn on Settings → Output → **Save in the folder you
+  drag over**, then drag a file over another Finder window or the desktop before
+  opening the Convert wheel: the result is saved there.
 
 ## [1.12.0] - 2026-12-30
 

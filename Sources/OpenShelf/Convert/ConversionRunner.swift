@@ -42,9 +42,11 @@ final class ConversionRunner {
     ///   - clip: The part of a video to make a GIF of (see `MediaConversion`).
     ///   - copies: Whether to put the results on the clipboard too; nil goes
     ///     by Settings → Output. Unattended conversions never do.
+    ///   - folder: Where to save instead of next to the originals, being
+    ///     looked up since the drop; see `DropPlace`.
     ///   - skipped: Selected files left out of `urls`, for the confirmation.
     ///   - sourceShelfID: The shelf `urls` were dragged or selected from, if any.
-    func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, clip: ClosedRange<Double>? = nil, copies: Bool? = nil, skipped: Int = 0, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
+    func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, clip: ClosedRange<Double>? = nil, copies: Bool? = nil, into folder: Task<DropPlace.Folder, Never>? = nil, skipped: Int = 0, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
         let tools = ExternalTools.current
         if offersActions { RepeatConversion.shared.last = .init(format: format, settings: settings, copies: copies) }
         let copies = offersActions && (copies ?? Preferences.shared.copiesConversions)
@@ -59,7 +61,7 @@ final class ConversionRunner {
         }
         // Several files go into one archive; everything else converts per file.
         let jobs: [[URL]] = isArchive ? [urls] : urls.map { [$0] }
-        run(title: title, jobs: jobs, savedSubtitle: format == .extract ? nil : "as \(format.title)", outcome: SaveOutcome(saved: [], unchanged: skipped, unchangedLabel: "skipped"), copies: copies, near: location, sourceShelfID: sourceShelfID) { sources, progress in
+        run(title: title, jobs: jobs, savedSubtitle: format == .extract ? nil : "as \(format.title)", outcome: SaveOutcome(saved: [], unchanged: skipped, unchangedLabel: "skipped"), copies: copies, into: folder, near: location, sourceShelfID: sourceShelfID) { sources, progress in
             if isArchive { return [try await ArchiveConversion.pack(sources, as: format)] }
             return try await Converter.convert(sources[0], to: format, tools: tools, settings: settings, clip: clip, progress: progress)
         }
@@ -75,6 +77,7 @@ final class ConversionRunner {
         keepsFormat: Bool = false,
         outcome: SaveOutcome = SaveOutcome(saved: []),
         copies: Bool = false,
+        into folder: Task<DropPlace.Folder, Never>? = nil,
         near location: NSPoint = NSEvent.mouseLocation,
         sourceShelfID: Shelf.ID? = nil,
         operation: @escaping Operation
@@ -88,8 +91,24 @@ final class ConversionRunner {
         current = Task { [weak self] in
             // Batches queue behind each other so their toasts don't collide.
             await previous?.value
-            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, outcome: outcome, copies: copies, near: location, sourceShelfID: sourceShelfID, offersActions: offersActions, operation: operation)
+            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, outcome: outcome, copies: copies, into: folder, near: location, sourceShelfID: sourceShelfID, offersActions: offersActions, operation: operation)
             PromisedFiles.shared.release(sources)
+        }
+    }
+
+    /// The folder to save a batch in, or why the one it was dragged over isn't
+    /// used; neither when results go next to the originals as usual.
+    static func choice(_ folder: DropPlace.Folder?, for sources: [URL]) -> (SaveLocation.Choice?, note: String?) {
+        switch folder {
+        case nil, .some(.none): return (nil, nil)
+        case .notPermitted: return (nil, "OpenShelf isn’t allowed to control Finder")
+        case .found(let url):
+            // Already where they are.
+            if sources.allSatisfy({ $0.deletingLastPathComponent().standardizedFileURL.path == url.standardizedFileURL.path }) { return (nil, nil) }
+            guard let choice = SaveLocation.Choice(url, for: sources) else {
+                return (nil, "Can’t save in “\(FileManager.default.displayName(atPath: url.path))”")
+            }
+            return (choice, nil)
         }
     }
 
@@ -105,6 +124,7 @@ final class ConversionRunner {
         keepsFormat: Bool,
         outcome: SaveOutcome,
         copies: Bool,
+        into folder: Task<DropPlace.Folder, Never>?,
         near location: NSPoint,
         sourceShelfID: Shelf.ID?,
         offersActions: Bool,
@@ -118,12 +138,15 @@ final class ConversionRunner {
             var unchanged = 0
             var failures: [String] = []
             var notAllowed: AutomationNotAllowed?
+            let (choice, choiceNote) = Self.choice(await folder?.value, for: jobs.flatMap { $0 })
             for (index, sources) in jobs.enumerated() {
                 if Task.isCancelled { break }
                 let step = StepProgress(index: index, total: total) { toasts.updateProgress($0, subtitle: $1) }
                 do {
-                    let outputs = try await operation(sources) { fraction in
-                        Task { @MainActor in step.report(fraction) }
+                    let outputs = try await SaveLocation.$choice.withValue(choice) {
+                        try await operation(sources) { fraction in
+                            Task { @MainActor in step.report(fraction) }
+                        }
                     }
                     saved += outputs
                     if outputs.isEmpty { unchanged += 1 }
@@ -141,13 +164,13 @@ final class ConversionRunner {
                 }
                 step.finish(subtitle: "\(index + 1) of \(total) saved")
             }
-            return (saved, unchanged, failures, notAllowed)
+            return (saved, unchanged, failures, notAllowed, choice, choiceNote)
         }
 
         toasts.showProgress(Toast(systemImage: "arrow.triangle.2.circlepath", title: title, subtitle: "0 of \(total) saved", progress: .determinate(0)), near: location) {
             job.cancel()
         }
-        let (saved, unchanged, failures, notAllowed) = await job.value
+        let (saved, unchanged, failures, notAllowed, choice, choiceNote) = await job.value
         if !saved.isEmpty { onSaved?(saved, sourceShelfID) }
         // Only a batch that went through replaces what's on the clipboard.
         var copied: (to: NSPasteboard, changeCount: Int)?
@@ -176,13 +199,13 @@ final class ConversionRunner {
             // Worded like the editors' confirmations. Edits say why when they couldn't keep the format;
             // "to Desktop" when there was nowhere to save next to the originals.
             let note = keepsFormat ? zip(jobs.map { $0[0] }, saved).lazy.compactMap { KeepFormat.note(source: $0, output: $1) }.first : nil
-            let folderName = SaveLocation.redirectedFolderName(sources: jobs.flatMap { $0 }, saved: saved)
+            let folderName = choice.map { FileManager.default.displayName(atPath: $0.folder.path) } ?? SaveLocation.redirectedFolderName(sources: jobs.flatMap { $0 }, saved: saved)
             var outcome = outcome
             outcome.saved = saved
             outcome.unchanged += unchanged
             outcome.detail = savedSubtitle
             outcome.folderName = folderName
-            outcome.formatNote = note
+            outcome.formatNote = choiceNote ?? note
             outcome.isCopied = copied != nil
             toasts.show(outcome.toast, actions: actions)
         }

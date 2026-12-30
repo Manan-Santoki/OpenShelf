@@ -34,9 +34,33 @@ enum SaveLocation {
         }
     }
 
-    /// The folder to save results in for files in `folder`: `folder` itself,
-    /// unless it mustn't be written to (see the type's notes).
+    /// A folder picked for one batch's results (see `DropPlace`).
+    struct Choice: Equatable, Sendable {
+        /// The originals' folders. Only results that would go there are sent
+        /// to `folder`, not files a conversion makes on the way.
+        var origins: Set<String>
+        var folder: URL
+
+        /// Nil when `folder` can't or mustn't be saved to.
+        init?(_ folder: URL, for sources: [URL], places: Places = .current, fileManager: FileManager = .default) {
+            var isDirectory: ObjCBool = false
+            guard fileManager.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue,
+                  fileManager.isWritableFile(atPath: folder.path),
+                  !SaveLocation.redirects(folder, places: places),
+                  folder.standardizedFileURL.pathComponents.allSatisfy({ $0 != ".Trash" && $0 != ".Trashes" })
+            else { return nil }
+            self.folder = folder
+            origins = Set(sources.map { $0.deletingLastPathComponent().standardizedFileURL.path })
+        }
+    }
+
+    /// The choice for the batch running in this task, if any.
+    @TaskLocal static var choice: Choice?
+
+    /// The folder to save results in for files in `folder`: the one chosen for
+    /// this batch, if any, or `folder` itself, unless it mustn't be written to (see the type's notes).
     static func folder(forResultsIn folder: URL, places: Places = .current, fileManager: FileManager = .default) -> URL {
+        if let choice, choice.origins.contains(folder.standardizedFileURL.path) { return choice.folder }
         guard redirects(folder, places: places) else { return folder }
         let choices = (isScreenshotThumbnailFolder(folder) ? [places.screenshots].compactMap { $0 } : []) + places.fallbacks
         return choices.first { fileManager.isWritableFile(atPath: $0.path) }

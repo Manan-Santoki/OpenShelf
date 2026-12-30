@@ -11,10 +11,10 @@ struct ConvertOptionsView: View {
     let location: NSPoint
     @State private var model: ConvertOptionsModel
 
-    init(urls: [URL], format: OutputFormat, options: OutputOptions, location: NSPoint, sourceShelfID: Shelf.ID?, actions: EditorActions) {
+    init(urls: [URL], format: OutputFormat, options: OutputOptions, location: NSPoint, sourceShelfID: Shelf.ID?, folder: Task<DropPlace.Folder, Never>?, actions: EditorActions) {
         self.actions = actions
         self.location = location
-        _model = State(initialValue: ConvertOptionsModel(urls: urls, format: format, options: options, sourceShelfID: sourceShelfID))
+        _model = State(initialValue: ConvertOptionsModel(urls: urls, format: format, options: options, sourceShelfID: sourceShelfID, folder: folder))
     }
 
     /// Opens the window for converting `urls` to `format`, when the format
@@ -22,11 +22,11 @@ struct ConvertOptionsView: View {
     /// - Parameter sourceShelfID: The shelf `urls` were dragged or selected
     ///   from, if any; carried through to the conversion it starts.
     @MainActor @discardableResult
-    static func present(_ urls: [URL], to format: OutputFormat, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) -> Bool {
+    static func present(_ urls: [URL], to format: OutputFormat, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil, into folder: Task<DropPlace.Folder, Never>? = nil) -> Bool {
         let options = OutputOptions(format: format, urls: urls)
         guard !urls.isEmpty, !options.isEmpty else { return false }
         EditorWindowController.present(size: windowSize(for: options), near: location, sources: urls) { actions in
-            ConvertOptionsView(urls: urls, format: format, options: options, location: location, sourceShelfID: sourceShelfID, actions: actions)
+            ConvertOptionsView(urls: urls, format: format, options: options, location: location, sourceShelfID: sourceShelfID, folder: folder, actions: actions)
         }
         return true
     }
@@ -114,6 +114,8 @@ final class ConvertOptionsModel {
     let format: OutputFormat
     let options: OutputOptions
     let sourceShelfID: Shelf.ID?
+    /// Where to save, if not next to the originals.
+    let folder: Task<DropPlace.Folder, Never>?
     var settings: OutputSettings
     /// Whether the result goes on the clipboard too.
     var copies: Bool
@@ -127,13 +129,14 @@ final class ConvertOptionsModel {
     private(set) var cannotEstimate = false
 
     init(
-        urls: [URL], format: OutputFormat, options: OutputOptions, sourceShelfID: Shelf.ID? = nil,
+        urls: [URL], format: OutputFormat, options: OutputOptions, sourceShelfID: Shelf.ID? = nil, folder: Task<DropPlace.Folder, Never>? = nil,
         settings: OutputSettings = Preferences.shared.output, copies: Bool = Preferences.shared.copiesConversions, hasFFmpeg: Bool = ExternalTools.current.ffmpeg != nil
     ) {
         self.urls = urls
         self.format = format
         self.options = options
         self.sourceShelfID = sourceShelfID
+        self.folder = folder
         self.settings = settings
         self.copies = copies
         self.hasFFmpeg = hasFFmpeg
@@ -201,6 +204,6 @@ final class ConvertOptionsModel {
             preferences.copiesConversions = copies
         }
         actions.close()
-        ConversionRunner.shared.convert(urls, to: format, settings: settings, copies: copies, near: location, sourceShelfID: sourceShelfID)
+        ConversionRunner.shared.convert(urls, to: format, settings: settings, copies: copies, into: folder, near: location, sourceShelfID: sourceShelfID)
     }
 }

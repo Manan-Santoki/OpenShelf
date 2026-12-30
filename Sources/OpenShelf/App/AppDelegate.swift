@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showTour: { TourWindowController.presentIfNeeded() }
     )
     private lazy var wheelService = WheelService { [weak self] urls in self?.openRequestedWheel(for: urls) }
+    /// What the drag was over when its wheel opened; nil for a wheel opened
+    /// without one, or over nothing to save in.
+    private var dropPlace: DropPlace?
+
     /// Files that arrived before the launch had finished; nil once it has.
     private var filesToOpenAfterLaunch: [URL]? = []
 
@@ -62,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         GlobalHotKeys.shared.register(Preferences.shared.shortcuts)
         dragMonitor.onTrigger = { [weak self] kind, location, urls in
+            self?.noteDropPlace(at: location)
             self?.showWheel(kind, at: location, for: urls)
         }
         dragMonitor.onDragEnded = { [weak self] in
@@ -187,7 +192,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return (urls, sourceShelf?.id)
     }
 
+    /// Looks under the pointer before a drag's wheel covers it.
+    private func noteDropPlace(at location: NSPoint) {
+        switch dragMonitor.place(at: location) {
+        case .place(let place): dropPlace = place
+        // Another trigger, tapped over the wheel that's already open.
+        case .ownWindow where wheel.model.isPresented: break
+        case .ownWindow, .elsewhere: dropPlace = nil
+        }
+    }
+
     private func openKeyboardWheel(for urls: [URL], at location: NSPoint, sourceShelfID: Shelf.ID? = nil) {
+        dropPlace = nil
         if wheel.presentForKeyboard(urls: urls, at: location, sourceShelfID: sourceShelfID) {
             TourProgress.shared.record(.keyboardWheelOpened(urls))
         } else {
@@ -300,8 +316,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// - Parameter sourceShelfID: The shelf `urls` were dragged or selected
     ///   from, if any; a conversion or tool's results are added back to it.
     private func perform(_ command: WheelCommand, on urls: [URL], modifiers: NSEvent.ModifierFlags, sourceShelfID: Shelf.ID?) {
+        // Asked for straight away, in case the window is closed meanwhile.
+        var folder: Task<DropPlace.Folder, Never>?
+        if case .convert = command, let place = dropPlace { folder = Task { await place.folder() } }
         guard PromisedFiles.arePlaceholders(urls) else {
-            run(command, on: urls, modifiers: modifiers, sourceShelfID: sourceShelfID)
+            run(command, on: urls, modifiers: modifiers, sourceShelfID: sourceShelfID, into: folder)
             return
         }
         // Files promised by Photos, Mail or Safari: wait for them to arrive.
@@ -312,11 +331,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // received files are cleaned away.
                 received = PromisedFiles.shared.keep(received)
             }
-            self?.run(command, on: received, modifiers: modifiers, sourceShelfID: sourceShelfID)
+            self?.run(command, on: received, modifiers: modifiers, sourceShelfID: sourceShelfID, into: folder)
         }
     }
 
-    private func run(_ command: WheelCommand, on urls: [URL], modifiers: NSEvent.ModifierFlags, sourceShelfID: Shelf.ID?) {
+    private func run(_ command: WheelCommand, on urls: [URL], modifiers: NSEvent.ModifierFlags, sourceShelfID: Shelf.ID?, into folder: Task<DropPlace.Folder, Never>?) {
         TourProgress.shared.record(.ran(command, urls, option: modifiers.contains(.option)))
         switch command {
         case .action(let action):
@@ -324,11 +343,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .convert(let format):
             let option = modifiers.contains(.option)
             if GIFTrimView.opens(for: urls, to: format, option: option, asksFirst: Preferences.shared.trimsVideoBeforeGIF) {
-                GIFTrimView.present(urls[0], sourceShelfID: sourceShelfID)
+                GIFTrimView.present(urls[0], sourceShelfID: sourceShelfID, into: folder)
                 return
             }
-            if option, ConvertOptionsView.present(urls, to: format, sourceShelfID: sourceShelfID) { return }
-            ConversionRunner.shared.convert(urls, to: format, sourceShelfID: sourceShelfID)
+            if option, ConvertOptionsView.present(urls, to: format, sourceShelfID: sourceShelfID, into: folder) { return }
+            ConversionRunner.shared.convert(urls, to: format, into: folder, sourceShelfID: sourceShelfID)
         case .tool(let tool):
             ToolLauncher.open(tool, with: urls, sourceShelfID: sourceShelfID)
         case .splitImage(let parts):

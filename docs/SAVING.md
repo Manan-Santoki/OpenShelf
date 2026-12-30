@@ -17,6 +17,21 @@ files, so results go elsewhere:
 If the Desktop can't be written to, Downloads is used. When a result goes
 somewhere else, the "Saved" card names the folder.
 
+### Saving in the folder you drag over
+
+With **Settings → Output → Save in the folder you drag over** on, converted
+files can go somewhere else: drag the file over another Finder window, or the
+desktop, and then open the Convert wheel. The result is saved in the folder that
+window shows, and the "Saved" card names it.
+
+- Over anything else, or in the window the drag started in, the result goes next
+  to the original as usual. So it does over Recents or a search, which aren't
+  folders, and when the folder can't be saved in; the card says so then.
+- Only the window counts, not a folder icon in it.
+- It's for conversions. Tools and the keyboard wheel save next to the original.
+- macOS asks once whether OpenShelf may control Finder, to learn which folder
+  the window shows.
+
 ## When a name is taken
 
 Nothing is overwritten. OpenShelf adds a number: `Photo.jpg`, then

@@ -46,6 +46,10 @@ final class DragMonitor {
     /// The drag pasteboard's change count from before the button went down.
     private var changeCountBeforeDrag = 0
     private var activeWheel: WheelKind?
+    /// Where the button went down, and what the drag started over; only
+    /// looked up for file drags, with "Save in the folder you drag over" on.
+    private var pressLocation = NSPoint.zero
+    private var startPlace: DropPlace.Hit?
     private var chord = ModifierChord(settleDelay: DragMonitor.settleDelay)
     private var clockwiseKey = KeyRepeat()
     private var counterClockwiseKey = KeyRepeat()
@@ -153,6 +157,7 @@ final class DragMonitor {
     private func followPress() {
         guard followTask == nil else { return }
         resetDrag()
+        pressLocation = NSEvent.mouseLocation
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical],
             reason: "Following a drag"
@@ -198,6 +203,8 @@ final class DragMonitor {
             logOtherDrag()
             return true
         }
+        // Now, before Finder brings a window the drag rests on to the front.
+        if startPlace == nil, preferences.savesInFolderUnderDrag { startPlace = DropPlace.hit(at: pressLocation) }
 
         if activeWheel != nil, isKeyDown(kVK_Escape) {
             // Keeps the modifier state, so a trigger still held doesn't reopen
@@ -224,6 +231,15 @@ final class DragMonitor {
             onTrigger?(wheel, NSEvent.mouseLocation, draggedFileURLs)
         }
         return true
+    }
+
+    /// What the drag is over at `location`. The window it started in doesn't
+    /// count: results go next to the original there, which may be in a folder
+    /// further down a list or column view.
+    func place(at location: NSPoint) -> DropPlace.Hit {
+        guard preferences.savesInFolderUnderDrag else { return .elsewhere }
+        let hit = DropPlace.hit(at: location)
+        return hit == startPlace && hit != .ownWindow ? .elsewhere : hit
     }
 
     /// The ring opened another wheel during this drag, so that wheel's keys
@@ -295,6 +311,7 @@ final class DragMonitor {
 
     private func resetDrag() {
         activeWheel = nil
+        startPlace = nil
         chord = ModifierChord(settleDelay: Self.settleDelay)
         clockwiseKey = KeyRepeat()
         counterClockwiseKey = KeyRepeat()
