@@ -37,6 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wheel.itemsProvider = { [weak self] kind, urls in
             self?.items(for: kind, urls: urls) ?? []
         }
+        wheel.onSwitchWheel = { [weak self] kind, urls in
+            self?.showWheel(kind, at: NSEvent.mouseLocation, for: urls)
+            self?.dragMonitor.wheelDidSwitch(to: kind)
+        }
         GlobalHotKey.shared.onPress = { [weak self] in
             self?.openWheelForSelection()
         }
@@ -165,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ToastController.shared.show(Toast(systemImage: "nosign", title: title), near: location)
             return
         }
-        wheel.present(items, at: location)
+        wheel.present(items, at: location, kind: kind, available: availableWheels(besides: kind, for: urls, tools: tools))
         TourProgress.shared.record(.wheelOpened(kind, urls))
         if kind == .convert, !hasShownMoreFormatsHint,
            let hint = MissingToolAdvice.moreFormatsHint(for: urls, tools: tools) {
@@ -173,6 +177,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // occasional pointer to Settings, not something seen on every drag.
             hasShownMoreFormatsHint = true
             wheel.showHint(hint)
+        }
+    }
+
+    /// The wheels the ring can open for `urls`: the one showing, and the others
+    /// that have something for these files.
+    private func availableWheels(besides current: WheelKind, for urls: [URL], tools: ExternalTools) -> [WheelKind] {
+        WheelCycle.available { kind in
+            guard kind != current else { return true }
+            let items = items(for: kind, urls: urls, tools: tools)
+            guard kind == .convert else { return !items.isEmpty }
+            // A lone ZIP wedge isn't worth switching to; see `showWheel`.
+            let formats = ConversionCatalog.formats(in: items)
+            return !items.isEmpty && MissingToolAdvice.blockingTool(for: urls, formats: formats, tools: tools) == nil
         }
     }
 

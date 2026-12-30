@@ -26,6 +26,12 @@ final class WheelModel {
     var hint: String?
     /// Which wheel is showing, named in the label when opened from the keyboard.
     var wheelName: String?
+    /// The wheel showing, lit up on the ring; nil draws no ring.
+    var kind: WheelKind?
+    /// The wheels with something for these files, which the ring can open.
+    var availableKinds: Set<WheelKind> = []
+    /// The ring's section under the pointer.
+    var hoveredKind: WheelKind?
     /// Whether ⌘ is held on a keyboard wheel, showing each wedge's number key.
     var showsBadges = false
     var isPresented = false
@@ -97,6 +103,8 @@ final class WheelController {
     var onDrop: ((WheelItem, [URL], NSEvent.ModifierFlags, Shelf.ID?) -> Void)?
     /// Supplies each wheel's wedges for the files of a keyboard session.
     var itemsProvider: ((WheelKind, [URL]) -> [WheelItem])?
+    /// Called when a drag picks another wheel on the ring, to present it.
+    var onSwitchWheel: ((WheelKind, [URL]) -> Void)?
 
     let model = WheelModel()
     private let dropView = WheelDropView()
@@ -119,6 +127,9 @@ final class WheelController {
     /// rest has lasted long enough.
     private var pageTurnDwell = PageTurnDwell()
     private var dwellTask: Task<Void, Never>?
+    /// Opens the wheel of the ring's section the pointer rests on (readable
+    /// for tests, which wait for it).
+    private(set) var ringTask: Task<Void, Never>?
 
     /// A wheel opened by shortcut for Finder's selection, driven by keys and clicks.
     private struct KeyboardSession {
@@ -165,7 +176,10 @@ final class WheelController {
     /// Shows `items` around `location`, or swaps them in place if the wheel is
     /// already open (e.g. when ⌥ is added to switch from Convert to Tools).
     /// Either way the wheel starts on its first page.
-    func present(_ items: [WheelItem], at location: NSPoint) {
+    /// - Parameters:
+    ///   - kind: Which wheel this is, for the ring under it; nil shows no ring.
+    ///   - available: The wheels the ring can switch to.
+    func present(_ items: [WheelItem], at location: NSPoint, kind: WheelKind? = nil, available: [WheelKind] = []) {
         dismissTask?.cancel()
         let isSwitching = panel.isVisible && model.isPresented
         model.show(items)
@@ -173,6 +187,8 @@ final class WheelController {
         model.dragSummary = ""
         model.hint = nil
         model.wheelName = nil
+        model.kind = kind
+        model.availableKinds = Set(available)
         summarizedURLs = []
         hasHoverReading = false
         endAbsorbingDrop()
@@ -195,6 +211,7 @@ final class WheelController {
     func dismiss(after delay: Duration = .milliseconds(200)) {
         endKeyboardMode()
         cancelDwell()
+        hoverRing(nil, urls: [])
         // Files promised to a drop on More or Back that nothing ran on.
         PromisedFiles.shared.wheelDidClose()
         guard panel.isVisible else { return }
@@ -332,8 +349,41 @@ final class WheelController {
         if model.dwellingSlot != nil { model.dwellingSlot = nil }
     }
 
+    // MARK: Ring
+
+    /// Follows the pointer over the ring; resting on a section opens its wheel.
+    func hoverRing(_ kind: WheelKind?, urls: [URL]) {
+        // Called on every hover reading, so only a change of section counts.
+        guard kind != model.hoveredKind else { return }
+        model.hoveredKind = kind
+        ringTask?.cancel()
+        ringTask = nil
+        guard let kind, kind != model.kind else { return }
+        ringTask = Task { [weak self] in
+            try? await Task.sleep(for: WheelRing.delay)
+            guard let self, !Task.isCancelled, model.isPresented, !isAbsorbingDrop else { return }
+            switchWheel(to: kind, urls: urls)
+        }
+    }
+
+    /// Opens another wheel in place, for the drag or the keyboard session
+    /// (internal, not private, for tests).
+    func switchWheel(to kind: WheelKind, urls: [URL]) {
+        guard kind != model.kind, model.availableKinds.contains(kind) else { return }
+        ringTask?.cancel()
+        ringTask = nil
+        if isInKeyboardMode {
+            endSearch()
+            showKeyboardWheel(kind)
+        } else {
+            onSwitchWheel?(kind, urls)
+        }
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+    }
+
     /// Tells the drop view where the wedges are and which ones take files.
     private func updateDropTargets() {
+        dropView.ringKinds = model.availableKinds
         dropView.geometry = WheelGeometry(wedgeCount: model.slots.count)
         dropView.emptySlots = Set(model.slots.indices.filter { model.slots[$0].isEmpty })
     }
@@ -459,7 +509,7 @@ final class WheelController {
         guard var session = keyboardSession, let items = session.itemsByKind[kind] else { return }
         session.kind = kind
         keyboardSession = session
-        present(items, at: location ?? NSPoint(x: panel.frame.midX, y: panel.frame.midY))
+        present(items, at: location ?? NSPoint(x: panel.frame.midX, y: panel.frame.midY), kind: kind, available: session.available)
         updateSummary(for: session.urls)
         model.wheelName = kind.shortTitle
         // Start on the first wedge so Return does something straight away.
@@ -739,6 +789,19 @@ final class WheelController {
                 break
             }
         }
+        dropView.onRingHover = { [weak self] kind, urls in
+            self?.hoverRing(kind, urls: urls)
+        }
+        dropView.onRingDrop = { [weak self] kind, urls in
+            guard let self else { return }
+            // Nothing runs; that wheel stays open to finish with a click.
+            switchWheel(to: kind, urls: urls)
+            if model.kind == kind { holdOpenAfterDrop(of: urls) }
+        }
+        dropView.onRingClick = { [weak self] kind in
+            guard let self, isInKeyboardMode else { return }
+            switchWheel(to: kind, urls: [])
+        }
         dropView.onAbsorbedDrop = { [weak self] in
             self?.dismiss(after: .zero)
         }
@@ -810,6 +873,11 @@ final class WheelDropView: NSView {
     var geometry = WheelGeometry(wedgeCount: 0)
     /// Wedges that are only placeholders on a paged wheel; files can't be dropped there.
     var emptySlots: Set<Int> = []
+    /// The wheels the ring can switch to; empty while there's no ring.
+    var ringKinds: Set<WheelKind> = []
+    var onRingHover: ((WheelKind?, [URL]) -> Void)?
+    var onRingDrop: ((WheelKind, [URL]) -> Void)?
+    var onRingClick: ((WheelKind) -> Void)?
     var onHover: ((Int?, [URL]) -> Void)?
     var onDrop: ((Int, [URL]) -> Void)?
     /// While set, any drop is accepted and discarded (see `absorbNextDrop`).
@@ -843,14 +911,17 @@ final class WheelDropView: NSView {
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
         guard !isAbsorbingDrop else { return .copy }
         let wedge = wedge(for: sender)
+        let ringKind = ringKind(atWindowPoint: sender.draggingLocation)
         onHover?(wedge, hoveredFileURLs)
-        return wedge == nil ? [] : .copy
+        onRingHover?(ringKind, hoveredFileURLs)
+        return wedge == nil && ringKind == nil ? [] : .copy
     }
 
     override func draggingExited(_ sender: (any NSDraggingInfo)?) {
         guard !isAbsorbingDrop else { return }
         hoveredFileURLs = []
         onHover?(nil, [])
+        onRingHover?(nil, [])
     }
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
@@ -862,6 +933,11 @@ final class WheelDropView: NSView {
             return true
         }
         let urls = fileURLs(in: sender)
+        if let kind = ringKind(atWindowPoint: sender.draggingLocation), !urls.isEmpty {
+            receivePromisedFiles(urls, from: sender)
+            onRingDrop?(kind, urls)
+            return true
+        }
         guard let wedge = wedge(for: sender), !urls.isEmpty else { return false }
         receivePromisedFiles(urls, from: sender)
         onDrop?(wedge, urls)
@@ -885,6 +961,13 @@ final class WheelDropView: NSView {
         return geometry.wedge(at: point, center: CGPoint(x: bounds.midX, y: bounds.midY))
     }
 
+    /// The ring's section under a point, if its wheel has anything to show.
+    private func ringKind(atWindowPoint windowPoint: NSPoint) -> WheelKind? {
+        let point = convert(windowPoint, from: nil)
+        let kind = WheelRing.kind(at: point, center: CGPoint(x: bounds.midX, y: bounds.midY))
+        return kind.flatMap { ringKinds.contains($0) ? $0 : nil }
+    }
+
     // MARK: Keyboard mode pointer handling
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -906,11 +989,16 @@ final class WheelDropView: NSView {
     override func mouseMoved(with event: NSEvent) {
         guard isKeyboardMode else { return }
         onPointerMoved?(wedge(atWindowPoint: event.locationInWindow))
+        onRingHover?(ringKind(atWindowPoint: event.locationInWindow), [])
     }
 
     override func mouseDown(with event: NSEvent) {
         guard isKeyboardMode else {
             super.mouseDown(with: event)
+            return
+        }
+        if let kind = ringKind(atWindowPoint: event.locationInWindow) {
+            onRingClick?(kind)
             return
         }
         onClick?(wedge(atWindowPoint: event.locationInWindow))

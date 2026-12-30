@@ -17,6 +17,10 @@ struct WheelView: View {
         let pageAnimation: Animation = reduceMotion ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.18)
 
         ZStack {
+            if let kind = model.kind {
+                WheelRingView(current: kind, available: model.availableKinds, hovered: model.hoveredKind)
+            }
+
             GlassDisc()
                 .frame(width: discDiameter, height: discDiameter)
 

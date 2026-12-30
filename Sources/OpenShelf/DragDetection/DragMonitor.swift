@@ -226,6 +226,13 @@ final class DragMonitor {
         return true
     }
 
+    /// The ring opened another wheel during this drag, so that wheel's keys
+    /// do nothing and the previous wheel's switch back.
+    func wheelDidSwitch(to kind: WheelKind) {
+        guard activeWheel != nil else { return }
+        activeWheel = kind
+    }
+
     /// Arrow keys step the highlight (with auto-repeat); Return runs it.
     private func pollWheelKeys() {
         let now = ContinuousClock.now
