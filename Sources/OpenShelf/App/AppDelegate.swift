@@ -185,7 +185,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 for: urls
             ).map(WheelItem.convert)
         case .tools:
-            WheelOrdering.tools(FileTool.available(for: urls), for: urls).map(WheelItem.tool)
+            // Without the tools hidden in Settings → Wheels.
+            WheelOrdering.tools(Preferences.shared.hiddenWheelTools.filter(FileTool.available(for: urls), for: urls), for: urls).map(WheelItem.tool)
         case .actions:
             FileAction.wheelActions(hasShelves: shelves.hasShelves).map(WheelItem.action)
         }

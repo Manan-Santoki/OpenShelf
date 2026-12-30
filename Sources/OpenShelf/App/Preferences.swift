@@ -16,6 +16,7 @@ final class Preferences {
         static let output = "outputSettings"
         static let showsMenuBarIcon = "showsMenuBarIcon"
         static let hiddenWheelFormats = "hiddenConvertWheelFormats"
+        static let hiddenWheelTools = "hiddenToolsWheelTools"
 
         static func trigger(_ kind: WheelKind) -> String {
             switch kind {
@@ -73,6 +74,11 @@ final class Preferences {
         didSet { defaults.set(hiddenWheelFormats.stored, forKey: Key.hiddenWheelFormats) }
     }
 
+    /// Tools left off the Tools wheel, by kind of file (Settings → Wheels).
+    var hiddenWheelTools: HiddenWheelTools {
+        didSet { defaults.set(hiddenWheelTools.stored, forKey: Key.hiddenWheelTools) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         var triggers: [WheelKind: NSEvent.ModifierFlags] = [:]
@@ -89,6 +95,7 @@ final class Preferences {
         openWheelShortcut = Self.decode(defaults.string(forKey: Key.openWheelShortcut))
         output = OutputSettings.decode(defaults.string(forKey: Key.output))
         hiddenWheelFormats = HiddenWheelFormats.decode(defaults.string(forKey: Key.hiddenWheelFormats))
+        hiddenWheelTools = HiddenWheelTools.decode(defaults.string(forKey: Key.hiddenWheelTools))
         showsMenuBarIcon = defaults.object(forKey: Key.showsMenuBarIcon) as? Bool ?? true
     }
 

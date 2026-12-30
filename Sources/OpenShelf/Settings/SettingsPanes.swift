@@ -62,6 +62,8 @@ struct GeneralSettingsPane: View {
 /// shortcut that opens one for selected files.
 struct WheelsSettingsPane: View {
     @Bindable private var preferences = Preferences.shared
+    /// Which wheel's wedges the last section trims: Convert or Tools.
+    @State private var trimmedWheel = WheelKind.convert
 
     var body: some View {
         Form {
@@ -89,7 +91,12 @@ struct WheelsSettingsPane: View {
                     .foregroundStyle(.secondary)
             }
 
-            ConvertWheelFormatsSection(preferences: preferences)
+            // One section for both wheels, so the pane keeps its height.
+            if trimmedWheel == .tools {
+                ToolsWheelSection(preferences: preferences, wheel: $trimmedWheel)
+            } else {
+                ConvertWheelFormatsSection(preferences: preferences, wheel: $trimmedWheel)
+            }
         }
         .settingsPane()
     }
@@ -99,6 +106,7 @@ struct WheelsSettingsPane: View {
 /// one kind at a time. Unticking one hides its wedge (`HiddenWheelFormats`).
 private struct ConvertWheelFormatsSection: View {
     @Bindable var preferences: Preferences
+    @Binding var wheel: WheelKind
     @State private var kind = FileKind.image
 
     /// The most choices a kind has, in rows of `columns`: the grid keeps this
@@ -120,10 +128,10 @@ private struct ConvertWheelFormatsSection: View {
                         .disabled(!preferences.hiddenWheelFormats.isHidden(format, for: kind) && !preferences.hiddenWheelFormats.canHide(format, for: kind))
                 }
             }
-            .frame(height: CGFloat(Self.rows) * 24 - 8, alignment: .top)
+            .frame(height: CGFloat(max(Self.rows, ToolsWheelSection.rows)) * 24 - 8, alignment: .top)
             .accessibilityLabel("Formats on the Convert wheel for \(kind.pluralTitle.lowercased())")
         } header: {
-            Text("Convert wheel")
+            TrimmedWheelPicker(wheel: $wheel)
         } footer: {
             HStack(alignment: .firstTextBaseline) {
                 Text("Untick formats you never use to shorten the wheel. ZIP always stays, and Shortcuts and Watched Folders still offer every format.")
@@ -142,6 +150,73 @@ private struct ConvertWheelFormatsSection: View {
             get: { !preferences.hiddenWheelFormats.isHidden(format, for: kind) },
             set: { preferences.hiddenWheelFormats.setHidden(!$0, format, for: kind) }
         )
+    }
+}
+
+/// The tools each kind of file's Tools wheel offers, as checkboxes for one
+/// kind at a time. Unticking one hides its wedge (`HiddenWheelTools`).
+private struct ToolsWheelSection: View {
+    @Bindable var preferences: Preferences
+    @Binding var wheel: WheelKind
+    @State private var kind = FileKind.image
+
+    /// The most choices a kind has, in rows of `columns`: the grid keeps this
+    /// height for every kind, so the pane doesn't jump while choosing.
+    private static let columns = 4
+    static let rows = ((HiddenWheelTools.kinds.map { HiddenWheelTools.choices(for: $0).count }.max() ?? 0) + columns - 1) / columns
+
+    var body: some View {
+        Section {
+            Picker("Tools for", selection: $kind) {
+                ForEach(HiddenWheelTools.kinds, id: \.self) { kind in
+                    Text(kind.pluralTitle).tag(kind)
+                }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: Self.columns), alignment: .leading, spacing: 8) {
+                ForEach(HiddenWheelTools.choices(for: kind), id: \.self) { tool in
+                    Toggle(tool.title, isOn: shown(tool))
+                        .toggleStyle(.checkbox)
+                        .disabled(!preferences.hiddenWheelTools.isHidden(tool, for: kind) && !preferences.hiddenWheelTools.canHide(tool, for: kind))
+                }
+            }
+            .frame(height: CGFloat(Self.rows) * 24 - 8, alignment: .top)
+            .accessibilityLabel("Tools on the Tools wheel for \(kind.pluralTitle.lowercased())")
+        } header: {
+            TrimmedWheelPicker(wheel: $wheel)
+        } footer: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Untick tools you never use to shorten the wheel. Watched Folders still offer every tool.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Show All") { preferences.hiddenWheelTools = HiddenWheelTools() }
+                    .disabled(preferences.hiddenWheelTools.count == 0)
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func shown(_ tool: FileTool) -> Binding<Bool> {
+        Binding(
+            get: { !preferences.hiddenWheelTools.isHidden(tool, for: kind) },
+            set: { preferences.hiddenWheelTools.setHidden(!$0, tool, for: kind) }
+        )
+    }
+}
+
+/// Switches the last Wheels section between trimming the Convert wheel's
+/// formats and the Tools wheel's tools.
+private struct TrimmedWheelPicker: View {
+    @Binding var wheel: WheelKind
+
+    var body: some View {
+        Picker("Wheel", selection: $wheel) {
+            Text("Convert wheel").tag(WheelKind.convert)
+            Text("Tools wheel").tag(WheelKind.tools)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
     }
 }
 
