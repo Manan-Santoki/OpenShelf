@@ -15,6 +15,10 @@ Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
   result in a temporary folder that macOS clears out. It now goes where macOS
   saves your screenshots, or to the Desktop. Thanks to phantranthehuy for the
   report.
+- **RAR files are always recognised.** On a Mac without another unarchiver
+  installed, a `.rar` file was offered archive formats rather than **Unzip**.
+  RAR and 7-Zip files without an extension are recognised too. Thanks to
+  Lwuisyy.
 
 ## [1.11.0] - 2026-12-09
 

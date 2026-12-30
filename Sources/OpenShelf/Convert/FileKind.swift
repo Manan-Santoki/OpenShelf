@@ -57,7 +57,7 @@ enum FileKind: Hashable {
         var kinds: [String: FileKind] = ["srt": .subtitle, "vtt": .subtitle, "ass": .subtitle, "ssa": .subtitle, "rtfd": .document, "pages": .document, "epub": .ebook]
         for ext in ["csv", "tsv", "xlsx", "xls", "ods", "numbers"] { kinds[ext] = .spreadsheet }
         // Archives macOS's tar unpacks, whatever types this Mac declares.
-        for ext in ["7z", "txz"] { kinds[ext] = .archive }
+        for ext in ["7z", "txz", "rar"] { kinds[ext] = .archive }
         for ext in ["ppt", "pptx", "odp", "key"] { kinds[ext] = .presentation }
         for ext in EbookConversion.bookExtensions { kinds[ext] = .ebook }
         for ext in MediaFormats.ffmpegOnlyVideoExtensions { kinds[ext] = .video }
@@ -135,6 +135,10 @@ enum FileSniffer {
         if ascii("FLV") { return .movie }
         if starts(with: [0x50, 0x4B, 0x03, 0x04]) { return .zip }
         if starts(with: [0x1F, 0x8B]) { return .gzip }
+        // 7-Zip and RAR (v4 and v5) signatures.
+        if starts(with: [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]) { return .archive }
+        if starts(with: [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00])
+            || starts(with: [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00]) { return .archive }
         if ascii("ftyp", at: 4), bytes.count >= 12 {
             let brand = String(decoding: bytes[8..<12], as: UTF8.self)
             switch brand {
