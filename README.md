@@ -307,6 +307,9 @@ open **Settings → Output**:
 - **GIFs from videos:** the width (480, 720 or 1080 px, or the video's own up
   to 1920) and the frame rate (10–24 fps).
 
+[How OpenShelf saves files](docs/SAVING.md) covers where results go, taken
+names, what OCR keeps, PDF compression and the quality of each format.
+
 Automatic, the default for each, converts exactly as before. **Reset to
 Automatic** goes back to it.
 
@@ -696,6 +699,7 @@ check and in-app update.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep OpenShelf free of third-party
+Issues and pull requests are welcome. Report security problems privately: see
+[SECURITY.md](SECURITY.md). Please keep OpenShelf free of third-party
 assets and code you don't have the rights to — all artwork, including the app icon (`scripts/make-icon.swift`), is SF Symbols and
 SwiftUI drawing.
