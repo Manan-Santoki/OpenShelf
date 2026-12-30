@@ -6,6 +6,13 @@ tags `v<version>` and publishes a GitHub release with that section as notes.
 
 Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 
+## [Unreleased]
+
+### New
+
+- **OpenShelf in the Dock.** Turn on Settings → General → **Show in Dock**, then
+  drop files on the icon to open a wheel for them.
+
 ## [1.12.0] - 2026-12-30
 
 Reach every wheel from a ring, hide the tools you never use, split images,

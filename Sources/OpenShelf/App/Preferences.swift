@@ -16,6 +16,7 @@ final class Preferences {
         static let removesMetadataWhenSharing = "removesMetadataWhenSharing"
         static let trimsVideoBeforeGIF = "trimsVideoBeforeGIF"
         static let showsMenuBarIcon = "showsMenuBarIcon"
+        static let showsDockIcon = "showsDockIcon"
         static let hiddenWheelFormats = "hiddenConvertWheelFormats"
         static let hiddenWheelTools = "hiddenToolsWheelTools"
         static let playsWheelClicks = "playsWheelClicks"
@@ -64,6 +65,12 @@ final class Preferences {
     /// reached by opening OpenShelf again from Finder or Spotlight.
     var showsMenuBarIcon: Bool {
         didSet { defaults.set(showsMenuBarIcon, forKey: Key.showsMenuBarIcon) }
+    }
+
+    /// Show OpenShelf in the Dock too, where files can be dropped on it (see
+    /// `DockIcon`).
+    var showsDockIcon: Bool {
+        didSet { defaults.set(showsDockIcon, forKey: Key.showsDockIcon) }
     }
 
     /// How the Convert wheel encodes what it writes (Settings → Output).
@@ -125,6 +132,7 @@ final class Preferences {
         hiddenWheelTools = HiddenWheelTools.decode(defaults.string(forKey: Key.hiddenWheelTools))
         transparency = defaults.string(forKey: Key.transparency).flatMap(TransparencySetting.init) ?? .system
         playsWheelClicks = defaults.bool(forKey: Key.playsWheelClicks)
+        showsDockIcon = defaults.bool(forKey: Key.showsDockIcon)
         showsMenuBarIcon = defaults.object(forKey: Key.showsMenuBarIcon) as? Bool ?? true
     }
 
