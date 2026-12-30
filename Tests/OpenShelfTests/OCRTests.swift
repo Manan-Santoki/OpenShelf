@@ -120,10 +120,14 @@ extension OCRTests {
         }
     }
 
-    @Test func retriesFailedAcceleratorRecognitionOnCPU() throws {
+    @Test func retriesFailedAcceleratorRecognitionOnCPU() async throws {
+        try await offTheSwiftExecutor { try Self.checkRetryOnCPU() }
+    }
+
+    private static func checkRetryOnCPU() throws {
         enum SimulatedFailure: Error { case accelerator }
         var attempts = 0
-        let lines = try OCR.recognize(Self.picture(of: "CPU OpenShelf"), languages: ["en-US"], perform: { handler, request in
+        let lines = try OCR.recognize(picture(of: "CPU OpenShelf"), languages: ["en-US"], perform: { handler, request in
             attempts += 1
             if attempts == 1 { throw SimulatedFailure.accelerator }
             let stages = try request.supportedComputeStageDevices
