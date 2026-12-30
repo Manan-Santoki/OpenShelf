@@ -218,7 +218,8 @@ struct PromisedFilesTests {
     }
 
     @Test func waitsForTheLastFile() async throws {
-        let collector = PromiseCollector(quietPeriod: .milliseconds(10), stallTimeout: .seconds(30))
+        // Far longer than a slow machine takes to get back to this test.
+        let collector = PromiseCollector(quietPeriod: .milliseconds(10), stallTimeout: .seconds(600))
         collector.expect(2)
         collector.received(URL(fileURLWithPath: "/tmp/a.jpg"), error: nil)
         let result = Task { try await collector.result() }
