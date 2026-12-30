@@ -15,6 +15,7 @@ final class Preferences {
         static let output = "outputSettings"
         static let removesMetadataWhenSharing = "removesMetadataWhenSharing"
         static let trimsVideoBeforeGIF = "trimsVideoBeforeGIF"
+        static let copiesConversions = "copiesConversions"
         static let showsMenuBarIcon = "showsMenuBarIcon"
         static let showsDockIcon = "showsDockIcon"
         static let hiddenWheelFormats = "hiddenConvertWheelFormats"
@@ -89,6 +90,11 @@ final class Preferences {
         didSet { defaults.set(trimsVideoBeforeGIF, forKey: Key.trimsVideoBeforeGIF) }
     }
 
+    /// Whether converted files are also put on the clipboard, ready to paste.
+    var copiesConversions: Bool {
+        didSet { defaults.set(copiesConversions, forKey: Key.copiesConversions) }
+    }
+
     /// Formats left off the Convert wheel, by kind of file (Settings → Wheels).
     var hiddenWheelFormats: HiddenWheelFormats {
         didSet { defaults.set(hiddenWheelFormats.stored, forKey: Key.hiddenWheelFormats) }
@@ -128,6 +134,7 @@ final class Preferences {
         output = OutputSettings.decode(defaults.string(forKey: Key.output))
         removesMetadataWhenSharing = defaults.bool(forKey: Key.removesMetadataWhenSharing)
         trimsVideoBeforeGIF = defaults.object(forKey: Key.trimsVideoBeforeGIF) as? Bool ?? true
+        copiesConversions = defaults.bool(forKey: Key.copiesConversions)
         hiddenWheelFormats = HiddenWheelFormats.decode(defaults.string(forKey: Key.hiddenWheelFormats))
         hiddenWheelTools = HiddenWheelTools.decode(defaults.string(forKey: Key.hiddenWheelTools))
         transparency = defaults.string(forKey: Key.transparency).flatMap(TransparencySetting.init) ?? .system

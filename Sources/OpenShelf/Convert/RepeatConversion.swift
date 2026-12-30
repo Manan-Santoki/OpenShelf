@@ -13,6 +13,8 @@ final class RepeatConversion {
         /// What was picked for that conversion alone (⌥ on a wedge); nil to
         /// go by Settings → Output, as it is when repeating.
         var settings: OutputSettings?
+        /// Likewise whether the result was to go on the clipboard too.
+        var copies: Bool?
     }
 
     var last: Choice?

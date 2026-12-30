@@ -42,6 +42,11 @@ struct OutputSettingsPane: View {
                     .help(OutputHelp.trimsVideoBeforeGIF)
             } header: {
                 Text("GIFs from Videos")
+            }
+
+            Section {
+                Toggle("Copy converted files to the clipboard", isOn: $preferences.copiesConversions)
+                    .help(OutputHelp.copiesConversions)
             } footer: {
                 HStack {
                     footnote("Hold ⌥ on a format to choose just once.")
@@ -320,6 +325,7 @@ enum OutputHelp {
     static let removesMetadataWhenSharing = "Share and AirDrop get temporary copies of images without the camera, date, location and captions. If one can’t be cleaned, nothing is shared. Videos and other files are shared as they are."
 
     /// `GIFTrimView.opens`.
+    static let copiesConversions = "Converted files are saved as usual and also copied, ready to paste into a chat, a message or a folder. Tools, watched folders and Shortcuts leave the clipboard alone."
     static let trimsVideoBeforeGIF = "Dropping one video on GIF opens a small window to choose the part to use, its width and frame rate. Several videos, Shortcuts and watched folders convert straight away."
 
     /// 0.9 as "90%".

@@ -18,6 +18,9 @@ Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 - **Repeat the last conversion.** Select files and choose **Repeat Last
   Conversion** in the menu-bar menu to convert them the way you did last time.
   Settings → Wheels can give it a shortcut.
+- **Convert and paste.** Turn on Settings → Output → **Copy converted files to
+  the clipboard**, or tick **Copy to clipboard** after ⌥-choosing a format, and
+  the result is ready to paste into a chat or an email. It's still saved too.
 
 ## [1.12.0] - 2026-12-30
 

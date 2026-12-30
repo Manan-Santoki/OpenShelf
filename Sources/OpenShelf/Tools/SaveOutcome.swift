@@ -22,6 +22,8 @@ struct SaveOutcome: Equatable {
     /// needs ffmpeg" (see `KeepFormat.note`). Shown whenever anything was
     /// saved, in place of the file name or `detail`.
     var formatNote: String? = nil
+    /// The files were put on the clipboard too.
+    var isCopied = false
 
     /// Whether anything was written, so the editor can close.
     var savedAnything: Bool { !saved.isEmpty }
@@ -29,7 +31,8 @@ struct SaveOutcome: Equatable {
     var title: String {
         if saved.isEmpty { return "Nothing saved" }
         if unchanged > 0 { return "\(saved.count) \(savedLabel) · \(unchanged) \(unchangedLabel)" }
-        return saved.count == 1 ? "Saved" : "Saved \(saved.count) files"
+        let title = saved.count == 1 ? "Saved" : "Saved \(saved.count) files"
+        return isCopied ? "\(title) · copied" : title
     }
 
     var subtitle: String? {
@@ -40,6 +43,8 @@ struct SaveOutcome: Equatable {
         }
         if let folderName, unchanged == 0 { return "to \(folderName)" }
         if let formatNote { return formatNote }
+        // The title is taken up by the counts.
+        if isCopied, unchanged > 0 { return "Copied to the clipboard" }
         if saved.count == 1 { return saved[0].lastPathComponent }
         return unchanged > 0 ? nil : detail
     }

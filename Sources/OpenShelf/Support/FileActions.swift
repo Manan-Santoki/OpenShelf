@@ -14,10 +14,13 @@ enum FileActions {
     }
 
     /// Puts the files themselves on the clipboard, so pasting in Finder copies them.
-    static func copyFiles(_ urls: [URL]) {
-        let pasteboard = NSPasteboard.general
+    /// - Returns: The clipboard's change count, to tell later whether the files
+    ///   are still what's on it.
+    @discardableResult
+    static func copyFiles(_ urls: [URL], to pasteboard: NSPasteboard = .general) -> Int {
         pasteboard.clearContents()
         pasteboard.writeObjects(urls.map { $0 as NSURL })
+        return pasteboard.changeCount
     }
 
     static func copyPaths(_ urls: [URL]) {

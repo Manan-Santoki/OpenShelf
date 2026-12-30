@@ -194,6 +194,13 @@ closing toast has two buttons, also when the rest failed or was cancelled:
   since is left alone and counted ("1 changed or moved since"). Originals are
   never touched, and on a disk without a Trash the files stay (`SavedFiles`).
 
+With Settings → Output → *Copy converted files to the clipboard* (default off),
+or its box in the ⌥ options for one conversion, results are also put on the
+clipboard as files, and the toast says so ("Saved · copied"). Only conversions
+do this, archives included, not tools, watched folders or Shortcuts, and only
+when the whole batch went through: after a failure or Cancel the clipboard keeps
+what it had. Undo empties the clipboard if the files are still what's on it.
+
 Such a toast stays 5 s, and while the pointer is on it (30 s at most). Its
 buttons don't activate OpenShelf. It has none for a watched folder's own
 conversions, or while the mouse button is down, so it can't get in the way of a
@@ -678,7 +685,7 @@ height (scrolling when the screen is shorter) and opens on the tab used last.
   restore shelves when OpenShelf opens (default on); hide docked shelves to the
   screen edge (default on); add conversion and tool results back to the shelf
   (default on); watched folders (§3.1, none by default).
-- Output: video codec, quality (or a constant quality CRF, or a custom bitrate) and largest size; audio
+- Output: copy converted files to the clipboard (default off; §2.3); video codec, quality (or a constant quality CRF, or a custom bitrate) and largest size; audio
   bitrate; image quality per format (a Quality menu with a submenu each); removing image metadata when converting and when sharing; GIF width and frame rate, and whether one video opens the GIF window (§2.3.1), all
   Automatic by default, with Reset to Automatic. Each picker's tooltip (also
   in the ⌥ window) says what Automatic does (`OutputHelp`). Stored as one JSON value;

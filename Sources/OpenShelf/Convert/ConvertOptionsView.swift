@@ -93,10 +93,14 @@ struct ConvertOptionsView: View {
                         .frame(maxWidth: .infinity)
                 }
 
-                Toggle("Use as default", isOn: $model.usesAsDefault)
-                    .toggleStyle(.checkbox)
-                    .help("Keep these choices in Settings → Output for later conversions")
-                    .frame(maxWidth: .infinity)
+                HStack(spacing: 20) {
+                    Toggle("Copy to clipboard", isOn: $model.copies)
+                        .help(OutputHelp.copiesConversions)
+                    Toggle("Use as default", isOn: $model.usesAsDefault)
+                        .help("Keep these choices in Settings → Output for later conversions")
+                }
+                .toggleStyle(.checkbox)
+                .frame(maxWidth: .infinity)
             }
         }
         .task { await model.load() }
@@ -111,6 +115,8 @@ final class ConvertOptionsModel {
     let options: OutputOptions
     let sourceShelfID: Shelf.ID?
     var settings: OutputSettings
+    /// Whether the result goes on the clipboard too.
+    var copies: Bool
     var usesAsDefault = false
     /// Whether ffmpeg is installed, for constant quality (CRF).
     let hasFFmpeg: Bool
@@ -122,13 +128,14 @@ final class ConvertOptionsModel {
 
     init(
         urls: [URL], format: OutputFormat, options: OutputOptions, sourceShelfID: Shelf.ID? = nil,
-        settings: OutputSettings = Preferences.shared.output, hasFFmpeg: Bool = ExternalTools.current.ffmpeg != nil
+        settings: OutputSettings = Preferences.shared.output, copies: Bool = Preferences.shared.copiesConversions, hasFFmpeg: Bool = ExternalTools.current.ffmpeg != nil
     ) {
         self.urls = urls
         self.format = format
         self.options = options
         self.sourceShelfID = sourceShelfID
         self.settings = settings
+        self.copies = copies
         self.hasFFmpeg = hasFFmpeg
         isPDFPages = format == .jpg && urls.allSatisfy { FileKind(url: $0) == .pdf }
     }
@@ -191,8 +198,9 @@ final class ConvertOptionsModel {
         if usesAsDefault {
             let preferences = Preferences.shared
             preferences.output = preferences.output.applying(options, from: settings)
+            preferences.copiesConversions = copies
         }
         actions.close()
-        ConversionRunner.shared.convert(urls, to: format, settings: settings, near: location, sourceShelfID: sourceShelfID)
+        ConversionRunner.shared.convert(urls, to: format, settings: settings, copies: copies, near: location, sourceShelfID: sourceShelfID)
     }
 }
