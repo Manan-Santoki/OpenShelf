@@ -160,7 +160,8 @@ The wheel only offers formats that make sense for what you're dragging, and
 never the format it's already in. The result is saved **next to the original**
 and nothing is ever overwritten (`Photo.jpg` → `Photo.png`, `Photo 2.png`, …).
 Files dragged from Photos, Mail or Safari have no folder of their own, so their
-results are saved to the Desktop.
+results are saved to the Desktop. A screenshot or recording dragged from its
+floating thumbnail is saved where macOS keeps your screenshots.
 A small card next to the pointer shows progress; click its **×** to cancel.
 
 <p align="center"><img src="docs/images/progress.png" alt="Progress card next to the pointer" width="300"></p>
@@ -308,6 +309,9 @@ open **Settings → Output**:
   JPEG's quality.
 - **GIFs from videos:** the width (480, 720 or 1080 px, or the video's own up
   to 1920) and the frame rate (10–24 fps).
+
+[How OpenShelf saves files](docs/SAVING.md) covers where results go, taken
+names, what OCR keeps, PDF compression and the quality of each format.
 
 Automatic, the default for each, converts exactly as before. **Reset to
 Automatic** goes back to it.
@@ -698,6 +702,7 @@ check and in-app update.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep OpenShelf free of third-party
+Issues and pull requests are welcome. Report security problems privately: see
+[SECURITY.md](SECURITY.md). Please keep OpenShelf free of third-party
 assets and code you don't have the rights to — all artwork, including the app icon (`scripts/make-icon.swift`), is SF Symbols and
 SwiftUI drawing.

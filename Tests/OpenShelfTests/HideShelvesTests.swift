@@ -26,7 +26,7 @@ struct HideShelvesTests {
         }
     }
 
-    func controller(for shelf: Shelf) -> ShelfWindowController? {
+    func windowController(for shelf: Shelf) -> ShelfWindowController? {
         NSApp.windows.compactMap { $0.windowController as? ShelfWindowController }.first { $0.shelf === shelf }
     }
 
@@ -64,7 +64,7 @@ struct HideShelvesTests {
         defer { manager.closeAll() }
         let first = manager.newShelf(with: try files(2), near: NSPoint(x: 300, y: 300))
         let second = manager.newShelf(with: try files(3), near: NSPoint(x: 700, y: 300))
-        let controllers = manager.openShelves.compactMap { controller(for: $0) }
+        let controllers = manager.openShelves.compactMap { windowController(for: $0) }
         #expect(controllers.count == 2 && controllers.allSatisfy(\.isPanelVisible))
         let frames = controllers.map(\.frameShown)
 
@@ -92,7 +92,7 @@ struct HideShelvesTests {
         manager.hideAll()
         manager.newShelf(with: try files(1), near: NSPoint(x: 600, y: 300))
         #expect(!manager.areHidden && manager.openShelves.count == 2)
-        let shown = manager.openShelves.compactMap { controller(for: $0) }
+        let shown = manager.openShelves.compactMap { windowController(for: $0) }
         #expect(shown.count == 2 && shown.allSatisfy(\.isPanelVisible))
     }
 
@@ -104,7 +104,7 @@ struct HideShelvesTests {
         manager.hideAll()
         manager.show(first)
         #expect(!manager.areHidden)
-        let shown = [first, second].compactMap { controller(for: $0) }
+        let shown = [first, second].compactMap { windowController(for: $0) }
         #expect(shown.count == 2 && shown.allSatisfy(\.isPanelVisible))
     }
 
@@ -125,7 +125,7 @@ struct HideShelvesTests {
         let manager = ShelfManager(storeURL: store)
         defer { manager.closeAll() }
         let shelf = manager.newShelf(with: try files(2), near: try nearRightEdge())
-        let controller = try #require(controller(for: shelf))
+        let controller = try #require(windowController(for: shelf))
         #expect(shelf.dockedEdge == .right)
         let frame = controller.frameShown
 
@@ -141,7 +141,7 @@ struct HideShelvesTests {
             let manager = ShelfManager(storeURL: store)
             defer { manager.closeAll() }
             let shelf = manager.newShelf(with: try files(2), near: try nearRightEdge())
-            let controller = try #require(controller(for: shelf))
+            let controller = try #require(windowController(for: shelf))
             let shown = controller.frameShown
             controller.tuckBehindEdge()
             #expect(controller.isTucked && controller.isEdgeTabVisible && !controller.isPanelVisible)
@@ -166,7 +166,7 @@ struct HideShelvesTests {
             let manager = ShelfManager(storeURL: store)
             defer { manager.closeAll() }
             let shelf = manager.newShelf(with: try files(1), near: try nearRightEdge())
-            let controller = try #require(controller(for: shelf))
+            let controller = try #require(windowController(for: shelf))
             controller.tuckBehindEdge()
             manager.hideAll()
 
@@ -197,7 +197,7 @@ struct HideShelvesTests {
         let added = manager.addArrivals(try files(1), fromWatchedFolder: screenshots)
         #expect(manager.areHidden)
         #expect(existing.items.count == 2 && manager.openShelves.count == 2)
-        let controllers = [existing, added].compactMap { controller(for: $0) }
+        let controllers = [existing, added].compactMap { windowController(for: $0) }
         #expect(controllers.count == 2 && controllers.allSatisfy { !$0.isPanelVisible && $0.isUserHidden })
 
         manager.toggleHidden()
