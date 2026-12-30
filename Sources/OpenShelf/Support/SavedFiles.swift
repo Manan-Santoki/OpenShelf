@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// The files one conversion or edit wrote, as they were when it finished, so
 /// Undo can put exactly those in the Trash and nothing else: a file that has
@@ -101,7 +101,9 @@ enum SavedFilesActions {
     static var onUndone: (([URL]) -> Void)?
 
     /// Reveal and Undo for the files just written; none when nothing was.
-    static func buttons(for saved: [URL], madeFrom sources: [URL]) -> [ToastAction] {
+    /// - Parameter copied: The clipboard the files were put on too, and its
+    ///   change count since: Undo empties it if they're still what's on it.
+    static func buttons(for saved: [URL], madeFrom sources: [URL], copied: (to: NSPasteboard, changeCount: Int)? = nil) -> [ToastAction] {
         guard !saved.isEmpty else { return [] }
         // Off the main thread: an extracted archive can hold thousands of files.
         let files = Task.detached(priority: .userInitiated) { SavedFiles(saved, madeFrom: sources) }
@@ -119,10 +121,18 @@ enum SavedFilesActions {
             ToastAction(title: "Undo", help: "Move to the Trash. The original stays.") {
                 Task {
                     let undone = await Task.detached(priority: .userInitiated) { await files.value.undo() }.value
-                    if !undone.trashed.isEmpty { onUndone?(undone.trashed) }
+                    forget(undone.trashed, copied: copied)
                     ToastController.shared.show(undone.toast, for: .seconds(undone.leftAlone > 0 || undone.failure != nil ? 4 : 1.8))
                 }
             },
         ]
+    }
+
+    /// Takes undone files off their shelf, and the clipboard if they're still
+    /// on it. Internal, not private, for tests.
+    static func forget(_ trashed: [URL], copied: (to: NSPasteboard, changeCount: Int)?) {
+        guard !trashed.isEmpty else { return }
+        onUndone?(trashed)
+        if let copied, copied.to.changeCount == copied.changeCount { copied.to.clearContents() }
     }
 }

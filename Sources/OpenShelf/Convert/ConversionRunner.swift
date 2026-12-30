@@ -21,6 +21,9 @@ final class ConversionRunner {
     /// can tell OpenShelf's own output from files that arrived.
     var onJobSaved: (@MainActor @Sendable ([URL]) -> Void)?
 
+    /// Where conversions are copied when asked to be; tests use their own.
+    var pasteboard = NSPasteboard.general
+
     /// Whether jobs started now come from someone at the Mac, who can use the
     /// Reveal and Undo buttons; see `unattended`.
     private var offersActions = true
@@ -37,11 +40,14 @@ final class ConversionRunner {
     ///   - settings: How to encode; nil for Settings → Output's, read now so
     ///     a change mid-batch doesn't mix two kinds of output.
     ///   - clip: The part of a video to make a GIF of (see `MediaConversion`).
+    ///   - copies: Whether to put the results on the clipboard too; nil goes
+    ///     by Settings → Output. Unattended conversions never do.
     ///   - skipped: Selected files left out of `urls`, for the confirmation.
     ///   - sourceShelfID: The shelf `urls` were dragged or selected from, if any.
-    func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, clip: ClosedRange<Double>? = nil, skipped: Int = 0, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
+    func convert(_ urls: [URL], to format: OutputFormat, settings: OutputSettings? = nil, clip: ClosedRange<Double>? = nil, copies: Bool? = nil, skipped: Int = 0, near location: NSPoint = NSEvent.mouseLocation, sourceShelfID: Shelf.ID? = nil) {
         let tools = ExternalTools.current
-        if offersActions { RepeatConversion.shared.last = .init(format: format, settings: settings) }
+        if offersActions { RepeatConversion.shared.last = .init(format: format, settings: settings, copies: copies) }
+        let copies = offersActions && (copies ?? Preferences.shared.copiesConversions)
         let settings = settings ?? Preferences.shared.output
         let isArchive = ConversionCatalog.archiveFormats.contains(format)
         let title = if isArchive {
@@ -53,7 +59,7 @@ final class ConversionRunner {
         }
         // Several files go into one archive; everything else converts per file.
         let jobs: [[URL]] = isArchive ? [urls] : urls.map { [$0] }
-        run(title: title, jobs: jobs, savedSubtitle: format == .extract ? nil : "as \(format.title)", outcome: SaveOutcome(saved: [], unchanged: skipped, unchangedLabel: "skipped"), near: location, sourceShelfID: sourceShelfID) { sources, progress in
+        run(title: title, jobs: jobs, savedSubtitle: format == .extract ? nil : "as \(format.title)", outcome: SaveOutcome(saved: [], unchanged: skipped, unchangedLabel: "skipped"), copies: copies, near: location, sourceShelfID: sourceShelfID) { sources, progress in
             if isArchive { return [try await ArchiveConversion.pack(sources, as: format)] }
             return try await Converter.convert(sources[0], to: format, tools: tools, settings: settings, clip: clip, progress: progress)
         }
@@ -68,6 +74,7 @@ final class ConversionRunner {
         savedSubtitle: String? = nil,
         keepsFormat: Bool = false,
         outcome: SaveOutcome = SaveOutcome(saved: []),
+        copies: Bool = false,
         near location: NSPoint = NSEvent.mouseLocation,
         sourceShelfID: Shelf.ID? = nil,
         operation: @escaping Operation
@@ -81,9 +88,14 @@ final class ConversionRunner {
         current = Task { [weak self] in
             // Batches queue behind each other so their toasts don't collide.
             await previous?.value
-            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, outcome: outcome, near: location, sourceShelfID: sourceShelfID, offersActions: offersActions, operation: operation)
+            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, outcome: outcome, copies: copies, near: location, sourceShelfID: sourceShelfID, offersActions: offersActions, operation: operation)
             PromisedFiles.shared.release(sources)
         }
+    }
+
+    /// Returns when every batch started so far is done, for tests.
+    func finish() async {
+        await current?.value
     }
 
     private func execute(
@@ -92,6 +104,7 @@ final class ConversionRunner {
         savedSubtitle: String?,
         keepsFormat: Bool,
         outcome: SaveOutcome,
+        copies: Bool,
         near location: NSPoint,
         sourceShelfID: Shelf.ID?,
         offersActions: Bool,
@@ -136,8 +149,13 @@ final class ConversionRunner {
         }
         let (saved, unchanged, failures, notAllowed) = await job.value
         if !saved.isEmpty { onSaved?(saved, sourceShelfID) }
+        // Only a batch that went through replaces what's on the clipboard.
+        var copied: (to: NSPasteboard, changeCount: Int)?
+        if copies, !saved.isEmpty, failures.isEmpty, notAllowed == nil, !job.isCancelled {
+            copied = (pasteboard, FileActions.copyFiles(saved, to: pasteboard))
+        }
         // For whatever was written, also when the rest failed or was cancelled.
-        let actions = offersActions ? SavedFilesActions.buttons(for: saved, madeFrom: jobs.flatMap { $0 }) : []
+        let actions = offersActions ? SavedFilesActions.buttons(for: saved, madeFrom: jobs.flatMap { $0 }, copied: copied) : []
 
         if job.isCancelled {
             toasts.show(Toast(systemImage: "xmark", title: "Cancelled", subtitle: saved.isEmpty ? nil : "\(saved.count) saved"), actions: actions)
@@ -165,6 +183,7 @@ final class ConversionRunner {
             outcome.detail = savedSubtitle
             outcome.folderName = folderName
             outcome.formatNote = note
+            outcome.isCopied = copied != nil
             toasts.show(outcome.toast, actions: actions)
         }
     }

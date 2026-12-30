@@ -164,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 GIFTrimView.present(urls[0], near: location, sourceShelfID: selection.shelfID)
                 return
             }
-            ConversionRunner.shared.convert(urls, to: choice.format, settings: choice.settings, skipped: skipped, near: location, sourceShelfID: selection.shelfID)
+            ConversionRunner.shared.convert(urls, to: choice.format, settings: choice.settings, copies: choice.copies, skipped: skipped, near: location, sourceShelfID: selection.shelfID)
         }
     }
 

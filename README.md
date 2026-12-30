@@ -191,6 +191,11 @@ The "Saved" message has two buttons: **Reveal** shows the new files in Finder,
 and **Undo** moves them to the Trash. Undo never touches your originals, or a
 result you've changed since.
 
+To paste results straight into a chat or an email, turn on Settings → Output →
+**Copy converted files to the clipboard**, or tick **Copy to clipboard** in the ⌥
+options for one conversion. The file is still saved as usual, and the message
+reads "Saved · copied".
+
 <p align="center"><img src="docs/images/progress.png" alt="Progress card next to the pointer" width="300"></p>
 
 | Drag a… | Convert to |
@@ -577,7 +582,8 @@ tab you used last:
 - **Shelves:** remove files from a shelf after dragging them out, restore
   shelves at launch, hide docked shelves at the screen edge, add conversion
   results back to the shelf, and [watched folders](#watched-folders)
-- **Output:** how conversions encode video, audio, images and GIFs (see
+- **Output:** whether converted files are copied to the clipboard too, and how
+  conversions encode video, audio, images and GIFs (see
   [Output settings](#output-settings))
 - **Extra Formats:** install or remove ffmpeg, LibreOffice and Pandoc, and
   see which [optional command-line tools](#optional-command-line-tools) are found
