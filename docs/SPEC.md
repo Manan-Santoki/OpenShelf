@@ -176,6 +176,21 @@ offered, and the file's own format is left out. Results are saved beside the
 original and never overwrite (`Name.jpg`, `Name 2.jpg`, …). A progress toast by
 the pointer shows "Converting to JPG · 1 of 3 saved" with a cancel button.
 
+When anything was written, by a conversion, a one-click tool or an editor, the
+closing toast has two buttons, also when the rest failed or was cancelled:
+
+- **Reveal** selects the new files in Finder.
+- **Undo** moves them to the Trash and takes them off any shelf they're on. Each
+  file's identity, size and date are noted as it's saved (for an extracted
+  folder, everything in it, bar .DS_Store); one that has changed, moved or gone
+  since is left alone and counted ("1 changed or moved since"). Originals are
+  never touched, and on a disk without a Trash the files stay (`SavedFiles`).
+
+Such a toast stays 5 s, and while the pointer is on it (30 s at most). Its
+buttons don't activate OpenShelf. It has none for a watched folder's own
+conversions, or while the mouse button is down, so it can't get in the way of a
+drag.
+
 | Input | Outputs | Engine |
 |---|---|---|
 | Image (incl. SVG) | PNG, JPG, WEBP†, HEIC, TIFF, AVIF, BMP, PDF, DOCX, ICNS, ICO, ZIP | ImageIO, PDF context, hand-built DOCX; ICNS through an .iconset and `/usr/bin/iconutil` (16–512 pt at 1x and 2x), ICO through ImageIO (16, 24, 32, 48, 64, 256 px; ImageIO writes at most six), the picture fitted in a transparent square (`IconConversion`) |

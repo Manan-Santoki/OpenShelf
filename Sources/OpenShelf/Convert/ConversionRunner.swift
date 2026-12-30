@@ -21,6 +21,18 @@ final class ConversionRunner {
     /// can tell OpenShelf's own output from files that arrived.
     var onJobSaved: (@MainActor @Sendable ([URL]) -> Void)?
 
+    /// Whether jobs started now come from someone at the Mac, who can use the
+    /// Reveal and Undo buttons; see `unattended`.
+    private var offersActions = true
+
+    /// Runs jobs `body` starts with plain confirmations: what a watched folder
+    /// did by itself shouldn't put buttons under someone's pointer.
+    func unattended(_ body: () -> Void) {
+        offersActions = false
+        defer { offersActions = true }
+        body()
+    }
+
     /// - Parameters:
     ///   - settings: How to encode; nil for Settings → Output's, read now so
     ///     a change mid-batch doesn't mix two kinds of output.
@@ -60,13 +72,14 @@ final class ConversionRunner {
     ) {
         guard !jobs.isEmpty else { return }
         let previous = current
+        let offersActions = offersActions
         // Files received from another app stay until the batch is done with them.
         let sources = jobs.flatMap { $0 }
         PromisedFiles.shared.hold(sources)
         current = Task { [weak self] in
             // Batches queue behind each other so their toasts don't collide.
             await previous?.value
-            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, outcome: outcome, near: location, sourceShelfID: sourceShelfID, operation: operation)
+            await self?.execute(title: title, jobs: jobs, savedSubtitle: savedSubtitle, keepsFormat: keepsFormat, outcome: outcome, near: location, sourceShelfID: sourceShelfID, offersActions: offersActions, operation: operation)
             PromisedFiles.shared.release(sources)
         }
     }
@@ -79,6 +92,7 @@ final class ConversionRunner {
         outcome: SaveOutcome,
         near location: NSPoint,
         sourceShelfID: Shelf.ID?,
+        offersActions: Bool,
         operation: @escaping Operation
     ) async {
         let toasts = ToastController.shared
@@ -120,9 +134,11 @@ final class ConversionRunner {
         }
         let (saved, unchanged, failures, notAllowed) = await job.value
         if !saved.isEmpty { onSaved?(saved, sourceShelfID) }
+        // For whatever was written, also when the rest failed or was cancelled.
+        let actions = offersActions ? SavedFilesActions.buttons(for: saved, madeFrom: jobs.flatMap { $0 }) : []
 
         if job.isCancelled {
-            toasts.show(Toast(systemImage: "xmark", title: "Cancelled", subtitle: saved.isEmpty ? nil : "\(saved.count) saved"))
+            toasts.show(Toast(systemImage: "xmark", title: "Cancelled", subtitle: saved.isEmpty ? nil : "\(saved.count) saved"), actions: actions)
         } else if let notAllowed {
             // Like Finder's: the full sentence doesn't fit a toast, so name the
             // setting and open it.
@@ -135,7 +151,7 @@ final class ConversionRunner {
             }
         } else if let failure = failures.first {
             let title = failures.count == 1 ? "Something went wrong" : "\(failures.count) files failed"
-            toasts.show(Toast(systemImage: "exclamationmark.triangle", title: title, subtitle: failure), for: .seconds(4))
+            toasts.show(Toast(systemImage: "exclamationmark.triangle", title: title, subtitle: failure), for: .seconds(4), actions: actions)
         } else {
             // Worded like the editors' confirmations. Edits say why when they couldn't keep the format;
             // "to Desktop" when there was nowhere to save next to the originals.
@@ -147,7 +163,7 @@ final class ConversionRunner {
             outcome.detail = savedSubtitle
             outcome.folderName = folderName
             outcome.formatNote = note
-            toasts.show(outcome.toast)
+            toasts.show(outcome.toast, actions: actions)
         }
     }
 }

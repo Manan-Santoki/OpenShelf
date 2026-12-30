@@ -20,10 +20,20 @@ struct Toast: Equatable {
     var progress: ToastProgress?
 }
 
+/// A button on a confirmation, such as Undo.
+struct ToastAction: Identifiable {
+    let id = UUID()
+    var title: String
+    var help: String
+    var run: @MainActor () -> Void
+}
+
 @MainActor
 @Observable
 final class ToastModel {
     var toast: Toast?
+    /// The confirmation's buttons.
+    var actions: [ToastAction] = []
     var isPresented = false
     @ObservationIgnored var onCancel: (() -> Void)?
 }
@@ -37,23 +47,41 @@ final class ToastController {
     private lazy var panel = makePanel()
     private var hideTask: Task<Void, Never>?
     private let panelSize = CGSize(width: 300, height: 92)
+    /// How long a confirmation with buttons stays, so there's time to use them.
+    static let actionsDuration: Duration = .seconds(5)
 
     /// Shows a confirmation that hides itself after `duration`.
-    func show(_ toast: Toast, near location: NSPoint = NSEvent.mouseLocation, for duration: Duration = .seconds(1.8)) {
-        present(toast, near: location, onCancel: nil)
+    /// - Parameter actions: Buttons for it. With any, it stays longer, and
+    ///   doesn't go while the pointer is on it. Left out while the mouse
+    ///   button is down: a drag under way must reach what's below.
+    func show(_ toast: Toast, near location: NSPoint = NSEvent.mouseLocation, for duration: Duration = .seconds(1.8), actions: [ToastAction] = []) {
+        let actions = NSEvent.pressedMouseButtons == 0 ? actions : []
+        present(toast, near: location, onCancel: nil, actions: actions)
+        let pointer = NSEvent.mouseLocation
         hideTask = Task { [weak self] in
-            try? await Task.sleep(for: duration)
+            try? await Task.sleep(for: actions.isEmpty ? duration : max(duration, Self.actionsDuration))
+            if !actions.isEmpty { await self?.waitForPointerToLeave(shownAt: pointer) }
             guard let self, !Task.isCancelled else { return }
             hide()
         }
-        announce(toast)
+        announce(toast, actions: actions)
+    }
+
+    /// Returns once the pointer is off the toast, or after 30 seconds. One
+    /// that's where it was when the toast appeared isn't there for the buttons.
+    private func waitForPointerToLeave(shownAt start: NSPoint) async {
+        for _ in 0..<150 {
+            let pointer = NSEvent.mouseLocation
+            guard !Task.isCancelled, pointer != start, panel.frame.contains(pointer) else { return }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
     }
 
     /// Shows a progress toast that stays until replaced or hidden. Its × button
     /// calls `onCancel`.
     func showProgress(_ toast: Toast, near location: NSPoint = NSEvent.mouseLocation, onCancel: @escaping () -> Void) {
         present(toast, near: location, onCancel: onCancel)
-        announce(toast)
+        announce(toast, actions: [])
     }
 
     /// Updates the progress toast currently on screen.
@@ -68,6 +96,7 @@ final class ToastController {
         hideTask?.cancel()
         model.isPresented = false
         model.onCancel = nil
+        panel.ignoresMouseEvents = true
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
             guard let self, !Task.isCancelled else { return }
@@ -75,35 +104,42 @@ final class ToastController {
         }
     }
 
-    private func present(_ toast: Toast, near location: NSPoint, onCancel: (() -> Void)?) {
+    private func present(_ toast: Toast, near location: NSPoint, onCancel: (() -> Void)?, actions: [ToastAction] = []) {
         hideTask?.cancel()
         model.toast = toast
         model.onCancel = onCancel
-        panel.ignoresMouseEvents = onCancel == nil
+        model.actions = actions
+        panel.ignoresMouseEvents = onCancel == nil && actions.isEmpty
 
-        // A plain toast that replaces one already showing stays where it is.
-        if !(panel.isVisible && model.isPresented) {
-            // Below and to the right of the pointer, like a tooltip, kept on screen.
-            var frame = NSRect(
-                x: location.x + 14,
-                y: location.y - panelSize.height - 14,
-                width: panelSize.width,
-                height: panelSize.height
-            )
-            if let screen = NSScreen.screens.first(where: { $0.frame.contains(location) }) {
-                frame = frame.clamped(to: screen.visibleFrame)
-            }
-            panel.setFrame(frame, display: false)
+        // Below and to the right of the pointer, like a tooltip, kept on
+        // screen. A toast that replaces one already showing stays where it is.
+        let isShowing = panel.isVisible && model.isPresented
+        let corner = isShowing ? NSPoint(x: panel.frame.minX, y: panel.frame.maxY) : NSPoint(x: location.x + 14, y: location.y - 14)
+        let size = actions.isEmpty ? panelSize : Self.size(of: toast, actions: actions)
+        var frame = NSRect(x: corner.x, y: corner.y - size.height, width: size.width, height: size.height)
+        let screen = isShowing ? panel.screen : NSScreen.screens.first { $0.frame.contains(location) }
+        if let screen {
+            frame = frame.clamped(to: screen.visibleFrame)
         }
+        if frame != panel.frame { panel.setFrame(frame, display: false) }
         panel.orderFrontRegardless()
         model.isPresented = true
     }
 
-    private func announce(_ toast: Toast) {
+    /// Just the room a confirmation with buttons needs, with its shadow: the
+    /// panel takes clicks, and shouldn't take any meant for what's around it.
+    ///
+    /// Internal, not private, for tests.
+    static func size(of toast: Toast, actions: [ToastAction]) -> CGSize {
+        let pill = NSHostingView(rootView: ConfirmationPill(toast: toast, actions: actions).fixedSize()).fittingSize
+        return CGSize(width: pill.width.rounded(.up) + 18, height: pill.height.rounded(.up) + 22)
+    }
+
+    private func announce(_ toast: Toast, actions: [ToastAction]) {
         NSAccessibility.post(
             element: NSApp as Any,
             notification: .announcementRequested,
-            userInfo: [.announcement: [toast.title, toast.subtitle].compactMap { $0 }.joined(separator: ", ")]
+            userInfo: [.announcement: ([toast.title, toast.subtitle].compactMap { $0 } + actions.map { "\($0.title) button" }).joined(separator: ", ")]
         )
     }
 
@@ -137,7 +173,7 @@ struct ToastView: View {
                 if toast.progress != nil {
                     ProgressCard(toast: toast, onCancel: model.onCancel)
                 } else {
-                    ConfirmationPill(toast: toast)
+                    ConfirmationPill(toast: toast, actions: model.actions)
                 }
             }
         }
@@ -154,6 +190,7 @@ struct ToastView: View {
 
 private struct ConfirmationPill: View {
     let toast: Toast
+    let actions: [ToastAction]
 
     var body: some View {
         HStack(spacing: 10) {
@@ -175,9 +212,22 @@ private struct ConfirmationPill: View {
                         .frame(maxWidth: 220, alignment: .leading)
                 }
             }
+            if !actions.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(actions) { action in
+                        Button(action.title) { action.run() }
+                            .buttonStyle(ToastButtonStyle())
+                            .help(action.help)
+                    }
+                }
+                .lineLimit(1)
+                // The subtitle's frame would otherwise take their room.
+                .fixedSize()
+                .padding(.leading, 4)
+            }
         }
         .padding(.leading, 9)
-        .padding(.trailing, 14)
+        .padding(.trailing, actions.isEmpty ? 14 : 10)
         .padding(.vertical, 8)
         .background {
             Capsule()
@@ -185,7 +235,22 @@ private struct ConfirmationPill: View {
                 .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
                 .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: actions.isEmpty ? .combine : .contain)
+    }
+}
+
+/// A small capsule that lights up under the pointer.
+private struct ToastButtonStyle: ButtonStyle {
+    @State private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 11, weight: .medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(.primary.opacity(configuration.isPressed ? 0.24 : isHovered ? 0.17 : 0.1)))
+            .contentShape(Capsule())
+            .onHover { isHovered = $0 }
     }
 }
 

@@ -201,7 +201,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
                 }
                 // A mixed or empty result has more to read than "Saved".
                 let duration: Duration = outcome.unchanged > 0 ? .seconds(3) : .seconds(1.8)
-                ToastController.shared.show(outcome.toast, for: duration)
+                ToastController.shared.show(outcome.toast, for: duration, actions: SavedFilesActions.buttons(for: outcome.saved, madeFrom: sources))
             },
             failed: { error in
                 ToastController.shared.show(Toast(systemImage: "exclamationmark.triangle", title: "Couldn’t save", subtitle: error.localizedDescription))

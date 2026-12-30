@@ -159,6 +159,16 @@ final class ShelfManager {
         scheduleSave()
     }
 
+    /// Takes files that Undo put in the Trash off every shelf they're on.
+    func forget(_ urls: [URL]) {
+        let gone = Set(urls.map(\.standardizedFileURL))
+        for controller in controllers {
+            let shelf = controller.shelf
+            shelf.remove(Set(shelf.items.filter { gone.contains($0.url.standardizedFileURL) }.map(\.id)))
+        }
+        scheduleSave()
+    }
+
     func closeAll() {
         for controller in controllers {
             controller.dismiss()

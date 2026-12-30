@@ -36,8 +36,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WatchedFolders.shared.onArrival = { [weak self] urls, folder in
             guard let self else { return }
             let shelf = self.shelves.addArrivals(urls, fromWatchedFolder: folder.id)
-            folder.action.run(on: urls, sourceShelfID: shelf.id)
+            ConversionRunner.shared.unattended {
+                folder.action.run(on: urls, sourceShelfID: shelf.id)
+            }
         }
+        SavedFilesActions.onUndone = { [weak self] urls in self?.shelves.forget(urls) }
         IntentShelves.manager = shelves
         StorageModel.shared.beforeQuitting = { [weak self] in
             self?.shelves.stopSaving()
