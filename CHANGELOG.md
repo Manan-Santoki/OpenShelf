@@ -6,7 +6,11 @@ tags `v<version>` and publishes a GitHub release with that section as notes.
 
 Format: one `## [x.y.z] - YYYY-MM-DD` heading per version, newest first.
 
-## [Unreleased]
+## [1.13.0] - 2026-12-30
+
+Undo a conversion or find it in Finder straight from the "Saved" message, repeat
+your last one, paste results into a chat, save in the folder you drag over, and
+drop files on OpenShelf in the Dock.
 
 ### New
 
