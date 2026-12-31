@@ -3,6 +3,34 @@
     <channel>
         <title>OpenShelf</title>
         <item>
+            <title>1.13.0</title>
+            <pubDate>Thu, 31 Dec 2026 00:08:43 +0000</pubDate>
+            <sparkle:version>1.13.0</sparkle:version>
+            <sparkle:shortVersionString>1.13.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Undo a conversion or find it in Finder straight from the "Saved" message, repeat<br>
+your last one, paste results into a chat, save in the folder you drag over, and<br>
+drop files on OpenShelf in the Dock.</p>
+<h3>New</h3>
+<ul>
+<li><strong>OpenShelf in the Dock.</strong> Turn on Settings → General → <strong>Show in Dock</strong>, then<br>
+drop files on the icon to open a wheel for them.</li>
+<li><strong>Reveal and Undo after saving.</strong> The "Saved" message now has two buttons:<br>
+<strong>Reveal</strong> shows the new files in Finder, and <strong>Undo</strong> moves them to the<br>
+Trash. Your originals, and results you've changed since, stay where they are.</li>
+<li><strong>Repeat the last conversion.</strong> Select files and choose <strong>Repeat Last<br>
+Conversion</strong> in the menu-bar menu to convert them the way you did last time.<br>
+Settings → Wheels can give it a shortcut.</li>
+<li><strong>Convert and paste.</strong> Turn on Settings → Output → <strong>Copy converted files to<br>
+the clipboard</strong>, or tick <strong>Copy to clipboard</strong> after ⌥-choosing a format, and<br>
+the result is ready to paste into a chat or an email. It's still saved too.</li>
+<li><strong>Save where you drag.</strong> Turn on Settings → Output → <strong>Save in the folder you<br>
+drag over</strong>, then drag a file over another Finder window or the desktop before<br>
+opening the Convert wheel: the result is saved there.</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/Manan-Santoki/OpenShelf/releases/download/v1.13.0/OpenShelf-1.13.0.zip" length="8819899" type="application/octet-stream" sparkle:edSignature="cMI6KQbfBH06Rzhf5ZMVzKrsDFGVKWueuEQ5cXX3wI4kWtF7l33JUe2d/YAfcNGcAdFs54ToDLbpYBwmsYDfCw=="/>
+        </item>
+        <item>
             <title>1.12.0</title>
             <pubDate>Wed, 30 Dec 2026 22:35:33 +0000</pubDate>
             <sparkle:version>1.12.0</sparkle:version>
@@ -195,42 +223,6 @@ such as controlling Finder; click OK. From 1.10.0 on, updates keep them.</li>
 clean, when the file held data it couldn't see before.</li>
 </ul>]]></description>
             <enclosure url="https://github.com/Manan-Santoki/OpenShelf/releases/download/v1.11.0/OpenShelf-1.11.0.zip" length="8568064" type="application/octet-stream" sparkle:edSignature="OohwkGE20uDC3cdp9NMW45EqAyuiZKljrlE21sDB5UUCbwHHbCEM7ByrzdBK3OnevHJCByaqHWX0gYqSGfupBw=="/>
-        </item>
-        <item>
-            <title>1.10.0</title>
-            <pubDate>Wed, 18 Nov 2026 04:39:58 +0000</pubDate>
-            <sparkle:version>1.10.0</sparkle:version>
-            <sparkle:shortVersionString>1.10.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<h3>New</h3>
-<ul>
-<li><strong>OpenShelf in Shortcuts and Spotlight.</strong> Convert Files, Compress, Extract<br>
-Text (OCR), Remove Background, Combine into PDF, Remove Audio, Read QR Codes<br>
-and Add to Shelf are now actions in the Shortcuts app, so you can chain<br>
-them, add them to a Finder Quick Action, or run them on everything that<br>
-lands in a folder with a folder automation, no dragging needed. On macOS 26<br>
-and later the main ones are in Spotlight too. They run entirely on your Mac,<br>
-like the wheels, and save results next to the originals.</li>
-<li><strong>Signed and notarized by Apple.</strong> OpenShelf is now signed with a Developer<br>
-ID and notarized, so it opens like any other downloaded app: no more<br>
-"Apple could not verify" warning, Open Anyway or Terminal commands.</li>
-<li><strong>Install with Homebrew:</strong> <code class="notranslate">brew install --cask manan-santoki/tap/openshelf</code>,<br>
-or <code class="notranslate">brew tap manan-santoki/tap</code> once and then <code class="notranslate">brew install --cask openshelf</code>.<br>
-OpenShelf keeps updating itself as before.</li>
-<li><strong>About OpenShelf</strong> in the menu-bar menu shows the version, with links to<br>
-<a href="https://openshelf.space" rel="nofollow">openshelf.space</a> and the source code.</li>
-</ul>
-<h3>Good to know</h3>
-<ul>
-<li><strong>macOS asks for permissions once more.</strong> Because OpenShelf is now signed<br>
-differently, macOS treats it as a new app for privacy permissions. The first<br>
-time you use a feature that talks to Finder or to Pages, Numbers or Keynote,<br>
-click <strong>OK</strong> when macOS asks again. Nothing else changes, and your settings<br>
-and shelf are kept.</li>
-<li>Updates now come from a dedicated feed. Nothing to do: this update switches<br>
-over by itself.</li>
-</ul>]]></description>
-            <enclosure url="https://github.com/Manan-Santoki/OpenShelf/releases/download/v1.10.0/OpenShelf-1.10.0.zip" length="7475692" type="application/octet-stream" sparkle:edSignature="O/Z67ZmcS52pLpq5fCZRqJOw3aunS3jbUmwC0z62nQz4+l8WGc5bKZ4m1TjEohNUPdFm5Ch7qL39Gt/zU002Cg=="/>
         </item>
     </channel>
 </rss>
